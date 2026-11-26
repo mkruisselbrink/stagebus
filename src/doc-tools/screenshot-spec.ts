@@ -207,7 +207,7 @@ export function parseMarkdownScreenshotSpecsInFile(
     const obj = parsed as Record<string, unknown>;
 
     if (typeof obj.app !== 'string' || !VALID_APPS.has(obj.app)) {
-      throw new Error(`${ctx}: "app" must be "wsm" or "wss"`);
+      throw new Error(`${ctx}: "app" must be "wsm", "wss", or "wmd"`);
     }
     if (typeof obj.scene !== 'string' || obj.scene.trim().length === 0) {
       throw new Error(`${ctx}: "scene" must be a non-empty scene identifier`);
