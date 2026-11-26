@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 
-export type ScreenshotAppId = 'wsm' | 'wss';
+export type ScreenshotAppId = 'wsm' | 'wss' | 'wmd';
 export type AnnotationTone = 'accent' | 'warn' | 'danger';
 export type AnnotationPlacement = 'top' | 'bottom' | 'left' | 'right';
 
@@ -54,7 +54,7 @@ export interface MarkdownScreenshotSpec {
   readonly annotations: readonly ScreenshotAnnotationSpec[];
 }
 
-const VALID_APPS = new Set<string>(['wsm', 'wss']);
+const VALID_APPS = new Set<string>(['wsm', 'wss', 'wmd']);
 const VALID_TONES = new Set<string>(['accent', 'warn', 'danger']);
 const VALID_PLACEMENTS = new Set<string>(['top', 'bottom', 'left', 'right']);
 
