@@ -70,23 +70,38 @@ export function drawEqHandles(
 
   overlay.bands.forEach((b, idx) => {
     if (b.enabled === false) return;
+    const isSelected = overlay.selectedBandIndex === idx;
     const px = left + valueToNormX(getBandFrequencyHz(b), xMin, xMax, true) * width;
     const targetY = refZeroY + (b.gainDb ?? 0);
     const py = top + (1.0 - valueToNormY(targetY, yMin, yMax)) * height;
 
-    ctx.fillStyle = '#10b981';
-    ctx.strokeStyle = '#052e16';
+    if (isSelected) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.24)';
+      ctx.beginPath();
+      ctx.arc(px, py, 12, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.75;
+      ctx.beginPath();
+      ctx.arc(px, py, 9, 0, 2 * Math.PI);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.fillStyle = isSelected ? '#38bdf8' : '#10b981';
+    ctx.strokeStyle = isSelected ? '#ffffff' : '#052e16';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(px, py, 6, 0, 2 * Math.PI);
+    ctx.arc(px, py, isSelected ? 6.5 : 5.5, 0, 2 * Math.PI);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold 9px sans-serif';
+    ctx.fillStyle = isSelected ? '#ffffff' : '#e2e8f0';
+    ctx.font = isSelected ? 'bold 10px sans-serif' : 'bold 9px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
-    ctx.fillText(`EQ${idx + 1}`, px, py - 8);
+    ctx.fillText(`B${idx + 1}`, px, py - (isSelected ? 11 : 8));
   });
 }
 

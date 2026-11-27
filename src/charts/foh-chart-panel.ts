@@ -80,6 +80,16 @@ export abstract class FohChartPanelBase extends LitElement {
 
   protected abstract renderHeader(): TemplateResult | typeof nothing;
 
+  protected onEqBandSelect(bandIndex: number): void {
+    this.dispatchEvent(
+      new CustomEvent<{ bandIndex: number }>('eq-band-select', {
+        detail: { bandIndex },
+        bubbles: true,
+        composed: true,
+      })
+    );
+  }
+
   protected onEqBandDrag(detail: EqBandDragDetail): void {
     this.dispatchEvent(
       new CustomEvent<EqBandDragDetail>('eq-band-drag', {
@@ -199,7 +209,10 @@ export abstract class FohChartPanelBase extends LitElement {
         this.dragAnchorFreq = params.frequency;
         this.dragAnchorGainDb = params.gainDb;
         this.dragAnchorQ = params.q;
+        this.cursorDomainX = params.frequency;
+        this.onEqBandSelect(hitIdx);
         (e.currentTarget as HTMLElement | null)?.setPointerCapture?.(e.pointerId);
+        this.canvasController.requestRepaint();
         return;
       }
     }
@@ -241,12 +254,14 @@ export abstract class FohChartPanelBase extends LitElement {
       if (e.shiftKey) {
         const octavesDelta = (this.dragAnchorRelY - coords.relY) / 70;
         const q = computeAdjustedEqQ(this.dragAnchorQ, octavesDelta);
+        this.cursorDomainX = this.dragAnchorFreq;
         this.onEqBandDrag({
           bandIndex: this.draggingEqBandIndex,
           frequency: this.dragAnchorFreq,
           gainDb: this.dragAnchorGainDb,
           q,
         });
+        this.canvasController.requestRepaint();
         return;
       }
 
@@ -262,6 +277,7 @@ export abstract class FohChartPanelBase extends LitElement {
       this.dragAnchorRelY = coords.relY;
       this.dragAnchorFreq = frequency;
       this.dragAnchorGainDb = gainDb;
+      this.cursorDomainX = frequency;
       if (band) {
         this.dragAnchorQ = getEqBandParams(band).q;
       }
@@ -270,6 +286,7 @@ export abstract class FohChartPanelBase extends LitElement {
         frequency,
         gainDb,
       });
+      this.canvasController.requestRepaint();
       return;
     }
 

@@ -118,6 +118,8 @@ export interface InteractiveEqOverlay {
   readonly bands: readonly EqHandleBand[];
   /** Domain Y value corresponding to 0 dB EQ gain (0 in TF Magnitude; passband mean SPL in SPL charts). */
   readonly referenceZeroDbY: number;
+  /** Optional index of the currently selected EQ band to highlight with an active ring. */
+  readonly selectedBandIndex?: number;
 }
 
 export interface CursorReadoutRow {
