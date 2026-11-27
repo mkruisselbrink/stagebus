@@ -1,5 +1,5 @@
 // Copyright (C) 2026 WebSoundTools Contributors
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 
 /**
  * CSS color parsing and colormap LUT interpolation utilities for WebGL2 and 2D Canvas renderers.

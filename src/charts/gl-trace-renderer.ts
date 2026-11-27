@@ -1,6 +1,5 @@
 // Copyright (C) 2026 WebSoundTools Contributors
-// Inspired by Open Sound Meter (OSM), Copyright (C) Pavel Smokotnin
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 
 /**
  * WebGL2 hardware-accelerated screen-space variable-width ribbon (`TRIANGLES`) trace renderer

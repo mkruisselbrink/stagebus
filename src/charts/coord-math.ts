@@ -1,6 +1,5 @@
 // Copyright (C) 2026 WebSoundTools Contributors
-// Inspired by Open Sound Meter (OSM), Copyright (C) Pavel Smokotnin
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 
 /**
  * Pure chart coordinate transforms, NDC trace vertex builders, axis formatters,

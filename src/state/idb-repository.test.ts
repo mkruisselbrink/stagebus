@@ -1,5 +1,5 @@
 // Copyright (C) 2026 WebSoundTools Contributors
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { IdbRepository } from './idb-repository.js';

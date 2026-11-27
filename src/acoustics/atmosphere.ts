@@ -1,5 +1,5 @@
 // Copyright (C) 2026 WebSoundTools Contributors
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 
 /**
  * ISO 9613-1:1993 atmospheric sound absorption, speed of sound, and wavelength/delay physics.
