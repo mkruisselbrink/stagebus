@@ -277,7 +277,6 @@ export abstract class FohChartPanelBase extends LitElement {
       this.dragAnchorRelY = coords.relY;
       this.dragAnchorFreq = frequency;
       this.dragAnchorGainDb = gainDb;
-      this.cursorDomainX = frequency;
       if (band) {
         this.dragAnchorQ = getEqBandParams(band).q;
       }
@@ -286,6 +285,9 @@ export abstract class FohChartPanelBase extends LitElement {
         frequency,
         gainDb,
       });
+      // Snap crosshair to the band's actual post-constraint frequency (locks X on fixed-frequency shelves)
+      const updatedBand = this.buildChartScene().eqOverlay?.bands[this.draggingEqBandIndex];
+      this.cursorDomainX = updatedBand ? getEqBandParams(updatedBand).frequency : frequency;
       this.canvasController.requestRepaint();
       return;
     }
