@@ -1,6 +1,5 @@
 // Copyright (C) 2026 WebSoundTools Contributors
-// Inspired by Open Sound Meter (OSM), Copyright (C) Pavel Smokotnin
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 
 /**
  * ISO 266 nominal 1/1-octave, 1/3-octave, and 31-band graphic EQ center frequencies,

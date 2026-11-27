@@ -1,5 +1,5 @@
 // Copyright (C) 2026 WebSoundTools Contributors
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 
 export { fohTokensCss } from './styles/tokens.css.js';
 export { FOH_SELECT_CHEVRON_DATA_URI, fohControlsCss } from './styles/controls.css.js';

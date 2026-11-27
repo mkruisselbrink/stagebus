@@ -1,5 +1,5 @@
 // Copyright (C) 2026 WebSoundTools Contributors
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 
 import { LitElement, css, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
@@ -393,7 +393,7 @@ export class FohHelpModal extends LitElement {
           <div>
             Runs 100% locally in your browser — audio, measurements, and venue projects never
             leave your device. Free &amp; open-source software licensed under
-            <code>GPL-3.0-or-later</code>.${this.attribution ? ` ${this.attribution}` : ''}
+            <code>MIT</code>.${this.attribution ? ` ${this.attribution}` : ''}
           </div>
           ${commitLink
             ? html`

@@ -1,6 +1,5 @@
 // Copyright (C) 2026 WebSoundTools Contributors
-// Inspired by Open Sound Meter (OSM), Copyright (C) Pavel Smokotnin
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 
 /**
  * Butterworth and Linkwitz-Riley (12, 18, 24, 48 dB/oct) crossover filter synthesis.
