@@ -197,7 +197,8 @@ export function parseMarkdownScreenshotSpecsInFile(
       throw new Error(
         `${ctx}: invalid YAML in <!-- screenshot --> block: ${
           err instanceof Error ? err.message : String(err)
-        }`
+        }`,
+        { cause: err },
       );
     }
 

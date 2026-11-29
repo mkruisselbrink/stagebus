@@ -54,7 +54,7 @@ export function toggleAnchoredPopover(
     hidePopover?: () => void;
   };
 
-  let isOpen = false;
+  let isOpen: boolean;
   try {
     isOpen = Boolean(pop.matches?.(':popover-open'));
   } catch {
