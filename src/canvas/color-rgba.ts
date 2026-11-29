@@ -21,7 +21,7 @@ const DEFAULT_FALLBACK_RGBA: RgbaFloatTuple = [0.22, 0.74, 0.97, 1.0];
  */
 export function parseCssColorToRgba(
   cssColor: string,
-  fallback: RgbaFloatTuple = DEFAULT_FALLBACK_RGBA
+  fallback: RgbaFloatTuple = DEFAULT_FALLBACK_RGBA,
 ): RgbaFloatTuple {
   const trimmed = cssColor.trim();
   if (trimmed.startsWith('#')) {
@@ -38,29 +38,22 @@ export function parseCssColorToRgba(
       const g = parseInt(hex.slice(2, 4), 16);
       const b = parseInt(hex.slice(4, 6), 16);
       const a = hex.length === 8 ? parseInt(hex.slice(6, 8), 16) / 255 : 1.0;
-      if (
-        !Number.isNaN(r) &&
-        !Number.isNaN(g) &&
-        !Number.isNaN(b) &&
-        !Number.isNaN(a)
-      ) {
+      if (!Number.isNaN(r) && !Number.isNaN(g) && !Number.isNaN(b) && !Number.isNaN(a)) {
         return [r / 255, g / 255, b / 255, Math.max(0, Math.min(1, a))];
       }
     }
     return [...fallback];
   }
 
-  const rgbMatch = /^rgba?\(\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)(?:\s*,\s*([0-9.]+))?\s*\)$/i.exec(
-    trimmed
-  );
+  const rgbMatch =
+    /^rgba?\(\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)(?:\s*,\s*([0-9.]+))?\s*\)$/i.exec(
+      trimmed,
+    );
   if (rgbMatch) {
     const r = Math.max(0, Math.min(255, Number(rgbMatch[1]))) / 255;
     const g = Math.max(0, Math.min(255, Number(rgbMatch[2]))) / 255;
     const b = Math.max(0, Math.min(255, Number(rgbMatch[3]))) / 255;
-    const a =
-      rgbMatch[4] !== undefined
-        ? Math.max(0, Math.min(1, Number(rgbMatch[4])))
-        : 1.0;
+    const a = rgbMatch[4] !== undefined ? Math.max(0, Math.min(1, Number(rgbMatch[4]))) : 1.0;
     return [r, g, b, a];
   }
 
@@ -72,7 +65,7 @@ export function parseCssColorToRgba(
  */
 export function evaluateColorStopsRgb(
   stops: readonly ColorStopRgb[],
-  t: number
+  t: number,
 ): [number, number, number] {
   if (stops.length === 0) return [56, 189, 248];
   const clamped = Math.max(0, Math.min(1, t));
@@ -98,10 +91,7 @@ export function evaluateColorStopsRgb(
 /**
  * Packs a 1D RGBA8 lookup table (`size * 4` bytes) from piecewise-linear RGB stops.
  */
-export function buildRgbaLutBytes(
-  stops: readonly ColorStopRgb[],
-  size: number = 256
-): Uint8Array {
+export function buildRgbaLutBytes(stops: readonly ColorStopRgb[], size: number = 256): Uint8Array {
   const count = Math.max(2, Math.floor(size));
   const bytes = new Uint8Array(count * 4);
   for (let i = 0; i < count; i++) {

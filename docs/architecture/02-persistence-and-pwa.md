@@ -6,11 +6,11 @@ Both `WebSoundMeter` and `WebSpeakerSim` implement a unified **3-Tier Browser Pe
 
 ## 1. The 3-Tier State Persistence Model
 
-| Tier | Backing Mechanism | Shared `@foh/state` Primitive | Purpose |
-| :--- | :--- | :--- | :--- |
-| **Tier 1: Ephemeral Shareable View State** | URL Query String (`?param=...`) + `history.replaceState` / `popstate` | `url-search-sync.ts` | Encodes lightweight view selections (layout mode, active plot types, preset ID, frequency band/weighting) directly in the URL bar for bookmarking, sharing, and Back/Forward navigation. |
-| **Tier 2: Automatic Crash & Reload Recovery** | `window.localStorage` (debounced JSON snapshot) | `workspace-autosave.ts` | Automatically snapshots the active working session on change so reloading the browser tab—even offline at a venue—restores the exact workspace layout, routing, and scene configuration. |
-| **Tier 3: Long-Term User Libraries & Logs** | `window.indexedDB` (multi-store object repository) | `idb-repository.ts` | Persists large binary/typed-array artifacts and multi-item user libraries across sessions: captured reference traces, virtual EQ/union sources, mic calibration curves, compliance logs, saved venue projects, and imported `.gll`/`.clf`/`.frd` loudspeaker models. |
+| Tier                                          | Backing Mechanism                                                     | Shared `@foh/state` Primitive | Purpose                                                                                                                                                                                                                                                              |
+| :-------------------------------------------- | :-------------------------------------------------------------------- | :---------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Tier 1: Ephemeral Shareable View State**    | URL Query String (`?param=...`) + `history.replaceState` / `popstate` | `url-search-sync.ts`          | Encodes lightweight view selections (layout mode, active plot types, preset ID, frequency band/weighting) directly in the URL bar for bookmarking, sharing, and Back/Forward navigation.                                                                             |
+| **Tier 2: Automatic Crash & Reload Recovery** | `window.localStorage` (debounced JSON snapshot)                       | `workspace-autosave.ts`       | Automatically snapshots the active working session on change so reloading the browser tab—even offline at a venue—restores the exact workspace layout, routing, and scene configuration.                                                                             |
+| **Tier 3: Long-Term User Libraries & Logs**   | `window.indexedDB` (multi-store object repository)                    | `idb-repository.ts`           | Persists large binary/typed-array artifacts and multi-item user libraries across sessions: captured reference traces, virtual EQ/union sources, mic calibration curves, compliance logs, saved venue projects, and imported `.gll`/`.clf`/`.frd` loudspeaker models. |
 
 ### Undo/Redo & High-Rate Telemetry Separation (`ReactiveUndoStore`)
 
@@ -78,4 +78,3 @@ Cross-Origin-Embedder-Policy: require-corp
    - On `activate`, `selectObsoleteCaches()` purges stale caches matching the app's `cachePrefix` and claims clients.
    - On same-origin `GET` requests, the Service Worker attempts a network fetch (updating the cache on `200 OK`) and falls back to the precache when offline (`index.html` fallback for SPA navigation requests).
    - Every response served by the Service Worker is passed through `withCrossOriginIsolationHeaders()`, ensuring `window.crossOriginIsolated === true` even when opening the installed PWA completely offline in an arena or festival field without Wi-Fi.
-

@@ -44,11 +44,9 @@ describe('registerOfflineServiceWorker', () => {
     expect(applyFn).toBeTypeOf('function');
     applyFn?.();
     expect(postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' });
-    expect(addContainerListener).toHaveBeenCalledWith(
-      'controllerchange',
-      expect.any(Function),
-      { once: true }
-    );
+    expect(addContainerListener).toHaveBeenCalledWith('controllerchange', expect.any(Function), {
+      once: true,
+    });
     unsub();
   });
 });

@@ -31,10 +31,7 @@ const DEG_TO_RAD = Math.PI / 180.0;
  * Parses a standard 2-column (Freq, dB) or 3-column (Freq, dB, PhaseDeg)
  * tab/comma/semicolon/space-separated `.cal` / `.frd` / `.txt` / `.csv` text file.
  */
-export function parseCalibrationFile(
-  text: string,
-  name: string = 'Calibration'
-): CalibrationCurve {
+export function parseCalibrationFile(text: string, name: string = 'Calibration'): CalibrationCurve {
   const lines = text.split(/\r?\n/);
   const points: CalibrationPoint[] = [];
 
@@ -106,7 +103,7 @@ export const parseFrdText = parseFrdCurveText;
  */
 export function interpolateFrdCurveLogFreq(
   curve: FrdCurve,
-  targetFreqHz: number
+  targetFreqHz: number,
 ): { magDb: number; phaseRad: number } {
   const f = curve.frequenciesHz;
   const n = f.length;
@@ -145,7 +142,7 @@ export function interpolateFrdCurveLogFreq(
  */
 export function interpolateCalibrationCurve(
   curve: CalibrationCurve,
-  frequencies: Float32Array
+  frequencies: Float32Array,
 ): { gainLinear: Float32Array; phaseRad: Float32Array } {
   const N = frequencies.length;
   const gainLinear = new Float32Array(N);
@@ -213,7 +210,7 @@ export function serializeFrdText(
   frequenciesHz: ArrayLike<number>,
   magnitudeDb: ArrayLike<number>,
   phaseDeg?: ArrayLike<number>,
-  headerComment?: string
+  headerComment?: string,
 ): string {
   const lines: string[] = [];
   if (headerComment) {

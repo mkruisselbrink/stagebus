@@ -133,7 +133,7 @@ export class Radix2FFT {
     outAIm: Float32Array,
     outBRe: Float32Array,
     outBIm: Float32Array,
-    removeDc: boolean = true
+    removeDc: boolean = true,
   ): void {
     const N = this.size;
     const halfN = this.halfSize;

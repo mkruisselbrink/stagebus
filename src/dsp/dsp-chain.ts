@@ -36,9 +36,7 @@ export interface SourceDspConfig {
   readonly eqBands: readonly ParametricEqBand[];
 }
 
-export type SourceDspConfigPatch = Partial<
-  Omit<SourceDspConfig, 'highPass' | 'lowPass'>
-> & {
+export type SourceDspConfigPatch = Partial<Omit<SourceDspConfig, 'highPass' | 'lowPass'>> & {
   readonly highPass?: Partial<CrossoverFilterConfig>;
   readonly lowPass?: Partial<CrossoverFilterConfig>;
 };
@@ -87,7 +85,7 @@ export function eqBandToBiquadSpec(band: ParametricEqBand): BiquadSpec {
 export function compileDspChain(
   groupDsp: SourceDspConfig,
   trim?: { gainDb?: number; delayMs?: number; invertPolarity?: boolean; muted?: boolean },
-  sampleRateHz: number = DSP_REFERENCE_SAMPLE_RATE_HZ
+  sampleRateHz: number = DSP_REFERENCE_SAMPLE_RATE_HZ,
 ): CompiledDspChain {
   const muted = groupDsp.muted || Boolean(trim?.muted);
   const totalGainDb = groupDsp.gainDb + (trim?.gainDb ?? 0);
@@ -120,7 +118,7 @@ export function compileDspChain(
 export function evaluateCompiledDspAtFrequency(
   chain: CompiledDspChain,
   frequencyHz: number,
-  sampleRateHz: number = DSP_REFERENCE_SAMPLE_RATE_HZ
+  sampleRateHz: number = DSP_REFERENCE_SAMPLE_RATE_HZ,
 ): ComplexSample {
   if (chain.muted) {
     return { re: 0, im: 0 };

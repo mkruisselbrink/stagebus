@@ -71,7 +71,7 @@ describe('canvas-overlays', () => {
       plotW,
       plotH,
       splBounds,
-      90
+      90,
     );
     expect(draggedSpl.gainDb).toBe(-4.5);
 
@@ -94,7 +94,7 @@ describe('canvas-overlays', () => {
         bands: [{ type: 'peaking', frequency: 1000, q: 2, gainDb: 3, enabled: true }],
       },
       splBounds,
-      box
+      box,
     );
     expect(ctx.arc).toHaveBeenCalled();
 
@@ -124,7 +124,7 @@ describe('canvas-overlays', () => {
       ],
       true,
       splBounds,
-      box
+      box,
     );
 
     drawFloatingCursorHud(
@@ -137,7 +137,7 @@ describe('canvas-overlays', () => {
       },
       true,
       splBounds,
-      box
+      box,
     );
     expect(ctx.fillText).toHaveBeenCalledWith('15.00 kHz', expect.any(Number), expect.any(Number));
   });

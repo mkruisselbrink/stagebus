@@ -60,7 +60,7 @@ async function writeDownscaledGroup(
   browser: Browser,
   repoRoot: string,
   outRelDir: string,
-  entries: readonly ManifestScreenshotSource[]
+  entries: readonly ManifestScreenshotSource[],
 ): Promise<void> {
   const outDir = path.join(repoRoot, outRelDir);
   fs.mkdirSync(outDir, { recursive: true });
@@ -104,7 +104,7 @@ async function writeDownscaledGroup(
           dataUrl: 'data:image/png;base64,' + b64,
           w: targetW,
           h: targetH,
-        }
+        },
       );
       fs.writeFileSync(path.join(outDir, entry.destFileName), Buffer.from(outB64, 'base64'));
     }
@@ -115,18 +115,18 @@ async function writeDownscaledGroup(
 
 export async function syncPwaManifestScreenshots(
   browser: Browser,
-  repoRoot: string
+  repoRoot: string,
 ): Promise<void> {
   await writeDownscaledGroup(
     browser,
     repoRoot,
     'apps/WebSoundMeter/public/screenshots',
-    WSM_MANIFEST_SCREENSHOTS
+    WSM_MANIFEST_SCREENSHOTS,
   );
   await writeDownscaledGroup(
     browser,
     repoRoot,
     'apps/WebSpeakerSim/public/screenshots',
-    WSS_MANIFEST_SCREENSHOTS
+    WSS_MANIFEST_SCREENSHOTS,
   );
 }

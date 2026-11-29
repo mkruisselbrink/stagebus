@@ -2,11 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it, vi } from 'vitest';
-import {
-  compileGlShader,
-  createClampedTexture2D,
-  createGlProgram,
-} from './gl-shader-utils.js';
+import { compileGlShader, createClampedTexture2D, createGlProgram } from './gl-shader-utils.js';
 
 function createMockGl(options?: { compileOk?: boolean; linkOk?: boolean }) {
   const compileOk = options?.compileOk ?? true;

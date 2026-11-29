@@ -37,7 +37,7 @@ const BW4_Q2 = 1.3065629648763766; // 1 / (2 * cos(pi/8))
 export function designCrossoverSections(
   passType: 'lowpass' | 'highpass',
   config: CrossoverFilterConfig,
-  sampleRateHz: number = DSP_REFERENCE_SAMPLE_RATE_HZ
+  sampleRateHz: number = DSP_REFERENCE_SAMPLE_RATE_HZ,
 ): BiquadCoefficients[] {
   const f = config.frequencyHz;
   switch (config.topology) {

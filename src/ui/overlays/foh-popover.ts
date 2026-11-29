@@ -26,11 +26,11 @@ export function hasOpenPopover(root: PopoverParentRootLike | null | undefined): 
 
 export function closePopoverById(
   root: PopoverParentRootLike | null | undefined,
-  popoverId: string
+  popoverId: string,
 ): void {
   const pop = root?.querySelector(`#${popoverId}`) as HTMLElement | null;
   const trigger = root?.querySelector(
-    `[data-popover-trigger="${popoverId}"]`
+    `[data-popover-trigger="${popoverId}"]`,
   ) as HTMLElement | null;
   if (pop) {
     toggleAnchoredPopover(trigger, pop, false);
@@ -45,7 +45,7 @@ export function closePopoverById(
 export function toggleAnchoredPopover(
   triggerEl: HTMLElement | null,
   popoverEl: HTMLElement | null,
-  forceOpen?: boolean
+  forceOpen?: boolean,
 ): void {
   if (!popoverEl) return;
   const pop = popoverEl as HTMLElement & {
@@ -54,7 +54,7 @@ export function toggleAnchoredPopover(
     hidePopover?: () => void;
   };
 
-  let isOpen = false;
+  let isOpen: boolean;
   try {
     isOpen = Boolean(pop.matches?.(':popover-open'));
   } catch {
@@ -92,7 +92,7 @@ export function toggleAnchoredPopover(
  */
 export function positionPopoverFallback(
   triggerEl: HTMLElement | null,
-  popoverEl: HTMLElement | null
+  popoverEl: HTMLElement | null,
 ): void {
   if (!triggerEl || !popoverEl || typeof window === 'undefined') return;
   if (typeof CSS !== 'undefined' && CSS.supports?.('position-area', 'block-end')) {
@@ -123,7 +123,7 @@ export function syncAnchoredPopoverToggle(ev: Event, root: PopoverParentRootLike
   popoverEl.toggleAttribute('data-open', isOpen);
 
   const triggerEl = root.querySelector(
-    `[data-popover-trigger="${popoverEl.id}"]`
+    `[data-popover-trigger="${popoverEl.id}"]`,
   ) as HTMLElement | null;
   if (triggerEl) {
     triggerEl.setAttribute('aria-expanded', String(isOpen));

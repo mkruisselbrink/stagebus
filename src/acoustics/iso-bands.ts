@@ -17,17 +17,14 @@ export const ISO_OCTAVE_BANDS_HZ: readonly number[] = [
  * Standard 30 nominal 1/3-octave band center frequencies (25 Hz to 20 kHz, ISO 266).
  */
 export const ISO_THIRD_OCTAVE_BANDS_HZ: readonly number[] = [
-  25, 31.5, 40, 50, 63, 80, 100, 125, 160, 200,
-  250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000,
-  2500, 3150, 4000, 5000, 6300, 8000, 10000, 12500, 16000, 20000,
+  25, 31.5, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600,
+  2000, 2500, 3150, 4000, 5000, 6300, 8000, 10000, 12500, 16000, 20000,
 ];
 
 /**
  * Standard 31-band graphic EQ ISO 1/3-octave center frequencies (20 Hz to 20 kHz).
  */
-export const ISO_31_BAND_FREQUENCIES_HZ: readonly number[] = [
-  20, ...ISO_THIRD_OCTAVE_BANDS_HZ,
-];
+export const ISO_31_BAND_FREQUENCIES_HZ: readonly number[] = [20, ...ISO_THIRD_OCTAVE_BANDS_HZ];
 
 /**
  * Generates logarithmically spaced frequency bins from `minHz` to `maxHz` (inclusive).
@@ -35,7 +32,7 @@ export const ISO_31_BAND_FREQUENCIES_HZ: readonly number[] = [
 export function createLogFrequencyGrid(
   binCount: number,
   minHz: number = 20,
-  maxHz: number = 20000
+  maxHz: number = 20000,
 ): Float32Array {
   const count = Math.max(2, Math.floor(binCount));
   const out = new Float32Array(count);
@@ -60,7 +57,7 @@ export function aggregateFractionalOctaveBands(
   frequencies: Float32Array,
   module: Float32Array,
   peakSquared: Float32Array,
-  bandsPerOctave: 1 | 3 | 6 | 12 | 24 = 3
+  bandsPerOctave: 1 | 3 | 6 | 12 | 24 = 3,
 ): OctaveBandData {
   const stepRatio = Math.pow(2.0, 1.0 / bandsPerOctave);
   const halfStep = Math.pow(2.0, 0.5 / bandsPerOctave);

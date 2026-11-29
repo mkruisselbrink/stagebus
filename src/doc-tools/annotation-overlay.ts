@@ -58,7 +58,7 @@ function normalizePadding(padding: ScreenshotPadding | undefined): ResolvedPaddi
 async function resolveRegionsClip(
   page: Page,
   spec: MarkdownScreenshotSpec,
-  viewport: { readonly width: number; readonly height: number }
+  viewport: { readonly width: number; readonly height: number },
 ): Promise<RectBox | null> {
   if (!spec.regions || spec.regions.length === 0) {
     return null;
@@ -84,7 +84,7 @@ async function resolveRegionsClip(
     }
     if (!box || box.width <= 0 || box.height <= 0) {
       throw new Error(
-        `Screenshot "${path.basename(spec.outputAbsPath)}" (scene "${spec.scene}"): [data-doc-region="${region}"] is not visible`
+        `Screenshot "${path.basename(spec.outputAbsPath)}" (scene "${spec.scene}"): [data-doc-region="${region}"] is not visible`,
       );
     }
     minX = Math.min(minX, box.x);
@@ -111,7 +111,7 @@ async function resolveRegionsClip(
 async function resolveAnnotations(
   page: Page,
   spec: MarkdownScreenshotSpec,
-  bounds: RectBox
+  bounds: RectBox,
 ): Promise<ResolvedAnnotationPayload[]> {
   const out: ResolvedAnnotationPayload[] = [];
 
@@ -124,7 +124,7 @@ async function resolveAnnotations(
     }
     if (!rawBox || rawBox.width <= 0 || rawBox.height <= 0) {
       throw new Error(
-        `Screenshot "${path.basename(spec.outputAbsPath)}" (scene "${spec.scene}"): annotation target "${ann.target}" is not visible`
+        `Screenshot "${path.basename(spec.outputAbsPath)}" (scene "${spec.scene}"): annotation target "${ann.target}" is not visible`,
       );
     }
 
@@ -166,7 +166,7 @@ async function mountTopLayerAnnotations(
   page: Page,
   annotations: readonly ResolvedAnnotationPayload[],
   bounds: RectBox,
-  viewport: { readonly width: number; readonly height: number }
+  viewport: { readonly width: number; readonly height: number },
 ): Promise<void> {
   await page.evaluate(
     async ({ overlayId, items, crop, vp }) => {
@@ -271,11 +271,7 @@ async function mountTopLayerAnnotations(
           display: 'inline-flex',
           alignItems: 'center',
           gap: '6px',
-          padding: item.label
-            ? item.badge !== undefined
-              ? '3px 9px 3px 4px'
-              : '3px 9px'
-            : '2px',
+          padding: item.label ? (item.badge !== undefined ? '3px 9px 3px 4px' : '3px 9px') : '2px',
           borderRadius: '999px',
           background: 'rgba(7, 11, 20, 0.94)',
           border: `1.5px solid ${theme.stroke}`,
@@ -332,14 +328,8 @@ async function mountTopLayerAnnotations(
 
         // Clamp inside the screenshot crop frame so callouts are never sliced off
         const padEdge = 6;
-        px = Math.max(
-          crop.x + padEdge,
-          Math.min(crop.x + crop.width - m.width - padEdge, px)
-        );
-        py = Math.max(
-          crop.y + padEdge,
-          Math.min(crop.y + crop.height - m.height - padEdge, py)
-        );
+        px = Math.max(crop.x + padEdge, Math.min(crop.x + crop.width - m.width - padEdge, px));
+        py = Math.max(crop.y + padEdge, Math.min(crop.y + crop.height - m.height - padEdge, py));
 
         // Nudge vertically if overlapping an already-placed callout pill
         for (const prev of placedPills) {
@@ -389,10 +379,10 @@ async function mountTopLayerAnnotations(
       }
 
       await new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
       );
     },
-    { overlayId: OVERLAY_ID, items: annotations, crop: bounds, vp: viewport }
+    { overlayId: OVERLAY_ID, items: annotations, crop: bounds, vp: viewport },
   );
 }
 
@@ -406,7 +396,7 @@ async function removeTopLayerAnnotations(page: Page): Promise<void> {
 
 export async function captureDocScreenshot(
   page: Page,
-  spec: MarkdownScreenshotSpec
+  spec: MarkdownScreenshotSpec,
 ): Promise<void> {
   fs.mkdirSync(path.dirname(spec.outputAbsPath), { recursive: true });
   const viewport = page.viewportSize() ?? spec.viewport;

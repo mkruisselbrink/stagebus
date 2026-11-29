@@ -30,7 +30,7 @@ export function drawChartGridAndAxes(
   ctx: CanvasRenderingContext2D,
   axis: ChartAxisSpec,
   box: ChartPlotBox,
-  fillPlotBackground: boolean = true
+  fillPlotBackground: boolean = true,
 ): void {
   const { left, top, width, height } = box;
   const { xMin, xMax, yMin, yMax } = axis.bounds;
@@ -95,15 +95,7 @@ export function drawChartGridAndAxes(
   } else if (axis.xScale === 'relative-time') {
     const xSpan = Math.max(10, xMax - xMin);
     const xStep =
-      xSpan <= 90
-        ? 15
-        : xSpan <= 360
-          ? 60
-          : xSpan <= 1200
-            ? 180
-            : xSpan <= 4000
-              ? 600
-              : 1800;
+      xSpan <= 90 ? 15 : xSpan <= 360 ? 60 : xSpan <= 1200 ? 180 : xSpan <= 4000 ? 600 : 1800;
     const firstX = Math.ceil(xMin / xStep) * xStep;
     for (let xVal = firstX; xVal <= xMax + 1e-6; xVal += xStep) {
       const normX = valueToNormX(xVal, xMin, xMax, false);
@@ -163,7 +155,7 @@ export function drawCanvasTrace(
   vertexCount: number,
   color: string,
   box: ChartPlotBox,
-  style?: CanvasTraceStyle
+  style?: CanvasTraceStyle,
 ): void {
   if (vertexCount < 2) return;
   const { left, top, width, height } = box;
@@ -240,7 +232,7 @@ export function drawRtaBarSeries(
   ctx: CanvasRenderingContext2D,
   seriesList: readonly FractionalOctaveBarSeries[],
   bounds: ChartAxisBounds,
-  box: ChartPlotBox
+  box: ChartPlotBox,
 ): void {
   const numSeries = seriesList.length;
   if (numSeries === 0) return;
@@ -287,7 +279,7 @@ export function drawStemPoints(
   ctx: CanvasRenderingContext2D,
   stems: readonly StemPoint[],
   bounds: ChartAxisBounds,
-  box: ChartPlotBox
+  box: ChartPlotBox,
 ): void {
   const { left, top, width, height } = box;
   const { xMin, xMax, yMin, yMax } = bounds;
@@ -325,7 +317,7 @@ export function drawHistogramSeries(
   ctx: CanvasRenderingContext2D,
   histogram: HistogramSeries,
   bounds: ChartAxisBounds,
-  box: ChartPlotBox
+  box: ChartPlotBox,
 ): void {
   const { left, top, width, height } = box;
   const { xMin, xMax, yMin, yMax } = bounds;
@@ -339,9 +331,7 @@ export function drawHistogramSeries(
     const px1 = left + nx1 * width - 1;
     const py = top + (1.0 - ny) * height;
 
-    ctx.fillStyle = b.highlighted
-      ? 'rgba(16, 185, 129, 0.72)'
-      : 'rgba(56, 189, 248, 0.45)';
+    ctx.fillStyle = b.highlighted ? 'rgba(16, 185, 129, 0.72)' : 'rgba(56, 189, 248, 0.45)';
     ctx.strokeStyle = b.highlighted ? '#10b981' : '#38bdf8';
     ctx.lineWidth = 1;
     ctx.fillRect(px0, py, Math.max(1, px1 - px0), top + height - py);
@@ -367,7 +357,7 @@ export function drawThresholdGuide(
   ctx: CanvasRenderingContext2D,
   guide: ThresholdGuide,
   bounds: ChartAxisBounds,
-  box: ChartPlotBox
+  box: ChartPlotBox,
 ): void {
   const { left, top, width, height } = box;
   const { yMin, yMax } = bounds;

@@ -73,9 +73,7 @@ export interface ShellWindowControllerOptions {
    * Optional Window Controls Overlay observer factory (e.g. `observeWindowControlsOverlay`
    * from `@foh/pwa/client`), keeping `@foh/ui` decoupled from `@foh/pwa`.
    */
-  readonly observeWco?: (
-    onChange: (state: boolean | WcoTitlebarGeometry) => void
-  ) => () => void;
+  readonly observeWco?: (onChange: (state: boolean | WcoTitlebarGeometry) => void) => () => void;
   /**
    * Optional staged Service Worker update observer (e.g. `observeServiceWorkerUpdate`
    * from `@foh/pwa/client`).
@@ -157,8 +155,7 @@ export class ShellWindowController implements ReactiveController {
     }
     const vw = typeof window !== 'undefined' ? window.innerWidth : 0;
     const left = Math.max(0, Math.round(geom.x));
-    const right =
-      vw > 0 && geom.width > 0 ? Math.max(0, Math.round(vw - geom.x - geom.width)) : 0;
+    const right = vw > 0 && geom.width > 0 ? Math.max(0, Math.round(vw - geom.x - geom.width)) : 0;
     const top = Math.max(0, Math.round(geom.y));
     const height = Math.max(0, Math.round(geom.height));
 

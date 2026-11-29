@@ -123,9 +123,7 @@ export class FohModal extends LitElement {
   }
 
   private emitClose(): void {
-    this.dispatchEvent(
-      new CustomEvent('close-modal', { bubbles: true, composed: true })
-    );
+    this.dispatchEvent(new CustomEvent('close-modal', { bubbles: true, composed: true }));
   }
 
   private requestModalClose(): void {
@@ -176,26 +174,28 @@ export class FohModal extends LitElement {
         @pointerdown=${this.handlePointerDown}
         @pointerup=${this.handlePointerUp}
       >
-        ${this.open
-          ? html`
-              <div class="head">
-                <h2 id="foh-modal-title" class="head-title">${this.modalTitle}</h2>
-                <button
-                  type="button"
-                  class="foh-btn"
-                  autofocus
-                  data-testid=${this.closeButtonTestId || nothing}
-                  @click=${() => this.requestModalClose()}
-                >
-                  Close
-                </button>
-              </div>
-              <slot name="subheader"></slot>
-              <div class="body">
-                <slot></slot>
-              </div>
-            `
-          : nothing}
+        ${
+          this.open
+            ? html`
+                <div class="head">
+                  <h2 id="foh-modal-title" class="head-title">${this.modalTitle}</h2>
+                  <button
+                    type="button"
+                    class="foh-btn"
+                    autofocus
+                    data-testid=${this.closeButtonTestId || nothing}
+                    @click=${() => this.requestModalClose()}
+                  >
+                    Close
+                  </button>
+                </div>
+                <slot name="subheader"></slot>
+                <div class="body">
+                  <slot></slot>
+                </div>
+              `
+            : nothing
+        }
       </dialog>
     `;
   }

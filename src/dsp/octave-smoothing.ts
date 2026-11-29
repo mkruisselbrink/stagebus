@@ -5,15 +5,7 @@
  * O(1)-per-bin Prefix-Sum (Integral Array) Fractional-Octave Magnitude & Phase Smoothing.
  */
 
-export type OctaveSmoothingType =
-  | 'off'
-  | '1/48'
-  | '1/24'
-  | '1/12'
-  | '1/6'
-  | '1/3'
-  | '1/2'
-  | '1/1';
+export type OctaveSmoothingType = 'off' | '1/48' | '1/24' | '1/12' | '1/6' | '1/3' | '1/2' | '1/1';
 
 export const OCTAVE_SMOOTHING_FRACTIONS: Record<OctaveSmoothingType, number> = {
   off: 0,
@@ -35,7 +27,7 @@ export function smoothMagnitudeOctave(
   input: Float32Array,
   output: Float32Array,
   fraction: number,
-  scratchPrefixSum?: Float64Array
+  scratchPrefixSum?: Float64Array,
 ): void {
   const N = input.length;
   if (fraction <= 0 || N <= 2) {
@@ -80,7 +72,7 @@ export function smoothPhaseOctave(
   outIm: Float32Array,
   fraction: number,
   scratchPrefixRe?: Float64Array,
-  scratchPrefixIm?: Float64Array
+  scratchPrefixIm?: Float64Array,
 ): void {
   const N = phaseRe.length;
   if (fraction <= 0 || N <= 2) {
@@ -90,13 +82,9 @@ export function smoothPhaseOctave(
   }
 
   const prefixRe =
-    scratchPrefixRe && scratchPrefixRe.length >= N + 1
-      ? scratchPrefixRe
-      : new Float64Array(N + 1);
+    scratchPrefixRe && scratchPrefixRe.length >= N + 1 ? scratchPrefixRe : new Float64Array(N + 1);
   const prefixIm =
-    scratchPrefixIm && scratchPrefixIm.length >= N + 1
-      ? scratchPrefixIm
-      : new Float64Array(N + 1);
+    scratchPrefixIm && scratchPrefixIm.length >= N + 1 ? scratchPrefixIm : new Float64Array(N + 1);
   prefixRe[0] = 0;
   prefixIm[0] = 0;
   for (let i = 0; i < N; i++) {

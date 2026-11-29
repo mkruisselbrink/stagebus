@@ -51,7 +51,7 @@ export function computeSpeedOfSoundMpS(atmo: AtmosphericConditions = DEFAULT_ATM
  */
 export function computeAirAbsorptionDbPerMeter(
   frequencyHz: number,
-  atmo: AtmosphericConditions = DEFAULT_ATMOSPHERE
+  atmo: AtmosphericConditions = DEFAULT_ATMOSPHERE,
 ): number {
   if (frequencyHz <= 0) {
     return 0;
@@ -82,7 +82,7 @@ export function computeAirAbsorptionDbPerMeter(
  */
 export function computeAirAbsorptionTable(
   frequenciesHz: ArrayLike<number>,
-  atmo: AtmosphericConditions = DEFAULT_ATMOSPHERE
+  atmo: AtmosphericConditions = DEFAULT_ATMOSPHERE,
 ): Float32Array {
   const out = new Float32Array(frequenciesHz.length);
   for (let i = 0; i < frequenciesHz.length; i++) {
@@ -94,7 +94,7 @@ export function computeAirAbsorptionTable(
 /** Converts frequency in Hz to acoustic wavelength in meters (`c / f`). */
 export function frequencyToWavelengthM(
   frequencyHz: number,
-  speedOfSoundMpS: number = 343.2
+  speedOfSoundMpS: number = 343.2,
 ): number {
   return frequencyHz > 0 ? speedOfSoundMpS / frequencyHz : 0;
 }

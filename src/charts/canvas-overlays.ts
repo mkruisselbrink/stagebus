@@ -45,7 +45,7 @@ export function drawEqHandles(
   ctx: CanvasRenderingContext2D,
   overlay: InteractiveEqOverlay,
   bounds: ChartAxisBounds,
-  box: ChartPlotBox
+  box: ChartPlotBox,
 ): void {
   const { left, top, width, height } = box;
   const { xMin, xMax, yMin, yMax } = bounds;
@@ -112,7 +112,7 @@ export function findHitEqBandIndex(
   bands: readonly EqHandleBand[],
   bounds: ChartAxisBounds,
   referenceZeroDbY: number = 0,
-  hitRadiusPx: number = 12
+  hitRadiusPx: number = 12,
 ): number | null {
   for (let i = 0; i < bands.length; i++) {
     const b = bands[i];
@@ -133,7 +133,7 @@ export function computeDraggedEqBand(
   plotW: number,
   plotH: number,
   bounds: ChartAxisBounds,
-  referenceZeroDbY: number = 0
+  referenceZeroDbY: number = 0,
 ): { readonly frequency: number; readonly gainDb: number } {
   const normX = Math.max(0.01, Math.min(0.99, relX / Math.max(1, plotW)));
   const normY = Math.max(0.0, Math.min(1.0, 1.0 - relY / Math.max(1, plotH)));
@@ -150,7 +150,7 @@ export function drawCalloutFlags(
   isLogX: boolean,
   bounds: ChartAxisBounds,
   box: ChartPlotBox,
-  maxVisible: number = 5
+  maxVisible: number = 5,
 ): void {
   if (flags.length === 0) return;
   const { left, top, width, height } = box;
@@ -193,10 +193,7 @@ export function drawCalloutFlags(
     const pillW = Math.max(w1, w2) + 14;
     const pillH = 28;
 
-    const pillLeft = Math.max(
-      left + 4,
-      Math.min(left + width - pillW - 4, px - pillW * 0.5)
-    );
+    const pillLeft = Math.max(left + 4, Math.min(left + width - pillW - 4, px - pillW * 0.5));
     let pillTop = top + 6;
 
     for (let attempt = 0; attempt < 4; attempt++) {
@@ -205,7 +202,7 @@ export function drawCalloutFlags(
           pillLeft < b.right + 4 &&
           pillLeft + pillW > b.left - 4 &&
           pillTop < b.bottom + 3 &&
-          pillTop + pillH > b.top - 3
+          pillTop + pillH > b.top - 3,
       );
       if (!overlaps) break;
       pillTop += pillH + 4;
@@ -248,7 +245,7 @@ export function drawFloatingCursorHud(
   readout: CursorReadoutModel,
   isLogX: boolean,
   bounds: ChartAxisBounds,
-  box: ChartPlotBox
+  box: ChartPlotBox,
 ): void {
   const { left, top, width, height } = box;
   const { xMin, xMax, yMin, yMax } = bounds;

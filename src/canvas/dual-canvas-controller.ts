@@ -58,7 +58,7 @@ export class DualCanvasController implements ReactiveController {
 
   constructor(
     private readonly host: ReactiveControllerHost,
-    private readonly options: DualCanvasControllerOptions
+    private readonly options: DualCanvasControllerOptions,
   ) {
     this.maxDpr = options.maxDevicePixelRatio ?? 2;
     this.host.addController(this);
@@ -95,7 +95,7 @@ export class DualCanvasController implements ReactiveController {
   public attach(
     stage: HTMLElement,
     underlayCanvas: HTMLCanvasElement,
-    overlayCanvas: HTMLCanvasElement
+    overlayCanvas: HTMLCanvasElement,
   ): void {
     this.detach();
     this.stageEl = stage;
@@ -121,10 +121,7 @@ export class DualCanvasController implements ReactiveController {
     this.resizeObserver = null;
     if (this.underlayEl) {
       this.underlayEl.removeEventListener?.('webglcontextlost', this.handleContextLost);
-      this.underlayEl.removeEventListener?.(
-        'webglcontextrestored',
-        this.handleContextRestored
-      );
+      this.underlayEl.removeEventListener?.('webglcontextrestored', this.handleContextRestored);
     }
     this.stageEl = null;
     this.underlayEl = null;
@@ -136,9 +133,7 @@ export class DualCanvasController implements ReactiveController {
     const cssWidth = Math.max(1, Math.floor(width));
     const cssHeight = Math.max(1, Math.floor(height));
     const rawDpr =
-      typeof window !== 'undefined' && window.devicePixelRatio
-        ? window.devicePixelRatio
-        : 1;
+      typeof window !== 'undefined' && window.devicePixelRatio ? window.devicePixelRatio : 1;
     const dpr = Math.min(this.maxDpr, Math.max(1, rawDpr));
     const deviceWidth = Math.max(1, Math.round(cssWidth * dpr));
     const deviceHeight = Math.max(1, Math.round(cssHeight * dpr));

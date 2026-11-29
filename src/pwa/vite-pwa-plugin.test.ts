@@ -2,11 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it } from 'vitest';
-import {
-  buildServiceWorkerScript,
-  computeShortHash,
-  fohPwaPlugin,
-} from './vite-pwa-plugin.js';
+import { buildServiceWorkerScript, computeShortHash, fohPwaPlugin } from './vite-pwa-plugin.js';
 
 describe('vite-pwa-plugin', () => {
   it('computes deterministic hashes and generates isolated SW scripts', () => {

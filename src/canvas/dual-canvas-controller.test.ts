@@ -64,7 +64,7 @@ describe('DualCanvasController', () => {
       ctrl.attach(
         stage,
         glCanvas as unknown as HTMLCanvasElement,
-        overlayCanvas as unknown as HTMLCanvasElement
+        overlayCanvas as unknown as HTMLCanvasElement,
       );
 
       expect(glCanvas.width).toBe(1000);
@@ -112,7 +112,7 @@ describe('DualCanvasController', () => {
     ctrl.attach(
       stage,
       glCanvas as unknown as HTMLCanvasElement,
-      overlayCanvas as unknown as HTMLCanvasElement
+      overlayCanvas as unknown as HTMLCanvasElement,
     );
     await Promise.resolve();
     onPaint.mockClear();

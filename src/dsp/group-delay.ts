@@ -15,7 +15,7 @@ export function computeBinGroupDelayMs(
   re: number,
   im: number,
   prevRe: number,
-  prevIm: number
+  prevIm: number,
 ): number {
   const safeDf = Math.max(1e-6, dfHz);
   const crossRe = re * prevRe + im * prevIm;
@@ -32,7 +32,7 @@ export function computeGroupDelayFromPhasorsMs(
   frequenciesHz: ArrayLike<number>,
   re: ArrayLike<number>,
   im: ArrayLike<number>,
-  outMs?: Float32Array
+  outMs?: Float32Array,
 ): Float32Array {
   const n = frequenciesHz.length;
   const out = outMs && outMs.length >= n ? outMs : new Float32Array(n);

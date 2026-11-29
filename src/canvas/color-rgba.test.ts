@@ -2,11 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it } from 'vitest';
-import {
-  buildRgbaLutBytes,
-  evaluateColorStopsRgb,
-  parseCssColorToRgba,
-} from './color-rgba.js';
+import { buildRgbaLutBytes, evaluateColorStopsRgb, parseCssColorToRgba } from './color-rgba.js';
 
 describe('color-rgba', () => {
   it('parses hex and rgb/rgba strings into normalized [0..1] RGBA tuples', () => {
@@ -29,10 +25,6 @@ describe('color-rgba', () => {
     ];
     expect(evaluateColorStopsRgb(stops, 0.5)).toEqual([100, 50, 50]);
     const lut = buildRgbaLutBytes(stops, 3);
-    expect(Array.from(lut)).toEqual([
-      0, 0, 100, 255,
-      100, 50, 50, 255,
-      200, 100, 0, 255,
-    ]);
+    expect(Array.from(lut)).toEqual([0, 0, 100, 255, 100, 50, 50, 255, 200, 100, 0, 255]);
   });
 });

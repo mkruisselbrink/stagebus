@@ -20,8 +20,8 @@ export const DEFAULT_CHART_PADDING: ChartPadding = {
 };
 
 export const ISO_FREQUENCY_GRID_LINES: readonly number[] = [
-  20, 31.5, 50, 63, 100, 125, 200, 250, 400, 500, 800, 1000, 1600, 2000, 3150, 4000, 6300,
-  8000, 10000, 16000, 20000,
+  20, 31.5, 50, 63, 100, 125, 200, 250, 400, 500, 800, 1000, 1600, 2000, 3150, 4000, 6300, 8000,
+  10000, 16000, 20000,
 ];
 
 export const ISO_MAJOR_FREQUENCIES: readonly number[] = [
@@ -31,7 +31,7 @@ export const ISO_MAJOR_FREQUENCIES: readonly number[] = [
 export function getChartPlotBox(
   cssWidth: number,
   cssHeight: number,
-  padding: ChartPadding = DEFAULT_CHART_PADDING
+  padding: ChartPadding = DEFAULT_CHART_PADDING,
 ): ChartPlotBox {
   return {
     left: padding.left,
@@ -73,12 +73,7 @@ export function formatRelativeTimeLabel(sec: number): string {
 /**
  * Maps a domain X value (Hz, ms, s, or dB) to normalized `[0, 1]` plot-box coordinate.
  */
-export function valueToNormX(
-  value: number,
-  xMin: number,
-  xMax: number,
-  isLogX: boolean
-): number {
+export function valueToNormX(value: number, xMin: number, xMax: number, isLogX: boolean): number {
   if (isLogX) {
     const safeVal = Math.max(1e-3, value);
     const safeMin = Math.max(1e-3, xMin);
@@ -91,12 +86,7 @@ export function valueToNormX(
 /**
  * Maps a normalized `[0, 1]` plot-box X coordinate back to a domain X value.
  */
-export function normXToValue(
-  normX: number,
-  xMin: number,
-  xMax: number,
-  isLogX: boolean
-): number {
+export function normXToValue(normX: number, xMin: number, xMax: number, isLogX: boolean): number {
   const clamped = Math.max(0, Math.min(1, normX));
   if (isLogX) {
     const safeMin = Math.max(1e-3, xMin);
@@ -124,7 +114,7 @@ export function normYToValue(normY: number, yMin: number, yMax: number): number 
 export function computeZoomedYRange(
   yMin: number,
   yMax: number,
-  factor: number
+  factor: number,
 ): { readonly yMin: number; readonly yMax: number } {
   const center = 0.5 * (yMin + yMax);
   const halfSpan = Math.max(1, 0.5 * (yMax - yMin) * factor);
@@ -143,7 +133,7 @@ export function computeZoomedYRange(
 export function computeCoherenceAlpha(
   coherence: number,
   threshold: number,
-  modeOrEnabled: boolean | CoherenceBlankingMode = 'alpha'
+  modeOrEnabled: boolean | CoherenceBlankingMode = 'alpha',
 ): number {
   const mode: CoherenceBlankingMode =
     typeof modeOrEnabled === 'boolean' ? (modeOrEnabled ? 'alpha' : 'off') : modeOrEnabled;
@@ -208,11 +198,7 @@ export function buildTraceNdcVertices(options: BuildTraceNdcOptions): TraceVerte
     const ny = valueToNormY(yv, yMin, yMax) * 2.0 - 1.0;
     const a = alphaArr ? alphaArr[i] : uniformAlpha;
 
-    if (
-      options.unwrapPhaseBreaks &&
-      prevY !== null &&
-      Math.abs(yv - prevY) > breakThreshold
-    ) {
+    if (options.unwrapPhaseBreaks && prevY !== null && Math.abs(yv - prevY) > breakThreshold) {
       out[ptr++] = prevNx;
       out[ptr++] = prevNy;
       out[ptr++] = 0.0;
@@ -254,7 +240,7 @@ export function computeAdaptiveMagnitudeBounds(
   spanMode: MagnitudeSpanMode = 'auto-60',
   xMin: number = 20,
   xMax: number = 20000,
-  fallbackPeakDb: number = 105
+  fallbackPeakDb: number = 105,
 ): Required<ChartAxisBounds> {
   let peakDb = Number.NEGATIVE_INFINITY;
   for (const arr of magnitudeArraysDb) {
@@ -285,7 +271,7 @@ export function computeAdaptiveGroupDelayBounds(
     readonly groupDelayMs: Float32Array;
   }[],
   xMin: number = 20,
-  xMax: number = 20000
+  xMax: number = 20000,
 ): Required<ChartAxisBounds> {
   let minGd = -8;
   let maxGd = 20;

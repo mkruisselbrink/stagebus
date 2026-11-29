@@ -16,7 +16,7 @@ export declare function computeShortHash(items: readonly string[]): string;
 export declare function buildServiceWorkerScript(
   cachePrefix: string,
   cacheName: string,
-  precacheUrls: readonly string[]
+  precacheUrls: readonly string[],
 ): string;
 
 export declare function fohPwaPlugin(options: FohPwaPluginOptions): Plugin;

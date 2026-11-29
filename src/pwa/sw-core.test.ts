@@ -24,7 +24,7 @@ class MockCache {
         new Response(`precached:${normalized}`, {
           status: 200,
           headers: { 'Content-Type': 'text/html' },
-        })
+        }),
       );
     }
   }
@@ -93,9 +93,9 @@ describe('sw-core', () => {
     await installPrecache(storage, active, ['/index.html', '/assets/app.js']);
     await storage.open('unrelated-cache');
 
-    expect(
-      selectObsoleteCaches(await storage.keys(), active, 'foh-precache-')
-    ).toEqual(['foh-precache-old']);
+    expect(selectObsoleteCaches(await storage.keys(), active, 'foh-precache-')).toEqual([
+      'foh-precache-old',
+    ]);
 
     const deleted = await cleanupOldCaches(storage, active, 'foh-precache-');
     expect(deleted).toEqual(['foh-precache-old']);
@@ -107,17 +107,17 @@ describe('sw-core', () => {
     expect(
       shouldInterceptRequest(
         new Request('https://soundtools.example/assets/app.js', { method: 'GET' }),
-        origin
-      )
+        origin,
+      ),
     ).toBe(true);
+    expect(shouldInterceptSameOriginGet('POST', 'https://soundtools.example/api', origin)).toBe(
+      false,
+    );
+    expect(shouldInterceptSameOriginGet('GET', 'https://other.example/script.js', origin)).toBe(
+      false,
+    );
     expect(
-      shouldInterceptSameOriginGet('POST', 'https://soundtools.example/api', origin)
-    ).toBe(false);
-    expect(
-      shouldInterceptSameOriginGet('GET', 'https://other.example/script.js', origin)
-    ).toBe(false);
-    expect(
-      shouldInterceptSameOriginGet('GET', 'https://soundtools.example/@vite/client', origin)
+      shouldInterceptSameOriginGet('GET', 'https://soundtools.example/@vite/client', origin),
     ).toBe(false);
   });
 
@@ -126,10 +126,9 @@ describe('sw-core', () => {
     await installPrecache(storage, 'foh-v1', ['/index.html']);
 
     const offlineFetch = vi.fn().mockRejectedValue(new Error('Network offline'));
-    const navReq = new Request(
-      'https://soundtools.example/?layout=3&plots=magnitude,phase',
-      { headers: { Accept: 'text/html' } }
-    );
+    const navReq = new Request('https://soundtools.example/?layout=3&plots=magnitude,phase', {
+      headers: { Accept: 'text/html' },
+    });
 
     const res = await handleServiceWorkerFetch(navReq, storage, 'foh-v1', offlineFetch);
     expect(res.status).toBe(200);
@@ -155,7 +154,7 @@ describe('sw-core', () => {
       onlineReq,
       storage,
       'foh-v1',
-      offlineFetch
+      offlineFetch,
     );
     expect(await cachedRuntimeRes.text()).toBe('network:/assets/worker.js');
 
@@ -163,7 +162,7 @@ describe('sw-core', () => {
       new Request('https://soundtools.example/assets/precached.js'),
       storage,
       'foh-v1',
-      offlineFetch
+      offlineFetch,
     );
     expect(await cachedPrecacheRes.text()).toBe('precached:/assets/precached.js');
   });

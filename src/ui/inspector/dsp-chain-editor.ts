@@ -69,7 +69,7 @@ export interface DspChainEditorProps {
     bandIndex: number,
     bandId: string,
     patch: Partial<ParametricEqBand>,
-    transactionKey?: string
+    transactionKey?: string,
   ) => void;
   readonly onAddEqBand?: () => void;
   readonly onRemoveEqBand?: (bandIndex: number, bandId: string) => void;
@@ -94,10 +94,7 @@ export function renderDspChainEditor(props: DspChainEditorProps): TemplateResult
             data-testid=${testIds?.gainDb ?? 'foh-dsp-gain'}
             .value=${String(dsp.gainDb)}
             @input=${(ev: Event) =>
-              props.onPatchDsp(
-                { gainDb: numVal(ev, dsp.gainDb) },
-                `dsp-gain-${entityId}`
-              )}
+              props.onPatchDsp({ gainDb: numVal(ev, dsp.gainDb) }, `dsp-gain-${entityId}`)}
           />
         </label>
         <label class="foh-mini-field">
@@ -174,7 +171,7 @@ export function renderDspChainEditor(props: DspChainEditorProps): TemplateResult
                 <option value=${o.value} ?selected=${o.value === dsp.highPass.topology}>
                   ${o.label}
                 </option>
-              `
+              `,
             )}
           </select>
         </label>
@@ -197,7 +194,7 @@ export function renderDspChainEditor(props: DspChainEditorProps): TemplateResult
                     frequencyHz: Math.max(15, numVal(ev, dsp.highPass.frequencyHz)),
                   },
                 },
-                `dsp-hpf-${entityId}`
+                `dsp-hpf-${entityId}`,
               )}
           />
         </label>
@@ -224,7 +221,7 @@ export function renderDspChainEditor(props: DspChainEditorProps): TemplateResult
                 <option value=${o.value} ?selected=${o.value === dsp.lowPass.topology}>
                   ${o.label}
                 </option>
-              `
+              `,
             )}
           </select>
         </label>
@@ -247,7 +244,7 @@ export function renderDspChainEditor(props: DspChainEditorProps): TemplateResult
                     frequencyHz: Math.max(20, numVal(ev, dsp.lowPass.frequencyHz)),
                   },
                 },
-                `dsp-lpf-${entityId}`
+                `dsp-lpf-${entityId}`,
               )}
           />
         </label>
@@ -257,29 +254,27 @@ export function renderDspChainEditor(props: DspChainEditorProps): TemplateResult
     <div class="foh-form-section">
       <div class="foh-form-section-title">
         <span>Parametric EQ (${dsp.eqBands.length}${props.onAddEqBand ? `/${maxBands}` : ''})</span>
-        ${props.onAddEqBand
-          ? html`
-              <button
-                type="button"
-                class="foh-btn foh-btn-xs"
-                data-testid=${testIds?.addEqBand ?? 'btn-add-eq-band'}
-                ?disabled=${dsp.eqBands.length >= maxBands}
-                @click=${props.onAddEqBand}
-              >
-                + Add Band
-              </button>
-            `
-          : nothing}
+        ${
+          props.onAddEqBand
+            ? html`
+                <button
+                  type="button"
+                  class="foh-btn foh-btn-xs"
+                  data-testid=${testIds?.addEqBand ?? 'btn-add-eq-band'}
+                  ?disabled=${dsp.eqBands.length >= maxBands}
+                  @click=${props.onAddEqBand}
+                >
+                  + Add Band
+                </button>
+              `
+            : nothing
+        }
       </div>
 
       ${props.tipText ? html`<div class="foh-eq-tip">${props.tipText}</div>` : nothing}
-
       ${dsp.eqBands.map(
         (band, idx) => html`
-          <div
-            class="foh-eq-card"
-            data-testid="${testIds?.eqBandCardPrefix ?? 'eq-band-'}${idx}"
-          >
+          <div class="foh-eq-card" data-testid="${testIds?.eqBandCardPrefix ?? 'eq-band-'}${idx}">
             <div class="foh-eq-card-top">
               <label class="foh-check-label">
                 <input
@@ -305,24 +300,24 @@ export function renderDspChainEditor(props: DspChainEditorProps): TemplateResult
               >
                 ${EQ_FILTER_TYPE_OPTIONS.map(
                   (t) => html`
-                    <option value=${t.value} ?selected=${t.value === band.type}>
-                      ${t.label}
-                    </option>
-                  `
+                    <option value=${t.value} ?selected=${t.value === band.type}>${t.label}</option>
+                  `,
                 )}
               </select>
-              ${props.onRemoveEqBand
-                ? html`
-                    <button
-                      type="button"
-                      class="foh-btn foh-btn-xs foh-btn-danger"
-                      aria-label="Remove EQ Band ${idx + 1}"
-                      @click=${() => props.onRemoveEqBand?.(idx, band.id)}
-                    >
-                      ×
-                    </button>
-                  `
-                : nothing}
+              ${
+                props.onRemoveEqBand
+                  ? html`
+                      <button
+                        type="button"
+                        class="foh-btn foh-btn-xs foh-btn-danger"
+                        aria-label="Remove EQ Band ${idx + 1}"
+                        @click=${() => props.onRemoveEqBand?.(idx, band.id)}
+                      >
+                        ×
+                      </button>
+                    `
+                  : nothing
+              }
             </div>
             <div class="foh-xyz-grid">
               <label class="foh-mini-field">
@@ -340,7 +335,7 @@ export function renderDspChainEditor(props: DspChainEditorProps): TemplateResult
                       idx,
                       band.id,
                       { frequencyHz: Math.max(20, numVal(ev, band.frequencyHz)) },
-                      `eq-f-${entityId}-${band.id}`
+                      `eq-f-${entityId}-${band.id}`,
                     )}
                 />
               </label>
@@ -359,7 +354,7 @@ export function renderDspChainEditor(props: DspChainEditorProps): TemplateResult
                       idx,
                       band.id,
                       { gainDb: numVal(ev, band.gainDb) },
-                      `eq-g-${entityId}-${band.id}`
+                      `eq-g-${entityId}-${band.id}`,
                     )}
                 />
               </label>
@@ -378,13 +373,13 @@ export function renderDspChainEditor(props: DspChainEditorProps): TemplateResult
                       idx,
                       band.id,
                       { q: Math.max(0.1, numVal(ev, band.q)) },
-                      `eq-q-${entityId}-${band.id}`
+                      `eq-q-${entityId}-${band.id}`,
                     )}
                 />
               </label>
             </div>
           </div>
-        `
+        `,
       )}
     </div>
   `;

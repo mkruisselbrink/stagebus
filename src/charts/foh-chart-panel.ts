@@ -9,13 +9,7 @@
  */
 
 import { DualCanvasController, type DualCanvasDimensions } from '@foh/canvas';
-import {
-  LitElement,
-  html,
-  nothing,
-  type CSSResultGroup,
-  type TemplateResult,
-} from 'lit';
+import { LitElement, html, nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import {
   computeAdjustedEqQ,
@@ -30,11 +24,7 @@ import type {
   CursorReadoutModel,
   EqBandDragDetail,
 } from './chart-scene-types.js';
-import {
-  DEFAULT_CHART_PADDING,
-  getChartPlotBox,
-  normXToValue,
-} from './coord-math.js';
+import { DEFAULT_CHART_PADDING, getChartPlotBox, normXToValue } from './coord-math.js';
 import { fohChartPanelStyles } from './foh-chart-panel.css.js';
 import { GlTraceRenderer } from './gl-trace-renderer.js';
 import { paintChartScene } from './paint-chart-scene.js';
@@ -74,7 +64,7 @@ export abstract class FohChartPanelBase extends LitElement {
 
   protected abstract buildCursorReadout(
     domainX: number,
-    scene: ChartScene
+    scene: ChartScene,
   ): CursorReadoutModel | null;
 
   protected abstract renderHeader(): TemplateResult | typeof nothing;
@@ -95,7 +85,7 @@ export abstract class FohChartPanelBase extends LitElement {
         detail,
         bubbles: true,
         composed: true,
-      })
+      }),
     );
   }
 
@@ -104,7 +94,7 @@ export abstract class FohChartPanelBase extends LitElement {
       new CustomEvent('eq-band-drag-end', {
         bubbles: true,
         composed: true,
-      })
+      }),
     );
   }
 
@@ -112,7 +102,7 @@ export abstract class FohChartPanelBase extends LitElement {
     const stage = this.renderRoot.querySelector('.stage') as HTMLElement | null;
     const glCanvas = this.renderRoot.querySelector('.gl-canvas') as HTMLCanvasElement | null;
     const overlayCanvas = this.renderRoot.querySelector(
-      '.overlay-canvas'
+      '.overlay-canvas',
     ) as HTMLCanvasElement | null;
 
     if (glCanvas) {
@@ -162,7 +152,7 @@ export abstract class FohChartPanelBase extends LitElement {
       scene,
       readout,
       this.chartPadding,
-      this.vertexScratch
+      this.vertexScratch,
     );
   }
 
@@ -197,7 +187,7 @@ export abstract class FohChartPanelBase extends LitElement {
         scene.eqOverlay.bands,
         scene.axis.bounds,
         scene.eqOverlay.referenceZeroDbY,
-        hitRadius
+        hitRadius,
       );
       if (hitIdx !== null) {
         const band = scene.eqOverlay.bands[hitIdx];
@@ -238,7 +228,7 @@ export abstract class FohChartPanelBase extends LitElement {
         normX,
         scene.axis.bounds.xMin,
         scene.axis.bounds.xMax,
-        isLogX
+        isLogX,
       );
       this.canvasController.requestRepaint();
     }
@@ -270,7 +260,7 @@ export abstract class FohChartPanelBase extends LitElement {
         coords.box.width,
         coords.box.height,
         scene.axis.bounds,
-        scene.eqOverlay.referenceZeroDbY
+        scene.eqOverlay.referenceZeroDbY,
       );
       const band = scene.eqOverlay.bands[this.draggingEqBandIndex];
       this.dragAnchorRelY = coords.relY;
@@ -300,7 +290,7 @@ export abstract class FohChartPanelBase extends LitElement {
         normX,
         scene.axis.bounds.xMin,
         scene.axis.bounds.xMax,
-        isLogX
+        isLogX,
       );
       this.canvasController.requestRepaint();
       return;
@@ -325,7 +315,7 @@ export abstract class FohChartPanelBase extends LitElement {
       normX,
       scene.axis.bounds.xMin,
       scene.axis.bounds.xMax,
-      isLogX
+      isLogX,
     );
     this.canvasController.requestRepaint();
   }
@@ -378,7 +368,7 @@ export abstract class FohChartPanelBase extends LitElement {
         scene.eqOverlay.bands,
         scene.axis.bounds,
         scene.eqOverlay.referenceZeroDbY,
-        16
+        16,
       );
     if (hitIdx === null) return;
     const band = scene.eqOverlay.bands[hitIdx];
@@ -433,17 +423,13 @@ export class FohChartPanel extends FohChartPanelBase {
 
   @property({ attribute: false })
   public cursorReadoutBuilder:
-    | ((domainX: number, scene: ChartScene) => CursorReadoutModel | null)
-    | null = null;
+    ((domainX: number, scene: ChartScene) => CursorReadoutModel | null) | null = null;
 
   protected buildChartScene(): ChartScene {
     return this.scene;
   }
 
-  protected buildCursorReadout(
-    domainX: number,
-    scene: ChartScene
-  ): CursorReadoutModel | null {
+  protected buildCursorReadout(domainX: number, scene: ChartScene): CursorReadoutModel | null {
     return this.cursorReadoutBuilder ? this.cursorReadoutBuilder(domainX, scene) : null;
   }
 

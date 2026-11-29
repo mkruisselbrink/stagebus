@@ -18,4 +18,3 @@ describe('foh-modal & foh-toast', () => {
     expect(toastCss).toContain('focus-visible');
   });
 });
-

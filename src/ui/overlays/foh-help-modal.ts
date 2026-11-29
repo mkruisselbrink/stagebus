@@ -8,8 +8,7 @@ import { fohTokensCss } from '../styles/tokens.css.js';
 import './foh-modal.js';
 
 export const FOH_GITHUB_REPO_URL = 'https://github.com/mkruisselbrink/WebSoundTools';
-export const FOH_GITHUB_ISSUES_URL =
-  'https://github.com/mkruisselbrink/WebSoundTools/issues';
+export const FOH_GITHUB_ISSUES_URL = 'https://github.com/mkruisselbrink/WebSoundTools/issues';
 export const FOH_GITHUB_TUTORIALS_URL =
   'https://github.com/mkruisselbrink/WebSoundTools/blob/main/docs/tutorials/README.md';
 
@@ -50,7 +49,7 @@ const DEFAULT_BUILD_COMMIT_SHA: string =
  */
 export function resolveHelpCommitLink(
   rawSha: string | undefined,
-  repoUrl: string = FOH_GITHUB_REPO_URL
+  repoUrl: string = FOH_GITHUB_REPO_URL,
 ): HelpCommitLink | null {
   const normalized = (rawSha ?? '').trim().toLowerCase();
   if (!/^[0-9a-f]{7,40}$/.test(normalized)) {
@@ -312,108 +311,114 @@ export class FohHelpModal extends LitElement {
         .dialogTestId=${this.dialogTestId}
         .closeButtonTestId=${this.closeButtonTestId}
       >
-        ${this.updateReady
-          ? html`
-              <div class="update-banner" data-testid="help-update-banner">
-                <span>A newer offline version of ${this.appName} has been downloaded.</span>
-                <button
-                  type="button"
-                  class="foh-btn foh-btn-primary"
-                  data-testid="btn-apply-app-update"
-                  @click=${() =>
-                    this.dispatchEvent(
-                      new CustomEvent('apply-app-update', {
-                        bubbles: true,
-                        composed: true,
-                      })
-                    )}
-                >
-                  Apply Update &amp; Reload
-                </button>
-              </div>
-            `
-          : nothing}
+        ${
+          this.updateReady
+            ? html`
+                <div class="update-banner" data-testid="help-update-banner">
+                  <span>A newer offline version of ${this.appName} has been downloaded.</span>
+                  <button
+                    type="button"
+                    class="foh-btn foh-btn-primary"
+                    data-testid="btn-apply-app-update"
+                    @click=${() =>
+                      this.dispatchEvent(
+                        new CustomEvent('apply-app-update', {
+                          bubbles: true,
+                          composed: true,
+                        }),
+                      )}
+                  >
+                    Apply Update &amp; Reload
+                  </button>
+                </div>
+              `
+            : nothing
+        }
         ${this.appSummary ? html`<p class="summary">${this.appSummary}</p>` : nothing}
-
-        ${this.resources.length > 0
-          ? html`
-              <h3 class="section-heading">Documentation, Issues &amp; Source Code</h3>
-              <ul class="resource-grid" role="list">
-                ${this.resources.map(
-                  (item) => html`
-                    <li>
-                      <a
-                        class="resource-card"
-                        href=${item.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        data-testid=${item.testId || nothing}
-                      >
-                        <span class="resource-title">
-                          <span>${item.title}</span>
-                          <span aria-hidden="true">↗</span>
-                        </span>
-                        <span class="resource-desc">${item.description}</span>
-                      </a>
-                    </li>
-                  `
-                )}
-              </ul>
-            `
-          : nothing}
-
-        ${this.shortcuts.length > 0
-          ? html`
-              <h3 class="section-heading">Keyboard Shortcuts</h3>
-              <table class="shortcut-table">
-                <caption class="foh-sr-only">
-                  ${this.appName} keyboard shortcuts
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Shortcut</th>
-                    <th scope="col">Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${this.shortcuts.map(
-                    (row) => html`
-                      <tr>
-                        <td><kbd>${row.keys}</kbd></td>
-                        <td>${row.action}</td>
-                      </tr>
-                    `
+        ${
+          this.resources.length > 0
+            ? html`
+                <h3 class="section-heading">Documentation, Issues &amp; Source Code</h3>
+                <ul class="resource-grid" role="list">
+                  ${this.resources.map(
+                    (item) => html`
+                      <li>
+                        <a
+                          class="resource-card"
+                          href=${item.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          data-testid=${item.testId || nothing}
+                        >
+                          <span class="resource-title">
+                            <span>${item.title}</span>
+                            <span aria-hidden="true">↗</span>
+                          </span>
+                          <span class="resource-desc">${item.description}</span>
+                        </a>
+                      </li>
+                    `,
                   )}
-                </tbody>
-              </table>
-            `
-          : nothing}
+                </ul>
+              `
+            : nothing
+        }
+        ${
+          this.shortcuts.length > 0
+            ? html`
+                <h3 class="section-heading">Keyboard Shortcuts</h3>
+                <table class="shortcut-table">
+                  <caption class="foh-sr-only">
+                    ${this.appName} keyboard shortcuts
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Shortcut</th>
+                      <th scope="col">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${this.shortcuts.map(
+                      (row) => html`
+                        <tr>
+                          <td><kbd>${row.keys}</kbd></td>
+                          <td>${row.action}</td>
+                        </tr>
+                      `,
+                    )}
+                  </tbody>
+                </table>
+              `
+            : nothing
+        }
 
         <footer class="legal-footer">
           <div>
-            Runs 100% locally in your browser — audio, measurements, and venue projects never
-            leave your device. Free &amp; open-source software licensed under
+            Runs 100% locally in your browser — audio, measurements, and venue projects never leave
+            your device. Free &amp; open-source software licensed under
             <code>MIT</code>.${this.attribution ? ` ${this.attribution}` : ''}
           </div>
-          ${commitLink
-            ? html`
-                <div class="build-meta" data-testid="help-build-commit">
-                  <span>Deployed build:</span>
-                  <a
-                    class="commit-link"
-                    href=${commitLink.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    data-testid="help-link-commit"
-                  >
-                    ${renderGithubMarkSvg()}
-                    <span>Commit <code>${commitLink.shortSha}</code></span>
-                    <span class="foh-sr-only">on GitHub</span>
-                    <span aria-hidden="true">↗</span>
-                  </a>
-                </div>
-              `
-            : nothing}
+          ${
+            commitLink
+              ? html`
+                  <div class="build-meta" data-testid="help-build-commit">
+                    <span>Deployed build:</span>
+                    <a
+                      class="commit-link"
+                      href=${commitLink.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid="help-link-commit"
+                    >
+                      ${renderGithubMarkSvg()}
+                      <span>Commit <code>${commitLink.shortSha}</code></span>
+                      <span class="foh-sr-only">on GitHub</span>
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  </div>
+                `
+              : nothing
+          }
         </footer>
       </foh-modal>
     `;

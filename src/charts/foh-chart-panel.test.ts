@@ -68,7 +68,7 @@ describe('paintChartScene & FohChartPanel', () => {
         domainX: 1000,
         headerText: '1000 Hz',
         rows: [{ color: '#38bdf8', text: 'Main: +0.0 dB', highlightDomainY: 0 }],
-      }
+      },
     );
 
     expect(ctx.clearRect).toHaveBeenCalledWith(0, 0, 640, 320);
@@ -113,7 +113,7 @@ describe('paintChartScene & FohChartPanel', () => {
           },
         ],
       },
-      null
+      null,
     );
 
     expect(mockGlRenderer.clear).toHaveBeenCalledTimes(1);
@@ -162,8 +162,7 @@ describe('paintChartScene & FohChartPanel', () => {
     panel.chartPadding = { left: 52, right: 18, top: 12, bottom: 24 };
     panel.canvasController = {
       overlayCanvas: {
-        getBoundingClientRect: () =>
-          ({ left: 0, top: 0, width: 640, height: 320 }) as DOMRect,
+        getBoundingClientRect: () => ({ left: 0, top: 0, width: 640, height: 320 }) as DOMRect,
       },
       requestRepaint: repaintSpy,
     };

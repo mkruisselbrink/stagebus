@@ -20,7 +20,7 @@ export function slugifyFilename(name: string, fallback: string = 'export'): stri
 export function downloadTextFile(
   content: string,
   filename: string,
-  mimeType: string = 'text/plain;charset=utf-8'
+  mimeType: string = 'text/plain;charset=utf-8',
 ): void {
   if (typeof document === 'undefined' || typeof URL === 'undefined') return;
   if (typeof URL.createObjectURL !== 'function') return;

@@ -48,14 +48,13 @@ export const fohTopbarCss = css`
           max(var(--foh-wco-top, 0px), env(titlebar-area-y, 0px))
       )
     );
-    padding-inline-start: calc(
-      max(var(--foh-wco-left, 0px), env(titlebar-area-x, 0px)) + 8px
-    );
+    padding-inline-start: calc(max(var(--foh-wco-left, 0px), env(titlebar-area-x, 0px)) + 8px);
     padding-inline-end: calc(
       max(
           var(--foh-wco-right, 0px),
           100% - env(titlebar-area-width, 100%) - env(titlebar-area-x, 0px)
-        ) + 8px
+        ) +
+        8px
     );
   }
 
@@ -76,14 +75,13 @@ export const fohTopbarCss = css`
             max(var(--foh-wco-top, 0px), env(titlebar-area-y, 0px))
         )
       );
-      padding-inline-start: calc(
-        max(var(--foh-wco-left, 0px), env(titlebar-area-x, 0px)) + 8px
-      );
+      padding-inline-start: calc(max(var(--foh-wco-left, 0px), env(titlebar-area-x, 0px)) + 8px);
       padding-inline-end: calc(
         max(
             var(--foh-wco-right, 0px),
             100% - env(titlebar-area-width, 100%) - env(titlebar-area-x, 0px)
-          ) + 8px
+          ) +
+          8px
       );
     }
   }
@@ -553,10 +551,7 @@ export const fohTopbarCss = css`
         calc(46px + env(safe-area-inset-top, 0px)),
         env(titlebar-area-height, 0px)
       );
-      block-size: max(
-        calc(46px + env(safe-area-inset-top, 0px)),
-        env(titlebar-area-height, 0px)
-      );
+      block-size: max(calc(46px + env(safe-area-inset-top, 0px)), env(titlebar-area-height, 0px));
     }
 
     .foh-tb-pill,

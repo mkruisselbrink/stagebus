@@ -50,7 +50,7 @@ export function isEditableShortcutTarget(ev: ShortcutEventLike): boolean {
 
 export function dispatchKeyboardShortcut(
   ev: ShortcutEventLike,
-  config: ShortcutRouterConfig
+  config: ShortcutRouterConfig,
 ): boolean {
   if (ev.defaultPrevented) {
     return false;

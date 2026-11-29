@@ -26,9 +26,7 @@ export interface CoordinateFieldSpec {
   readonly onInput: (value: number) => void;
 }
 
-export function renderCoordinateGrid(
-  fields: readonly CoordinateFieldSpec[]
-): TemplateResult {
+export function renderCoordinateGrid(fields: readonly CoordinateFieldSpec[]): TemplateResult {
   const gridClass = fields.length <= 2 ? 'foh-xy-grid' : 'foh-xyz-grid';
   return html`
     <div class=${gridClass}>
@@ -38,8 +36,7 @@ export function renderCoordinateGrid(
             ? String(Number(field.value.toFixed(field.precision)))
             : String(field.value);
         const fieldName =
-          field.testId ??
-          `coord-${field.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${idx}`;
+          field.testId ?? `coord-${field.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${idx}`;
         return html`
           <label class="foh-mini-field">
             <span>${field.label}</span>

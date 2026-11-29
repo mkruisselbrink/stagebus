@@ -18,13 +18,9 @@ export interface ServiceWorkerContainerLike {
   readonly controller?: unknown;
   register(
     scriptURL: string,
-    options?: { scope?: string; type?: 'classic' | 'module' }
+    options?: { scope?: string; type?: 'classic' | 'module' },
   ): Promise<ServiceWorkerRegistrationLike | unknown>;
-  addEventListener?: (
-    type: string,
-    listener: () => void,
-    options?: { once?: boolean }
-  ) => void;
+  addEventListener?: (type: string, listener: () => void, options?: { once?: boolean }) => void;
 }
 
 export interface RegisterServiceWorkerOptions {
@@ -41,7 +37,7 @@ let stagedApplyUpdate: (() => void) | null = null;
 function publishWaitingWorker(
   worker: ServiceWorkerLike,
   swContainer: ServiceWorkerContainerLike,
-  localCallback?: (applyUpdate: () => void) => void
+  localCallback?: (applyUpdate: () => void) => void,
 ): void {
   const applyUpdate = () => {
     let reloaded = false;
@@ -54,7 +50,7 @@ function publishWaitingWorker(
           window.location.reload();
         }
       },
-      { once: true }
+      { once: true },
     );
     worker.postMessage?.({ type: 'SKIP_WAITING' });
   };
@@ -70,9 +66,7 @@ function publishWaitingWorker(
  * Subscribes to staged Service Worker updates registered via `registerOfflineServiceWorker`.
  * Immediately invokes `listener` if an update is already waiting.
  */
-export function observeServiceWorkerUpdate(
-  listener: ServiceWorkerUpdateObserver
-): () => void {
+export function observeServiceWorkerUpdate(listener: ServiceWorkerUpdateObserver): () => void {
   updateObservers.add(listener);
   if (stagedApplyUpdate) {
     listener(stagedApplyUpdate);
@@ -103,7 +97,7 @@ export async function registerOfflineServiceWorker(
     ? navigator.serviceWorker
     : undefined,
   scriptUrlOrOptions: string | RegisterServiceWorkerOptions = '/sw.js',
-  scopeArg: string = '/'
+  scopeArg: string = '/',
 ): Promise<boolean> {
   if (!swContainer || typeof swContainer.register !== 'function') {
     return false;
@@ -118,8 +112,7 @@ export async function registerOfflineServiceWorker(
 
   try {
     const reg = (await swContainer.register(scriptUrl, { scope })) as
-      | ServiceWorkerRegistrationLike
-      | undefined;
+      ServiceWorkerRegistrationLike | undefined;
 
     if (reg?.waiting && swContainer.controller) {
       publishWaitingWorker(reg.waiting, swContainer, opts.onUpdateWaiting);

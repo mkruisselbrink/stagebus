@@ -75,12 +75,7 @@ describe('GlTraceRenderer', () => {
 
     // Two valid segments separated by a zero-alpha phase-wrap break -> 2 quads = 12 triangle vertices
     const verts = new Float32Array([
-      -1, 0, 1,
-      0, 0.2, 1,
-      0, 0.2, 0,
-      0.1, -0.2, 0,
-      0.1, -0.2, 1,
-      1, 0, 1,
+      -1, 0, 1, 0, 0.2, 1, 0, 0.2, 0, 0.1, -0.2, 0, 0.1, -0.2, 1, 1, 0, 1,
     ]);
     renderer.drawTrace(verts, 6, '#10b981', 0.9, 4.0);
     expect(mockGl.drawArrays).toHaveBeenCalledWith(mockGl.TRIANGLES, 0, 12);
