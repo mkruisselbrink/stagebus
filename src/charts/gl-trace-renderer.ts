@@ -96,7 +96,7 @@ export class GlTraceRenderer {
     plotTopPx: number,
     plotWidthPx: number,
     plotHeightPx: number,
-    canvasHeightPx: number
+    canvasHeightPx: number,
   ): void {
     if (!this.gl) return;
     const gl = this.gl;
@@ -130,7 +130,7 @@ export class GlTraceRenderer {
     vertexCount: number,
     colorCss: string,
     opacity: number = 1.0,
-    lineWidthPx: number = 3.5
+    lineWidthPx: number = 3.5,
   ): void {
     if (!this.gl || !this.program || !this.vao || !this.vbo || vertexCount < 2) {
       return;

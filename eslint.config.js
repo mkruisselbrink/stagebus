@@ -158,7 +158,14 @@ export default tseslint.config(
           patterns: [
             { group: ['lit', 'lit/*'], message: '@foh/acoustics must remain zero-DOM (no lit).' },
             {
-              group: ['@foh/state', '@foh/pwa', '@foh/pwa/*', '@foh/canvas', '@foh/ui', '@foh/charts'],
+              group: [
+                '@foh/state',
+                '@foh/pwa',
+                '@foh/pwa/*',
+                '@foh/canvas',
+                '@foh/ui',
+                '@foh/charts',
+              ],
               message: '@foh/acoustics may only depend on @foh/dsp.',
             },
             UPWARD_PACKAGE_IMPORT_PATTERN,
@@ -228,7 +235,14 @@ export default tseslint.config(
         {
           patterns: [
             {
-              group: ['@foh/acoustics', '@foh/state', '@foh/pwa', '@foh/pwa/*', '@foh/canvas', '@foh/charts'],
+              group: [
+                '@foh/acoustics',
+                '@foh/state',
+                '@foh/pwa',
+                '@foh/pwa/*',
+                '@foh/canvas',
+                '@foh/charts',
+              ],
               message: '@foh/ui may only depend on lit and @foh/dsp.',
             },
             UPWARD_PACKAGE_IMPORT_PATTERN,

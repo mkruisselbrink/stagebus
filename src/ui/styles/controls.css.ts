@@ -42,7 +42,7 @@ export const fohControlsCss = css`
   select {
     -webkit-appearance: none;
     appearance: none;
-    background-image: url("${unsafeCSS(FOH_SELECT_CHEVRON_DATA_URI)}");
+    background-image: url('${unsafeCSS(FOH_SELECT_CHEVRON_DATA_URI)}');
     background-repeat: no-repeat;
     background-position: right 8px center;
     background-size: 10px 6px;
@@ -88,7 +88,10 @@ export const fohControlsCss = css`
 
   @media (prefers-reduced-motion: no-preference) {
     .foh-btn {
-      transition: background 0.12s, border-color 0.12s, color 0.12s;
+      transition:
+        background 0.12s,
+        border-color 0.12s,
+        color 0.12s;
     }
   }
 

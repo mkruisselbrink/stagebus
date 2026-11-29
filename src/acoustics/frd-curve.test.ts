@@ -39,7 +39,7 @@ describe('.FRD / .CAL Parser, Serializer & Log-Frequency Interpolator', () => {
   it('interpolates linearly in log-frequency space and unwraps phase across +/-180 deg', () => {
     const curve = parseCalibrationFile(
       ['100 0.0 170.0', '1000 6.0 -170.0'].join('\n'),
-      'WrapTest.cal'
+      'WrapTest.cal',
     );
 
     const midFreq = Math.sqrt(100 * 1000);

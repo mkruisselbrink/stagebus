@@ -10,22 +10,14 @@ import {
   drawStemPoints,
   drawThresholdGuide,
 } from './canvas-grid-painter.js';
-import {
-  drawCalloutFlags,
-  drawEqHandles,
-  drawFloatingCursorHud,
-} from './canvas-overlays.js';
+import { drawCalloutFlags, drawEqHandles, drawFloatingCursorHud } from './canvas-overlays.js';
 import type {
   ChartPadding,
   ChartPlotBox,
   ChartScene,
   CursorReadoutModel,
 } from './chart-scene-types.js';
-import {
-  DEFAULT_CHART_PADDING,
-  buildTraceNdcVertices,
-  getChartPlotBox,
-} from './coord-math.js';
+import { DEFAULT_CHART_PADDING, buildTraceNdcVertices, getChartPlotBox } from './coord-math.js';
 import type { GlTraceRenderer } from './gl-trace-renderer.js';
 
 /**
@@ -40,7 +32,7 @@ export function paintChartScene(
   scene: ChartScene,
   cursorReadout: CursorReadoutModel | null,
   padding: ChartPadding = DEFAULT_CHART_PADDING,
-  vertexScratch?: Float32Array
+  vertexScratch?: Float32Array,
 ): void {
   const { cssWidth, cssHeight, dpr, deviceHeight } = dims;
   const box: ChartPlotBox = getChartPlotBox(cssWidth, cssHeight, padding);
@@ -51,8 +43,7 @@ export function paintChartScene(
     glRenderer !== null &&
     glRenderer.isWebGlAvailable() &&
     Boolean(
-      scene.traces &&
-        scene.traces.some((t) => t.preferWebGl && !t.force2d && !t.lineDash?.length)
+      scene.traces && scene.traces.some((t) => t.preferWebGl && !t.force2d && !t.lineDash?.length),
     );
 
   if (glRenderer && glRenderer.isWebGlAvailable()) {
@@ -61,7 +52,7 @@ export function paintChartScene(
       box.top * dpr,
       box.width * dpr,
       box.height * dpr,
-      deviceHeight
+      deviceHeight,
     );
   }
 
@@ -129,7 +120,7 @@ export function paintChartScene(
           vertCount,
           trace.color,
           trace.opacity ?? 1.0,
-          (trace.lineWidth ?? 2.0) * dpr
+          (trace.lineWidth ?? 2.0) * dpr,
         );
       } else {
         drawCanvasTrace(ctx, verts, vertCount, trace.color, box, {

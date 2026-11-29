@@ -9,7 +9,7 @@ describe('ReactiveUndoStore', () => {
     let fakeNow = 1000;
     const store = new ReactiveUndoStore(
       { gainDb: 0 },
-      { maxHistory: 3, coalesceWindowMs: 800, now: () => fakeNow }
+      { maxHistory: 3, coalesceWindowMs: 800, now: () => fakeNow },
     );
 
     const events: Array<{ gainDb: number; isInteractive: boolean }> = [];

@@ -14,9 +14,7 @@ import {
 describe('foh-help-modal', () => {
   it('exposes canonical GitHub repository, issues, and tutorials URLs and registers FohHelpModal', () => {
     expect(FOH_GITHUB_REPO_URL).toBe('https://github.com/mkruisselbrink/WebSoundTools');
-    expect(FOH_GITHUB_ISSUES_URL).toBe(
-      'https://github.com/mkruisselbrink/WebSoundTools/issues'
-    );
+    expect(FOH_GITHUB_ISSUES_URL).toBe('https://github.com/mkruisselbrink/WebSoundTools/issues');
     expect(FOH_GITHUB_TUTORIALS_URL).toContain('/docs/tutorials/README.md');
 
     const modal = new FohHelpModal();
@@ -49,4 +47,3 @@ describe('foh-help-modal', () => {
     });
   });
 });
-

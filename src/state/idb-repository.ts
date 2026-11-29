@@ -48,8 +48,7 @@ export class IdbRepository {
   }
 
   private openDatabase(): Promise<IDBDatabase | null> {
-    const currentIdb =
-      typeof indexedDB !== 'undefined' ? indexedDB : undefined;
+    const currentIdb = typeof indexedDB !== 'undefined' ? indexedDB : undefined;
     if (!currentIdb) {
       this.cachedDbPromise = null;
       this.resolvedDb = null;

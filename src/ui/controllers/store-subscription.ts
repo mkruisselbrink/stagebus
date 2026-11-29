@@ -34,12 +34,7 @@ export interface StoreSubscriptionOptions<
 
 export function shallowEqual(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;
-  if (
-    typeof a !== 'object' ||
-    a === null ||
-    typeof b !== 'object' ||
-    b === null
-  ) {
+  if (typeof a !== 'object' || a === null || typeof b !== 'object' || b === null) {
     return false;
   }
   if (Array.isArray(a) && Array.isArray(b)) {
@@ -69,8 +64,7 @@ export function shallowEqual(a: unknown, b: unknown): boolean {
 export class StoreSubscriptionController<
   TSnapshot = unknown,
   TArgs extends readonly unknown[] = readonly unknown[],
-> implements ReactiveController
-{
+> implements ReactiveController {
   private readonly host: ReactiveControllerHost;
   private source: SubscribableSource<TArgs> | null;
   private readonly options: StoreSubscriptionOptions<TSnapshot, TArgs>;
@@ -82,7 +76,7 @@ export class StoreSubscriptionController<
   constructor(
     host: ReactiveControllerHost,
     source: SubscribableSource<TArgs> | null,
-    options: StoreSubscriptionOptions<TSnapshot, TArgs> = {}
+    options: StoreSubscriptionOptions<TSnapshot, TArgs> = {},
   ) {
     this.host = host;
     this.source = source;

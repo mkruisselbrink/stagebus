@@ -54,7 +54,7 @@ export function computeCWeightingDb(frequencyHz: number): number {
  */
 export function computeFrequencyWeightingDb(
   frequencyHz: number,
-  weighting: WeightingCurve
+  weighting: WeightingCurve,
 ): number {
   if (weighting === 'A') return computeAWeightingDb(frequencyHz);
   if (weighting === 'C') return computeCWeightingDb(frequencyHz);
@@ -65,7 +65,7 @@ function bilinearTwoRealPolesSection(
   f1Hz: number,
   f2Hz: number,
   highpassZeros: 0 | 2,
-  sampleRate: number
+  sampleRate: number,
 ): BiquadCoefficients {
   const maxFreq = sampleRate * 0.465;
   const w1 = 2.0 * sampleRate * Math.tan((Math.PI * Math.min(f1Hz, maxFreq)) / sampleRate);
@@ -101,7 +101,7 @@ function bilinearTwoRealPolesSection(
 function cascadeMagnitudeAt(
   coeffs: readonly BiquadCoefficients[],
   freqHz: number,
-  sampleRate: number
+  sampleRate: number,
 ): number {
   const w = (2.0 * Math.PI * freqHz) / sampleRate;
   const c1 = Math.cos(w);
@@ -126,7 +126,7 @@ function cascadeMagnitudeAt(
  */
 export function createWeightingBiquadCoeffs(
   curve: WeightingCurve,
-  sampleRate: number
+  sampleRate: number,
 ): BiquadCoefficients[] {
   if (curve === 'Z') {
     return [];

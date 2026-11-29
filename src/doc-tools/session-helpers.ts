@@ -23,7 +23,7 @@ export interface SceneCapturer {
 export async function createRetinaPage(
   browser: Browser,
   width: number = 1440,
-  height: number = 900
+  height: number = 900,
 ): Promise<RetinaSession> {
   const context = await browser.newContext({
     viewport: { width, height },
@@ -38,7 +38,7 @@ export async function createRetinaPage(
 export async function createTouchRetinaPage(
   browser: Browser,
   width: number,
-  height: number
+  height: number,
 ): Promise<RetinaSession> {
   const context = await browser.newContext({
     viewport: { width, height },
@@ -65,9 +65,7 @@ export async function createTouchRetinaPage(
   return { context, page };
 }
 
-export function createSceneCapturer(
-  specs: readonly MarkdownScreenshotSpec[]
-): SceneCapturer {
+export function createSceneCapturer(specs: readonly MarkdownScreenshotSpec[]): SceneCapturer {
   const byScene = new Map<string, MarkdownScreenshotSpec>();
   for (const spec of specs) {
     if (byScene.has(spec.scene)) {
@@ -82,13 +80,13 @@ export function createSceneCapturer(
       const spec = byScene.get(sceneId);
       if (!spec) {
         throw new Error(
-          `Scene "${sceneId}" has no matching <!-- screenshot --> YAML block in any Markdown file`
+          `Scene "${sceneId}" has no matching <!-- screenshot --> YAML block in any Markdown file`,
         );
       }
       const vp = page.viewportSize();
       if (vp && (vp.width !== spec.viewport.width || vp.height !== spec.viewport.height)) {
         throw new Error(
-          `Scene "${sceneId}" expected viewport ${spec.viewport.width}x${spec.viewport.height}, got ${vp.width}x${vp.height}`
+          `Scene "${sceneId}" expected viewport ${spec.viewport.width}x${spec.viewport.height}, got ${vp.width}x${vp.height}`,
         );
       }
       await captureDocScreenshot(page, spec);
@@ -104,7 +102,7 @@ export function createSceneCapturer(
       }
       if (missing.length > 0) {
         throw new Error(
-          `Uncaptured Markdown screenshot scenes (${missing.length}): ${missing.join(', ')}`
+          `Uncaptured Markdown screenshot scenes (${missing.length}): ${missing.join(', ')}`,
         );
       }
     },

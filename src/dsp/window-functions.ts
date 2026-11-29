@@ -6,12 +6,7 @@
  */
 
 export type WindowFunctionType =
-  | 'rectangular'
-  | 'hann'
-  | 'hamming'
-  | 'blackman'
-  | 'blackman-harris'
-  | 'flattop';
+  'rectangular' | 'hann' | 'hamming' | 'blackman' | 'blackman-harris' | 'flattop';
 
 export const WINDOW_FUNCTION_LABELS: Record<WindowFunctionType, string> = {
   rectangular: 'Rectangular',

@@ -104,7 +104,7 @@ describe('ShellWindowController', () => {
     expect(
       blurFocusedNumberInputOnWheel({
         composedPath: () => [focusedNumber, { tagName: 'DIV' }],
-      })
+      }),
     ).toBe(true);
     expect(focusedNumberBlur).toHaveBeenCalledTimes(1);
 
@@ -119,7 +119,7 @@ describe('ShellWindowController', () => {
     expect(
       blurFocusedNumberInputOnWheel({
         composedPath: () => [unfocusedNumber],
-      })
+      }),
     ).toBe(false);
     expect(unfocusedNumberBlur).not.toHaveBeenCalled();
 
@@ -133,7 +133,7 @@ describe('ShellWindowController', () => {
     expect(
       blurFocusedNumberInputOnWheel({
         composedPath: () => [focusedText],
-      })
+      }),
     ).toBe(false);
     expect(textBlur).not.toHaveBeenCalled();
   });

@@ -70,7 +70,11 @@ export class FohToast extends LitElement {
 
   public connectedCallback(): void {
     super.connectedCallback();
-    if (!this.hasAttribute('popover') && typeof HTMLElement !== 'undefined' && 'popover' in HTMLElement.prototype) {
+    if (
+      !this.hasAttribute('popover') &&
+      typeof HTMLElement !== 'undefined' &&
+      'popover' in HTMLElement.prototype
+    ) {
       this.setAttribute('popover', 'manual');
     }
     this.syncPopoverVisibility();
@@ -102,9 +106,7 @@ export class FohToast extends LitElement {
 
   private handleDismiss = (): void => {
     this.message = '';
-    this.dispatchEvent(
-      new CustomEvent('dismiss-toast', { bubbles: true, composed: true })
-    );
+    this.dispatchEvent(new CustomEvent('dismiss-toast', { bubbles: true, composed: true }));
   };
 
   protected render() {

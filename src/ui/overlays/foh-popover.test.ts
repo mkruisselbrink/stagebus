@@ -56,17 +56,11 @@ describe('foh-popover helpers', () => {
         sel === '[data-popover-trigger="heatmap-popover"]' ? (trigger as unknown as Element) : null,
     };
 
-    syncAnchoredPopoverToggle(
-      { currentTarget: pop, newState: 'open' } as unknown as Event,
-      root
-    );
+    syncAnchoredPopoverToggle({ currentTarget: pop, newState: 'open' } as unknown as Event, root);
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
     expect(pop.hasAttribute('data-open')).toBe(true);
 
-    syncAnchoredPopoverToggle(
-      { currentTarget: pop, newState: 'closed' } as unknown as Event,
-      root
-    );
+    syncAnchoredPopoverToggle({ currentTarget: pop, newState: 'closed' } as unknown as Event, root);
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     expect(pop.hasAttribute('data-open')).toBe(false);
   });

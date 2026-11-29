@@ -67,7 +67,7 @@ const DEFAULT_VIEWPORT: ScreenshotViewportSpec = {
 function maskFencedCodeBlocks(markdown: string): string {
   const withoutFenced = markdown.replace(
     /^(?:`{3,}|~{3,})[^\n]*\n[\s\S]*?^(?:`{3,}|~{3,})\s*$/gm,
-    (block) => block.replace(/[^\n]/g, ' ')
+    (block) => block.replace(/[^\n]/g, ' '),
   );
   return withoutFenced.replace(/`[^`\n]+`/g, (span) => ' '.repeat(span.length));
 }
@@ -93,10 +93,7 @@ function validatePadding(raw: unknown, ctx: string): ScreenshotPadding | undefin
   throw new Error(`${ctx}: padding must be a non-negative number or {top,right,bottom,left}`);
 }
 
-function validateAnnotations(
-  raw: unknown,
-  ctx: string
-): readonly ScreenshotAnnotationSpec[] {
+function validateAnnotations(raw: unknown, ctx: string): readonly ScreenshotAnnotationSpec[] {
   if (raw === undefined) return [];
   if (!Array.isArray(raw)) {
     throw new Error(`${ctx}: "annotations" must be an array`);
@@ -110,11 +107,7 @@ function validateAnnotations(
     if (typeof obj.target !== 'string' || obj.target.trim().length === 0) {
       throw new Error(`${itemCtx}: "target" must be a non-empty selector string`);
     }
-    if (
-      obj.badge !== undefined &&
-      typeof obj.badge !== 'number' &&
-      typeof obj.badge !== 'string'
-    ) {
+    if (obj.badge !== undefined && typeof obj.badge !== 'number' && typeof obj.badge !== 'string') {
       throw new Error(`${itemCtx}: "badge" must be a number or string`);
     }
     if (obj.nth !== undefined && (!Number.isInteger(obj.nth) || Number(obj.nth) < 0)) {
@@ -160,23 +153,17 @@ function validateAnnotations(
   });
 }
 
-export function parseMarkdownScreenshotSpecsInFile(
-  mdPath: string
-): MarkdownScreenshotSpec[] {
+export function parseMarkdownScreenshotSpecsInFile(mdPath: string): MarkdownScreenshotSpec[] {
   const absMdPath = path.resolve(mdPath);
   const rawMarkdown = fs.readFileSync(absMdPath, 'utf8');
   const masked = maskFencedCodeBlocks(rawMarkdown);
 
   const commentRe = /<!--\s*screenshot\b([\s\S]*?)-->/g;
-  const matches: { readonly body: string; readonly start: number; readonly end: number }[] =
-    [];
+  const matches: { readonly body: string; readonly start: number; readonly end: number }[] = [];
   let cm: RegExpExecArray | null;
   while ((cm = commentRe.exec(masked)) !== null) {
     matches.push({
-      body: rawMarkdown.slice(
-        cm.index + cm[0].indexOf(cm[1]),
-        cm.index + cm[0].length - 3
-      ),
+      body: rawMarkdown.slice(cm.index + cm[0].indexOf(cm[1]), cm.index + cm[0].length - 3),
       start: cm.index,
       end: cm.index + cm[0].length,
     });
@@ -214,9 +201,7 @@ export function parseMarkdownScreenshotSpecsInFile(
       throw new Error(`${ctx}: "scene" must be a non-empty scene identifier`);
     }
     if (typeof obj.description !== 'string' || obj.description.trim().length < 12) {
-      throw new Error(
-        `${ctx}: "description" must be a descriptive summary (>= 12 chars)`
-      );
+      throw new Error(`${ctx}: "description" must be a descriptive summary (>= 12 chars)`);
     }
 
     let imageRelPath: string | undefined;
@@ -229,18 +214,17 @@ export function parseMarkdownScreenshotSpecsInFile(
       const tail = masked.slice(current.end);
       if (!tail.includes(`(${imageRelPath})`) && !tail.includes(`(${imageRelPath} `)) {
         throw new Error(
-          `${ctx}: declared image "${imageRelPath}" was not found in Markdown below block`
+          `${ctx}: declared image "${imageRelPath}" was not found in Markdown below block`,
         );
       }
     } else {
-      const nextCommentStart =
-        i + 1 < matches.length ? matches[i + 1].start : masked.length;
+      const nextCommentStart = i + 1 < matches.length ? matches[i + 1].start : masked.length;
       const between = masked.slice(current.end, nextCommentStart);
       imageRe.lastIndex = 0;
       const imgMatch = imageRe.exec(between);
       if (!imgMatch) {
         throw new Error(
-          `${ctx}: no ![alt](path) image found after <!-- screenshot --> block (specify "image:" if multiple blocks precede a table)`
+          `${ctx}: no ![alt](path) image found after <!-- screenshot --> block (specify "image:" if multiple blocks precede a table)`,
         );
       }
       imageRelPath = imgMatch[1].trim();
@@ -315,9 +299,7 @@ function collectMarkdownFiles(dir: string, ignoreDirs: ReadonlySet<string>): str
   return out.sort();
 }
 
-export function parseAllMarkdownScreenshotSpecs(
-  repoRoot: string
-): MarkdownScreenshotSpec[] {
+export function parseAllMarkdownScreenshotSpecs(repoRoot: string): MarkdownScreenshotSpec[] {
   const ignoreDirs = new Set([
     'node_modules',
     'dist',
@@ -337,11 +319,11 @@ export function parseAllMarkdownScreenshotSpecs(
         throw new Error(
           `Duplicate <!-- screenshot --> output "${path.relative(
             repoRoot,
-            spec.outputAbsPath
+            spec.outputAbsPath,
           )}" in both ${path.relative(repoRoot, prevSource)} and ${path.relative(
             repoRoot,
-            mdFile
-          )}`
+            mdFile,
+          )}`,
         );
       }
       seenOutputs.set(spec.outputAbsPath, mdFile);

@@ -18,7 +18,7 @@ describe('SourceDspConfig & CompiledDspChain', () => {
         gainDb: 6.0206,
         delayMs: 2.5,
       },
-      { invertPolarity: true }
+      { invertPolarity: true },
     );
 
     const h200 = evaluateCompiledDspAtFrequency(chain, 200);
@@ -32,7 +32,7 @@ describe('SourceDspConfig & CompiledDspChain', () => {
 
     const band = biquadSpecToEqBand(
       { type: 'peaking', frequency: 800, q: 3.0, gainDb: -4.5, enabled: true },
-      2
+      2,
     );
     expect(band).toEqual({
       id: 'band-3',

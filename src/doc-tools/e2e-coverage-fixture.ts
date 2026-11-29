@@ -39,7 +39,9 @@ export const test = base.extend<{ _coverageCollector: void }>({
         if (entry.url.includes('/node_modules/')) return false;
         if (entry.url.includes('/@vite/')) return false;
         if (entry.url.includes('/@id/')) return false;
-        return entry.url.startsWith('http://localhost:') || entry.url.startsWith('http://127.0.0.1:');
+        return (
+          entry.url.startsWith('http://localhost:') || entry.url.startsWith('http://127.0.0.1:')
+        );
       });
 
       if (filtered.length > 0) {
@@ -50,7 +52,10 @@ export const test = base.extend<{ _coverageCollector: void }>({
           .replace(/[^a-z0-9]+/g, '-')
           .replace(/^-|-$/g, '')
           .slice(0, 60);
-        const outPath = resolve(RAW_DIR, `${appName}--${safeTitle}--${testInfo.workerIndex}-${Date.now()}.json`);
+        const outPath = resolve(
+          RAW_DIR,
+          `${appName}--${safeTitle}--${testInfo.workerIndex}-${Date.now()}.json`,
+        );
         writeFileSync(outPath, JSON.stringify({ appName, entries: filtered }), 'utf8');
       }
     },

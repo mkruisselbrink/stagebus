@@ -8,14 +8,7 @@
  */
 
 export type BiquadFilterType =
-  | 'lowpass'
-  | 'highpass'
-  | 'bandpass'
-  | 'notch'
-  | 'peaking'
-  | 'lowshelf'
-  | 'highshelf'
-  | 'allpass';
+  'lowpass' | 'highpass' | 'bandpass' | 'notch' | 'peaking' | 'lowshelf' | 'highshelf' | 'allpass';
 
 export interface BiquadCoefficients {
   readonly b0: number;
@@ -60,7 +53,7 @@ export function designBiquad(
   frequencyHz: number,
   q: number = Math.SQRT1_2,
   gainDb: number = 0,
-  sampleRateHz: number = DSP_REFERENCE_SAMPLE_RATE_HZ
+  sampleRateHz: number = DSP_REFERENCE_SAMPLE_RATE_HZ,
 ): BiquadCoefficients {
   const f0 = Math.max(1.0, Math.min(frequencyHz, sampleRateHz * 0.499));
   const safeQ = Math.max(0.02, Math.min(60.0, q));
@@ -169,7 +162,7 @@ export function designBiquad(
  */
 export function computeBiquadCoefficients(
   spec: BiquadSpec,
-  sampleRate: number = DSP_REFERENCE_SAMPLE_RATE_HZ
+  sampleRate: number = DSP_REFERENCE_SAMPLE_RATE_HZ,
 ): BiquadCoefficients {
   if (spec.enabled === false) {
     return { b0: 1, b1: 0, b2: 0, a1: 0, a2: 0 };
@@ -179,7 +172,7 @@ export function computeBiquadCoefficients(
     spec.frequency,
     spec.q ?? Math.SQRT1_2,
     spec.gainDb ?? 0,
-    sampleRate
+    sampleRate,
   );
 }
 
@@ -189,7 +182,7 @@ export function computeBiquadCoefficients(
 export function designFirstOrderSection(
   passType: 'lowpass' | 'highpass',
   frequencyHz: number,
-  sampleRateHz: number = DSP_REFERENCE_SAMPLE_RATE_HZ
+  sampleRateHz: number = DSP_REFERENCE_SAMPLE_RATE_HZ,
 ): BiquadCoefficients {
   const clampedFreq = Math.max(1.0, Math.min(sampleRateHz * 0.495, frequencyHz));
   const k = Math.tan((Math.PI * clampedFreq) / sampleRateHz);
@@ -219,7 +212,7 @@ export function designFirstOrderSection(
 export function evaluateBiquadComplexResponse(
   coeffs: BiquadCoefficients,
   frequencyHz: number,
-  sampleRate: number = DSP_REFERENCE_SAMPLE_RATE_HZ
+  sampleRate: number = DSP_REFERENCE_SAMPLE_RATE_HZ,
 ): ComplexResponse {
   const w = (2.0 * Math.PI * frequencyHz) / sampleRate;
   const cos1 = Math.cos(w);
@@ -248,7 +241,7 @@ export function evaluateBiquadComplexResponse(
 export function evaluateBiquadCascade(
   sections: readonly BiquadCoefficients[],
   frequencyHz: number,
-  sampleRateHz: number = DSP_REFERENCE_SAMPLE_RATE_HZ
+  sampleRateHz: number = DSP_REFERENCE_SAMPLE_RATE_HZ,
 ): ComplexSample {
   if (sections.length === 0) {
     return { re: 1, im: 0 };
@@ -289,7 +282,7 @@ export function evaluateBiquadCascade(
 export function evaluateBiquadCascadeResponse(
   cascade: readonly BiquadCoefficients[],
   frequencyHz: number,
-  sampleRate: number = DSP_REFERENCE_SAMPLE_RATE_HZ
+  sampleRate: number = DSP_REFERENCE_SAMPLE_RATE_HZ,
 ): ComplexResponse {
   const { re, im } = evaluateBiquadCascade(cascade, frequencyHz, sampleRate);
   return {

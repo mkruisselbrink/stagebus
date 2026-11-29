@@ -2,11 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it } from 'vitest';
-import {
-  findNearestIso31Band,
-  formatIsoBandLabel,
-  frequencyToMusicalNote,
-} from './pitch-notes.js';
+import { findNearestIso31Band, formatIsoBandLabel, frequencyToMusicalNote } from './pitch-notes.js';
 
 describe('ISO 31-Band & Musical Pitch Mapping', () => {
   it('formats ISO band labels and finds nearest 31-band GEQ centers', () => {

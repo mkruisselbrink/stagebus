@@ -28,7 +28,10 @@ export const fohPopoverCss = css`
         margin: 0;
         margin-block: 5px;
         position-area: block-end span-inline-end;
-        position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+        position-try-fallbacks:
+          flip-block,
+          flip-inline,
+          flip-block flip-inline;
       }
     }
 
@@ -46,8 +49,7 @@ export const fohPopoverCss = css`
     .foh-popover {
       position: fixed;
       inset: auto max(8px, env(safe-area-inset-left, 0px))
-        max(10px, env(safe-area-inset-bottom, 0px))
-        max(8px, env(safe-area-inset-right, 0px));
+        max(10px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-right, 0px));
       inline-size: auto;
       min-inline-size: 0;
       max-inline-size: none;

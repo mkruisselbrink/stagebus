@@ -8,7 +8,7 @@
 export function compileGlShader(
   gl: WebGL2RenderingContext,
   type: number,
-  source: string
+  source: string,
 ): WebGLShader | null {
   const shader = gl.createShader(type);
   if (!shader) return null;
@@ -24,7 +24,7 @@ export function compileGlShader(
 export function createGlProgram(
   gl: WebGL2RenderingContext,
   vertexSource: string,
-  fragmentSource: string
+  fragmentSource: string,
 ): WebGLProgram | null {
   const vs = compileGlShader(gl, gl.VERTEX_SHADER, vertexSource);
   if (!vs) return null;
@@ -57,7 +57,7 @@ export function createGlProgram(
 
 export function createClampedTexture2D(
   gl: WebGL2RenderingContext,
-  filter: number
+  filter: number,
 ): WebGLTexture | null {
   const tex = gl.createTexture();
   if (!tex) return null;

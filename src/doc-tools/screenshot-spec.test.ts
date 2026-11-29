@@ -57,7 +57,7 @@ describe('parseMarkdownScreenshotSpecsInFile', () => {
           '| :---: | :---: |',
           '| ![Left](./images/02-left.png) | ![Right](./images/03-right.png) |',
         ].join('\n'),
-        'utf8'
+        'utf8',
       );
 
       const specs = parseMarkdownScreenshotSpecsInFile(mdPath);
@@ -96,11 +96,11 @@ describe('parseMarkdownScreenshotSpecsInFile', () => {
           '-->',
           'No image here.',
         ].join('\n'),
-        'utf8'
+        'utf8',
       );
 
       expect(() => parseMarkdownScreenshotSpecsInFile(mdPath)).toThrow(
-        /no !\[alt\]\(path\) image found/
+        /no !\[alt\]\(path\) image found/,
       );
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });

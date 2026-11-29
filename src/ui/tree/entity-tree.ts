@@ -35,26 +35,25 @@ export interface EntityTreeSectionProps {
   readonly items: readonly EntityTreeRowItem[];
 }
 
-export function renderEntityTreeSection(
-  props: EntityTreeSectionProps
-): TemplateResult {
+export function renderEntityTreeSection(props: EntityTreeSectionProps): TemplateResult {
   return html`
     <div class="foh-tree-section">
-      ${props.title || props.headerActions
-        ? html`
-            <div class="foh-tree-header">
-              <span>${props.title ?? ''}</span>
-              ${props.headerActions
-                ? html`<div class="foh-tree-actions">${props.headerActions}</div>`
-                : nothing}
-            </div>
-          `
-        : nothing}
+      ${
+        props.title || props.headerActions
+          ? html`
+              <div class="foh-tree-header">
+                <span>${props.title ?? ''}</span>
+                ${
+                  props.headerActions
+                    ? html`<div class="foh-tree-actions">${props.headerActions}</div>`
+                    : nothing
+                }
+              </div>
+            `
+          : nothing
+      }
 
-      <div
-        class="foh-tree-list"
-        data-testid=${props.listTestId ?? nothing}
-      >
+      <div class="foh-tree-list" data-testid=${props.listTestId ?? nothing}>
         ${props.items.map((item) => {
           const toggleLabel = item.toggle?.active
             ? (item.toggle.activeLabel ?? 'On')
@@ -69,19 +68,21 @@ export function renderEntityTreeSection(
                 if (ev.target === ev.currentTarget) item.onSelect();
               }}
             >
-              ${item.toggle?.kind === 'checkbox'
-                ? html`
-                    <input
-                      type="checkbox"
-                      name="tree-toggle-${item.id}"
-                      aria-label=${item.toggle.ariaLabel ?? `Toggle ${item.title}`}
-                      .checked=${item.toggle.active}
-                      @click=${(ev: Event) => ev.stopPropagation()}
-                      @change=${(ev: Event) =>
-                        item.toggle?.onToggle((ev.target as HTMLInputElement).checked)}
-                    />
-                  `
-                : nothing}
+              ${
+                item.toggle?.kind === 'checkbox'
+                  ? html`
+                      <input
+                        type="checkbox"
+                        name="tree-toggle-${item.id}"
+                        aria-label=${item.toggle.ariaLabel ?? `Toggle ${item.title}`}
+                        .checked=${item.toggle.active}
+                        @click=${(ev: Event) => ev.stopPropagation()}
+                        @change=${(ev: Event) =>
+                          item.toggle?.onToggle((ev.target as HTMLInputElement).checked)}
+                      />
+                    `
+                  : nothing
+              }
 
               <button
                 type="button"
@@ -89,40 +90,45 @@ export function renderEntityTreeSection(
                 aria-pressed=${String(item.selected)}
                 @click=${item.onSelect}
               >
-                ${item.color
-                  ? html`<span
-                      class="foh-swatch"
-                      aria-hidden="true"
-                      style="background:${item.color}"
-                    ></span>`
-                  : nothing}
+                ${
+                  item.color
+                    ? html`<span
+                        class="foh-swatch"
+                        aria-hidden="true"
+                        style="background:${item.color}"
+                      ></span>`
+                    : nothing
+                }
                 <span class="foh-tree-row-title">${item.title}</span>
-                ${item.badge
-                  ? html`<span class="foh-badge">${item.badge}</span>`
-                  : nothing}
+                ${item.badge ? html`<span class="foh-badge">${item.badge}</span>` : nothing}
               </button>
 
-              ${item.toggle?.kind === 'button'
-                ? html`
-                    <button
-                      type="button"
-                      class="foh-btn foh-btn-xs foh-tree-toggle-btn ${!item.toggle.active &&
-                      item.toggle.dangerWhenInactive
-                        ? 'foh-btn-danger'
-                        : ''}"
-                      aria-pressed=${String(item.toggle.active)}
-                      aria-label=${item.toggle.ariaLabel ?? nothing}
-                      @click=${(ev: Event) => {
-                        ev.stopPropagation();
-                        item.toggle?.onToggle(!item.toggle.active);
-                      }}
-                    >
-                      ${toggleLabel}${item.toggle.ariaLabel
-                        ? nothing
-                        : html`<span class="foh-sr-only"> (${item.title})</span>`}
-                    </button>
-                  `
-                : nothing}
+              ${
+                item.toggle?.kind === 'button'
+                  ? html`
+                      <button
+                        type="button"
+                        class="foh-btn foh-btn-xs foh-tree-toggle-btn ${
+                          !item.toggle.active && item.toggle.dangerWhenInactive
+                            ? 'foh-btn-danger'
+                            : ''
+                        }"
+                        aria-pressed=${String(item.toggle.active)}
+                        aria-label=${item.toggle.ariaLabel ?? nothing}
+                        @click=${(ev: Event) => {
+                          ev.stopPropagation();
+                          item.toggle?.onToggle(!item.toggle.active);
+                        }}
+                      >
+                        ${toggleLabel}${
+                          item.toggle.ariaLabel
+                            ? nothing
+                            : html`<span class="foh-sr-only"> (${item.title})</span>`
+                        }
+                      </button>
+                    `
+                  : nothing
+              }
             </div>
           `;
         })}

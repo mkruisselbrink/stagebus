@@ -21,11 +21,9 @@ export function buildCacheName(prefix: string, versionHash: string): string {
 export function selectObsoleteCaches(
   existingCacheNames: readonly string[],
   activeCacheName: string,
-  prefix: string
+  prefix: string,
 ): string[] {
-  return existingCacheNames.filter(
-    (name) => name.startsWith(prefix) && name !== activeCacheName
-  );
+  return existingCacheNames.filter((name) => name.startsWith(prefix) && name !== activeCacheName);
 }
 
 export function withCrossOriginIsolationHeaders(response: Response): Response {
@@ -60,7 +58,7 @@ export function withCrossOriginIsolationHeaders(response: Response): Response {
 export async function installPrecache(
   cacheStorage: Pick<CacheStorage, 'open'>,
   cacheName: string,
-  urls: readonly string[]
+  urls: readonly string[],
 ): Promise<void> {
   const cache = await cacheStorage.open(cacheName);
   if (urls.length > 0) {
@@ -71,7 +69,7 @@ export async function installPrecache(
 export async function cleanupOldCaches(
   cacheStorage: Pick<CacheStorage, 'keys' | 'delete'>,
   activeCacheName: string,
-  prefix: string
+  prefix: string,
 ): Promise<string[]> {
   const keys = await cacheStorage.keys();
   const obsolete = selectObsoleteCaches(keys, activeCacheName, prefix);
@@ -84,7 +82,7 @@ export async function cleanupOldCaches(
 export function shouldInterceptSameOriginGet(
   method: string,
   requestUrl: string,
-  selfOrigin: string
+  selfOrigin: string,
 ): boolean {
   if (method.toUpperCase() !== 'GET') return false;
   try {
@@ -107,12 +105,11 @@ export async function handleServiceWorkerFetch(
   request: Request,
   cacheStorage: Pick<CacheStorage, 'open'>,
   cacheName: string,
-  fetchImpl: typeof fetch = fetch
+  fetchImpl: typeof fetch = fetch,
 ): Promise<Response> {
   const cache = await cacheStorage.open(cacheName);
   const acceptHeader = request.headers.get('accept') ?? '';
-  const isNavigation =
-    request.mode === 'navigate' || acceptHeader.includes('text/html');
+  const isNavigation = request.mode === 'navigate' || acceptHeader.includes('text/html');
 
   if (isNavigation) {
     try {
