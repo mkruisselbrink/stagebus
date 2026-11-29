@@ -75,7 +75,7 @@ export abstract class FohChartPanelBase extends LitElement {
         detail: { bandIndex },
         bubbles: true,
         composed: true,
-      })
+      }),
     );
   }
 
