@@ -61,7 +61,7 @@ const fohPlugin = {
 };
 
 const UPWARD_PACKAGE_IMPORT_PATTERN = {
-  group: ['**/apps/**', '**/docs/**', '**/scripts/**', '../../*', '../../**'],
+  group: ['**/apps/**', '**/docs/**', '**/scripts/**', '**/packages/**'],
   message:
     'Workspace packages must never import upward from apps/, docs/, scripts/, or sibling packages via relative paths.',
 };
@@ -165,6 +165,8 @@ export default tseslint.config(
                 '@foh/canvas',
                 '@foh/ui',
                 '@foh/charts',
+                '@foh/mixer-core',
+                '@foh/mixer-bridge',
               ],
               message: '@foh/acoustics may only depend on @foh/dsp.',
             },
@@ -270,6 +272,63 @@ export default tseslint.config(
     },
   },
   {
+    files: ['packages/mixer-core/src/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            { group: ['lit', 'lit/*'], message: '@foh/mixer-core must remain zero-DOM (no lit).' },
+            {
+              group: [
+                '@foh/acoustics',
+                '@foh/state',
+                '@foh/pwa',
+                '@foh/pwa/*',
+                '@foh/canvas',
+                '@foh/ui',
+                '@foh/charts',
+                '@foh/mixer-bridge',
+              ],
+              message: '@foh/mixer-core may only depend on @foh/dsp.',
+            },
+            UPWARD_PACKAGE_IMPORT_PATTERN,
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['packages/mixer-bridge/src/**/*.{ts,mjs}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['lit', 'lit/*'],
+              message: '@foh/mixer-bridge is Node-only (no lit).',
+            },
+            {
+              group: [
+                '@foh/dsp',
+                '@foh/acoustics',
+                '@foh/state',
+                '@foh/pwa',
+                '@foh/pwa/*',
+                '@foh/canvas',
+                '@foh/ui',
+                '@foh/charts',
+              ],
+              message: '@foh/mixer-bridge may only depend on @foh/mixer-core and ws.',
+            },
+            UPWARD_PACKAGE_IMPORT_PATTERN,
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['apps/WebSoundMeter/src/**/*.ts'],
     rules: {
       'no-restricted-imports': [
@@ -277,8 +336,9 @@ export default tseslint.config(
         {
           patterns: [
             {
-              group: ['**/WebSpeakerSim/**'],
-              message: 'WebSoundMeter must never import from WebSpeakerSim.',
+              group: ['**/WebSpeakerSim/**', '**/WebMixDesk/**', '@foh/mixer-bridge'],
+              message:
+                'WebSoundMeter must never import from WebSpeakerSim, WebMixDesk, or @foh/mixer-bridge.',
             },
           ],
         },
@@ -293,8 +353,26 @@ export default tseslint.config(
         {
           patterns: [
             {
-              group: ['**/WebSoundMeter/**'],
-              message: 'WebSpeakerSim must never import from WebSoundMeter.',
+              group: ['**/WebSoundMeter/**', '**/WebMixDesk/**', '@foh/mixer-bridge'],
+              message:
+                'WebSpeakerSim must never import from WebSoundMeter, WebMixDesk, or @foh/mixer-bridge.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['apps/WebMixDesk/src/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/WebSoundMeter/**', '**/WebSpeakerSim/**', '@foh/mixer-bridge'],
+              message:
+                'WebMixDesk must never import from WebSoundMeter, WebSpeakerSim, or Node-only @foh/mixer-bridge.',
             },
           ],
         },
