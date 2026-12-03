@@ -20,6 +20,8 @@ describe('fohTopbarCss WCO, container queries & zero-jitter rules', () => {
     expect(cssText).toContain('@container topbar (max-width: 1019px)');
     expect(cssText).toContain('@supports (position-area: block-end)');
     expect(cssText).toContain('env(safe-area-inset-bottom, 0px)');
+    expect(cssText).toContain('@media (display-mode: standalone) and (pointer: coarse)');
+    expect(cssText).toContain('inset-block-end: max(24px, env(safe-area-inset-bottom, 0px))');
     expect(cssText).toContain('font-size: 16px');
     expect(cssText).toContain('font-variant-numeric: tabular-nums');
     expect(cssText).toContain("aria-pressed='true'");

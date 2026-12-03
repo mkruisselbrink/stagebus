@@ -64,6 +64,12 @@ export const fohPopoverCss = css`
     .foh-popover::backdrop {
       background: rgba(2, 6, 23, 0.58);
     }
+
+    @media (display-mode: standalone) and (pointer: coarse) {
+      .foh-popover {
+        inset-block-end: max(24px, env(safe-area-inset-bottom, 0px));
+      }
+    }
   }
 
   .foh-popover-title {
