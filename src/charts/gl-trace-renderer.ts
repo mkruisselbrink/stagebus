@@ -32,6 +32,7 @@ void main() {
 }
 `;
 
+/** Renders NDC polyline traces as variable-width screen-space triangle ribbons via WebGL2. */
 export class GlTraceRenderer {
   private gl: WebGL2RenderingContext | null = null;
   private program: WebGLProgram | null = null;

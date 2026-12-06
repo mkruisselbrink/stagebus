@@ -1,8 +1,13 @@
 // Copyright (C) 2026 WebSoundTools Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Numeric input parsing, clamping, and coordinate-grid rendering primitives for inspector forms.
+ */
+
 import { html, nothing, type TemplateResult } from 'lit';
 
+/** Parses a numeric `<input>` event value, returning `fallback` when empty or non-finite. */
 export function numVal(ev: Event, fallback: number): number {
   const raw = (ev.target as HTMLInputElement).value;
   if (raw.trim() === '') return fallback;
@@ -10,10 +15,12 @@ export function numVal(ev: Event, fallback: number): number {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
+/** Clamps `value` inclusively between `min` and `max`. */
 export function clampNum(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
+/** Configuration descriptor for a single numeric field in `renderCoordinateGrid`. */
 export interface CoordinateFieldSpec {
   readonly label: string;
   readonly value: number;
@@ -26,6 +33,7 @@ export interface CoordinateFieldSpec {
   readonly onInput: (value: number) => void;
 }
 
+/** Renders a 2- or 3-column grid of labeled numeric coordinate inputs. */
 export function renderCoordinateGrid(fields: readonly CoordinateFieldSpec[]): TemplateResult {
   const gridClass = fields.length <= 2 ? 'foh-xy-grid' : 'foh-xyz-grid';
   return html`

@@ -14,6 +14,7 @@ export interface AtmosphericConditions {
   readonly pressureKpa: number;
 }
 
+/** Default standard-day atmospheric conditions (20 °C, 50% RH, 101.325 kPa). */
 export const DEFAULT_ATMOSPHERE: AtmosphericConditions = {
   temperatureCelsius: 20,
   relativeHumidityPercent: 50,

@@ -17,6 +17,7 @@ import {
 } from './biquad.js';
 import { CrossoverFilterConfig, designCrossoverSections } from './crossovers.js';
 
+/** Single parametric EQ filter band in a source DSP chain. */
 export interface ParametricEqBand {
   readonly id: string;
   readonly enabled: boolean;
@@ -26,6 +27,7 @@ export interface ParametricEqBand {
   readonly q: number;
 }
 
+/** Complete per-group or virtual source DSP processing configuration. */
 export interface SourceDspConfig {
   readonly gainDb: number;
   readonly delayMs: number;
@@ -36,11 +38,13 @@ export interface SourceDspConfig {
   readonly eqBands: readonly ParametricEqBand[];
 }
 
+/** Partial update patch for {@link SourceDspConfig}, allowing partial crossover edits. */
 export type SourceDspConfigPatch = Partial<Omit<SourceDspConfig, 'highPass' | 'lowPass'>> & {
   readonly highPass?: Partial<CrossoverFilterConfig>;
   readonly lowPass?: Partial<CrossoverFilterConfig>;
 };
 
+/** Neutral default {@link SourceDspConfig} with flat gain, zero delay, and bypassed filters. */
 export const DEFAULT_SOURCE_DSP_CONFIG: SourceDspConfig = {
   gainDb: 0,
   delayMs: 0,
@@ -51,6 +55,7 @@ export const DEFAULT_SOURCE_DSP_CONFIG: SourceDspConfig = {
   eqBands: [],
 };
 
+/** Precompiled DSP chain holding signed gain, delay in seconds, and biquad sections. */
 export interface CompiledDspChain {
   readonly muted: boolean;
   readonly linearGainSigned: number;
@@ -58,6 +63,7 @@ export interface CompiledDspChain {
   readonly sections: readonly BiquadCoefficients[];
 }
 
+/** Converts a {@link BiquadSpec} into a {@link ParametricEqBand} with a 1-based band ID. */
 export function biquadSpecToEqBand(spec: BiquadSpec, index: number): ParametricEqBand {
   return {
     id: `band-${index + 1}`,
@@ -69,6 +75,7 @@ export function biquadSpecToEqBand(spec: BiquadSpec, index: number): ParametricE
   };
 }
 
+/** Converts a {@link ParametricEqBand} into a {@link BiquadSpec}. */
 export function eqBandToBiquadSpec(band: ParametricEqBand): BiquadSpec {
   return {
     type: band.type,

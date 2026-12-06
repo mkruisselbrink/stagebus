@@ -12,6 +12,7 @@ import {
   designFirstOrderSection,
 } from './biquad.js';
 
+/** Supported Butterworth and Linkwitz-Riley crossover filter topologies. */
 export type CrossoverTopology =
   | 'off'
   | 'butterworth-12'
@@ -22,6 +23,7 @@ export type CrossoverTopology =
   | 'linkwitz-riley-24'
   | 'linkwitz-riley-48';
 
+/** Crossover filter topology and corner frequency configuration. */
 export interface CrossoverFilterConfig {
   readonly topology: CrossoverTopology;
   readonly frequencyHz: number;

@@ -22,6 +22,7 @@ function getBandFrequencyHz(band: EqHandleBand): number {
   return 'frequencyHz' in band ? band.frequencyHz : band.frequency;
 }
 
+/** Extracts normalized frequency, gain, and Q parameters from an EQ band handle. */
 export function getEqBandParams(band: EqHandleBand): {
   readonly frequency: number;
   readonly gainDb: number;
@@ -34,6 +35,7 @@ export function getEqBandParams(band: EqHandleBand): {
   };
 }
 
+/** Scales an EQ band Q factor by logarithmic octave steps, clamped to `[0.25, 36]`. */
 export function computeAdjustedEqQ(baseQ: number, logSteps: number): number {
   const safeBase = Number.isFinite(baseQ) && baseQ > 0 ? baseQ : Math.SQRT1_2;
   const raw = safeBase * Math.pow(2, logSteps);
@@ -41,6 +43,7 @@ export function computeAdjustedEqQ(baseQ: number, logSteps: number): number {
   return Math.round(clamped * 100) / 100;
 }
 
+/** Draws interactive EQ band handle circles and an optional reference 0 dB dashed line. */
 export function drawEqHandles(
   ctx: CanvasRenderingContext2D,
   overlay: InteractiveEqOverlay,
@@ -104,6 +107,7 @@ export function drawEqHandles(
   });
 }
 
+/** Returns the index of the first enabled EQ handle within `hitRadiusPx`, or `null`. */
 export function findHitEqBandIndex(
   relX: number,
   relY: number,
@@ -127,6 +131,7 @@ export function findHitEqBandIndex(
   return null;
 }
 
+/** Maps a plot-relative pointer coordinate to snapped EQ frequency (Hz) and gain (0.5 dB steps). */
 export function computeDraggedEqBand(
   relX: number,
   relY: number,
@@ -144,6 +149,7 @@ export function computeDraggedEqBand(
   return { frequency, gainDb };
 }
 
+/** Draws vertical frequency markers and collision-avoiding callout pills on the plot. */
 export function drawCalloutFlags(
   ctx: CanvasRenderingContext2D,
   flags: readonly CalloutFlag[],
@@ -240,6 +246,7 @@ export function drawCalloutFlags(
   ctx.restore();
 }
 
+/** Draws the vertical cursor crosshair, trace intersection dots, and floating HUD readout pill. */
 export function drawFloatingCursorHud(
   ctx: CanvasRenderingContext2D,
   readout: CursorReadoutModel,

@@ -1,6 +1,8 @@
 // Copyright (C) 2026 WebSoundTools Contributors
 // SPDX-License-Identifier: MIT
 
+/** Shared Lit stylesheet defining form controls, buttons, badges, swatches, and accessibility helpers. */
+
 import { css, unsafeCSS } from 'lit';
 
 /**

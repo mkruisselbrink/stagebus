@@ -7,6 +7,7 @@
 
 import type { BiquadSpec, ParametricEqBand } from '@foh/dsp';
 
+/** Inner plot rectangle in CSS pixels. */
 export interface ChartPlotBox {
   readonly left: number;
   readonly top: number;
@@ -14,6 +15,7 @@ export interface ChartPlotBox {
   readonly height: number;
 }
 
+/** Outer padding insets around the chart plot box in CSS pixels. */
 export interface ChartPadding {
   readonly left: number;
   readonly right: number;
@@ -21,6 +23,7 @@ export interface ChartPadding {
   readonly bottom: number;
 }
 
+/** Domain coordinate bounds and optional fixed Y tick step for a chart axis. */
 export interface ChartAxisBounds {
   readonly xMin: number;
   readonly xMax: number;
@@ -29,8 +32,10 @@ export interface ChartAxisBounds {
   readonly yStep?: number;
 }
 
+/** Supported horizontal axis scale modes. */
 export type ChartXScale = 'log' | 'linear' | 'relative-time';
 
+/** Axis scaling, unit labels, and bounds configuration for a chart scene. */
 export interface ChartAxisSpec {
   readonly xScale: ChartXScale;
   readonly xUnit: 'Hz' | 'ms' | 's' | 'dB';
@@ -38,6 +43,7 @@ export interface ChartAxisSpec {
   readonly bounds: ChartAxisBounds;
 }
 
+/** Line trace series rendered either via WebGL2 ribbons or 2D canvas strokes. */
 export interface TraceSeries {
   readonly id: string;
   readonly color: string;
@@ -62,6 +68,7 @@ export interface TraceSeries {
   readonly preferWebGl?: boolean;
 }
 
+/** Fractional-octave RTA bar series with optional peak-hold markers. */
 export interface FractionalOctaveBarSeries {
   readonly id: string;
   readonly color: string;
@@ -71,6 +78,7 @@ export interface FractionalOctaveBarSeries {
   readonly showPeakHold?: boolean;
 }
 
+/** Vertical stem marker point rendered from the plot baseline. */
 export interface StemPoint {
   readonly x: number;
   readonly y: number;
@@ -80,6 +88,7 @@ export interface StemPoint {
   readonly lineWidth?: number;
 }
 
+/** Single bin entry in an acoustic histogram series. */
 export interface HistogramBinBar {
   readonly binCenter: number;
   readonly binMin: number;
@@ -88,11 +97,13 @@ export interface HistogramBinBar {
   readonly highlighted?: boolean;
 }
 
+/** Histogram bar distribution with an optional vertical mean marker. */
 export interface HistogramSeries {
   readonly bins: readonly HistogramBinBar[];
   readonly meanMarkerX?: number;
 }
 
+/** Horizontal warning and limit threshold guide lines for SPL compliance plots. */
 export interface ThresholdGuide {
   readonly warningY: number;
   readonly limitY: number;
@@ -100,6 +111,7 @@ export interface ThresholdGuide {
   readonly limitLabel: string;
 }
 
+/** Vertical frequency marker and label pill for feedback or ringing callouts. */
 export interface CalloutFlag {
   readonly id: string;
   readonly x: number;
@@ -111,8 +123,10 @@ export interface CalloutFlag {
   readonly opacity: number;
 }
 
+/** Parametric EQ band shape accepted by interactive EQ handle overlays. */
 export type EqHandleBand = BiquadSpec | ParametricEqBand;
 
+/** Interactive EQ band handles overlay configuration. */
 export interface InteractiveEqOverlay {
   readonly bands: readonly EqHandleBand[];
   /** Domain Y value corresponding to 0 dB EQ gain (0 in TF Magnitude; passband mean SPL in SPL charts). */
@@ -121,6 +135,7 @@ export interface InteractiveEqOverlay {
   readonly selectedBandIndex?: number;
 }
 
+/** Single series readout line rendered inside the floating cursor HUD pill. */
 export interface CursorReadoutRow {
   readonly color?: string;
   readonly text: string;
@@ -128,6 +143,7 @@ export interface CursorReadoutRow {
   readonly highlightDomainY?: number;
 }
 
+/** Floating cursor HUD readout model anchored at `domainX`. */
 export interface CursorReadoutModel {
   readonly domainX: number;
   readonly headerText: string;
@@ -135,6 +151,7 @@ export interface CursorReadoutModel {
   readonly rows: readonly CursorReadoutRow[];
 }
 
+/** Complete declarative chart scene rendered by `paintChartScene`. */
 export interface ChartScene {
   readonly axis: ChartAxisSpec;
   readonly traces?: readonly TraceSeries[];
@@ -146,6 +163,7 @@ export interface ChartScene {
   readonly eqOverlay?: InteractiveEqOverlay;
 }
 
+/** Event detail emitted while dragging or Q-adjusting an interactive EQ handle. */
 export interface EqBandDragDetail {
   readonly bandIndex: number;
   readonly frequency: number;

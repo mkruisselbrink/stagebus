@@ -8,10 +8,13 @@
 
 import type { ChartAxisBounds, ChartPadding, ChartPlotBox } from './chart-scene-types.js';
 
+/** Adaptive dB window span preset for magnitude plots (`30`, `60`, or `80` dB). */
 export type MagnitudeSpanMode = 'auto-30' | 'auto-60' | 'auto-80';
 
+/** Coherence masking mode controlling low-coherence trace opacity or breaks. */
 export type CoherenceBlankingMode = 'off' | 'alpha' | 'cutoff';
 
+/** Default chart plot padding insets in CSS pixels. */
 export const DEFAULT_CHART_PADDING: ChartPadding = {
   left: 52,
   right: 18,
@@ -19,15 +22,18 @@ export const DEFAULT_CHART_PADDING: ChartPadding = {
   bottom: 24,
 };
 
+/** ISO standard 1/3-octave-aligned frequencies for logarithmic X-axis grid lines. */
 export const ISO_FREQUENCY_GRID_LINES: readonly number[] = [
   20, 31.5, 50, 63, 100, 125, 200, 250, 400, 500, 800, 1000, 1600, 2000, 3150, 4000, 6300, 8000,
   10000, 16000, 20000,
 ];
 
+/** Subset of ISO frequencies drawn with major grid emphasis and axis labels. */
 export const ISO_MAJOR_FREQUENCIES: readonly number[] = [
   20, 31.5, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000,
 ];
 
+/** Computes the inner plot rectangle from canvas CSS dimensions and padding insets. */
 export function getChartPlotBox(
   cssWidth: number,
   cssHeight: number,
@@ -41,6 +47,7 @@ export function getChartPlotBox(
   };
 }
 
+/** Formats a frequency value in Hz as a compact axis tick label (e.g. `250`, `2.5k`). */
 export function formatFrequencyLabel(freqHz: number): string {
   if (freqHz >= 1000) {
     const k = Math.round((freqHz / 1000) * 10) / 10;
@@ -50,6 +57,7 @@ export function formatFrequencyLabel(freqHz: number): string {
   return Number.isInteger(rounded) ? `${rounded}` : `${rounded.toFixed(1)}`;
 }
 
+/** Formats a relative time offset in seconds as a compact signed label (e.g. `-5m`, `0s`). */
 export function formatRelativeTimeLabel(sec: number): string {
   if (Math.abs(sec) < 0.05) {
     return '0s';
@@ -111,6 +119,7 @@ export function normYToValue(normY: number, yMin: number, yMax: number): number 
   return yMin + clamped * (yMax - yMin);
 }
 
+/** Scales a `[yMin, yMax]` range around its midpoint by `factor`. */
 export function computeZoomedYRange(
   yMin: number,
   yMax: number,
@@ -147,12 +156,14 @@ export function computeCoherenceAlpha(
   return Math.sqrt(Math.max(0, (coherence - threshold) / span));
 }
 
+/** Interleaved plot-local NDC vertex buffer and active vertex count. */
 export interface TraceVertexBuffer {
   /** Interleaved `[ndcX, ndcY, alpha]` floats in plot-local NDC `[-1, +1]`. */
   readonly vertices: Float32Array;
   readonly vertexCount: number;
 }
 
+/** Input arrays, axis bounds, and optional phase-break settings for `buildTraceNdcVertices`. */
 export interface BuildTraceNdcOptions {
   readonly x: Float32Array;
   readonly y: Float32Array;
@@ -223,6 +234,7 @@ export function buildTraceNdcVertices(options: BuildTraceNdcOptions): TraceVerte
   };
 }
 
+/** Selects a clean axis tick step size from standard intervals near `span / targetLines`. */
 export function chooseCleanAxisStep(span: number, targetLines: number = 5): number {
   const raw = Math.max(1, span) / Math.max(2, targetLines);
   const steps = [1, 2, 5, 10, 15, 20, 25, 30, 50, 100];

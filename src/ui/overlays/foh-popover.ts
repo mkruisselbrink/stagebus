@@ -11,6 +11,7 @@ export interface PopoverParentRootLike {
   querySelectorAll?(selector: string): ArrayLike<Element>;
 }
 
+/** Recursively checks `root` and nested shadow roots for any open `[popover][data-open]` element. */
 export function hasOpenPopover(root: PopoverParentRootLike | null | undefined): boolean {
   if (!root) return false;
   if (root.querySelector('[popover][data-open]')) return true;
@@ -24,6 +25,7 @@ export function hasOpenPopover(root: PopoverParentRootLike | null | undefined): 
   return false;
 }
 
+/** Closes the popover matching `popoverId` inside `root` along with its trigger state. */
 export function closePopoverById(
   root: PopoverParentRootLike | null | undefined,
   popoverId: string,

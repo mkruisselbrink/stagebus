@@ -1,6 +1,11 @@
 // Copyright (C) 2026 WebSoundTools Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Shared DSP chain inspector editor for gain, delay, polarity, mute, crossovers,
+ * and parametric EQ bands across `@foh/ui` host applications.
+ */
+
 import type {
   BiquadFilterType,
   CrossoverTopology,
@@ -15,6 +20,7 @@ import { fohPanelsCss } from '../styles/panels.css.js';
 import { fohTokensCss } from '../styles/tokens.css.js';
 import { numVal } from './field-primitives.js';
 
+/** Available high-pass and low-pass crossover topology options for the DSP chain editor. */
 export const CROSSOVER_TOPOLOGY_OPTIONS: ReadonlyArray<{
   readonly value: CrossoverTopology;
   readonly label: string;
@@ -29,6 +35,7 @@ export const CROSSOVER_TOPOLOGY_OPTIONS: ReadonlyArray<{
   { value: 'linkwitz-riley-48', label: 'LR 48 dB/oct' },
 ];
 
+/** Available biquad filter types for parametric EQ bands. */
 export const EQ_FILTER_TYPE_OPTIONS: ReadonlyArray<{
   readonly value: BiquadFilterType;
   readonly label: string;
@@ -43,6 +50,7 @@ export const EQ_FILTER_TYPE_OPTIONS: ReadonlyArray<{
   { value: 'allpass', label: 'All-Pass (Phase)' },
 ];
 
+/** Optional `data-testid` overrides for controls rendered inside `renderDspChainEditor`. */
 export interface DspChainEditorTestIds {
   readonly gainDb?: string;
   readonly delayMs?: string;
@@ -56,6 +64,7 @@ export interface DspChainEditorTestIds {
   readonly eqBandCardPrefix?: string;
 }
 
+/** Props and mutation callbacks for rendering a source DSP chain editor. */
 export interface DspChainEditorProps {
   readonly entityId: string;
   readonly dsp: SourceDspConfig;
@@ -75,6 +84,7 @@ export interface DspChainEditorProps {
   readonly onRemoveEqBand?: (bandIndex: number, bandId: string) => void;
 }
 
+/** Renders gain, delay, polarity, mute, crossover, and parametric EQ controls for a DSP chain. */
 export function renderDspChainEditor(props: DspChainEditorProps): TemplateResult {
   const { dsp, entityId, testIds } = props;
   const maxBands = props.maxEqBands ?? 8;
@@ -386,6 +396,7 @@ export function renderDspChainEditor(props: DspChainEditorProps): TemplateResult
 }
 
 @customElement('foh-dsp-chain-editor')
+/** Lit custom element wrapping `renderDspChainEditor` for standalone DSP chain editing. */
 export class FohDspChainEditor extends LitElement {
   static styles = [fohTokensCss, fohControlsCss, fohPanelsCss];
 

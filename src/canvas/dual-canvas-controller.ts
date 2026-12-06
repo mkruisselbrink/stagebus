@@ -10,6 +10,7 @@
 
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
+/** CSS and device-pixel dimensions for the synchronized dual-canvas stage. */
 export interface DualCanvasDimensions {
   readonly cssWidth: number;
   readonly cssHeight: number;
@@ -18,6 +19,7 @@ export interface DualCanvasDimensions {
   readonly deviceHeight: number;
 }
 
+/** Configuration callbacks and DPR cap for {@link DualCanvasController}. */
 export interface DualCanvasControllerOptions {
   readonly maxDevicePixelRatio?: number;
   readonly onPaint: (dimensions: DualCanvasDimensions) => void;
@@ -26,6 +28,7 @@ export interface DualCanvasControllerOptions {
   readonly onContextRestored?: () => void;
 }
 
+/** Lit reactive controller coordinating a stacked WebGL2 underlay and 2D overlay canvas. */
 export class DualCanvasController implements ReactiveController {
   private readonly maxDpr: number;
   private stageEl: HTMLElement | null = null;

@@ -9,7 +9,10 @@
 
 import { BiquadCoefficients } from '@foh/dsp';
 
+/** IEC 61672-1 frequency weighting curve identifier (`Z`, `A`, or `C`). */
 export type WeightingCurve = 'Z' | 'A' | 'C';
+
+/** Alias for {@link WeightingCurve}. */
 export type FrequencyWeighting = WeightingCurve;
 
 const IEC_F1 = 20.598997;

@@ -1,6 +1,8 @@
 // Copyright (C) 2026 WebSoundTools Contributors
 // SPDX-License-Identifier: MIT
 
+/** Shared `<foh-modal>` top-layer `<dialog>` wrapper component. */
+
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { fohControlsCss } from '../styles/controls.css.js';
@@ -16,6 +18,7 @@ function isPointerOutsideDialogBox(ev: PointerEvent, dialog: HTMLDialogElement):
   );
 }
 
+@customElement('foh-modal')
 /**
  * Native `<dialog>` modal overlay promoted to the browser Top Layer via `.showModal()`.
  *
@@ -23,7 +26,6 @@ function isPointerOutsideDialogBox(ev: PointerEvent, dialog: HTMLDialogElement):
  * dismissal, automatic focus restoration to the invoker, and `closedby="any"` light dismiss
  * with a coordinate-bounds `pointerdown` / `pointerup` fallback where `closedBy` is absent.
  */
-@customElement('foh-modal')
 export class FohModal extends LitElement {
   static styles = [
     fohTokensCss,

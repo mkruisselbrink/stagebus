@@ -14,11 +14,13 @@ export interface CalibrationPoint {
   readonly phaseDeg: number;
 }
 
+/** Named frequency response or microphone calibration curve of sorted data points. */
 export interface CalibrationCurve {
   readonly name: string;
   readonly points: readonly CalibrationPoint[];
 }
 
+/** Parsed frequency response curve stored in typed float buffers. */
 export interface FrdCurve {
   readonly frequenciesHz: Float32Array;
   readonly magnitudeDb: Float32Array;
@@ -96,6 +98,7 @@ export function parseFrdCurveText(text: string): FrdCurve {
   return { frequenciesHz, magnitudeDb, phaseRad };
 }
 
+/** Alias for {@link parseFrdCurveText}. */
 export const parseFrdText = parseFrdCurveText;
 
 /**

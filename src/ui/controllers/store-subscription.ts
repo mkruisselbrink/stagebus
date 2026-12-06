@@ -1,6 +1,11 @@
 // Copyright (C) 2026 WebSoundTools Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Lit reactive controller for subscribing custom elements to store updates with optional
+ * event filtering and shallow-compared state slice selection.
+ */
+
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
 /**
@@ -11,6 +16,7 @@ export interface SubscribableSource<TArgs extends readonly unknown[] = readonly 
   subscribe(listener: (...args: TArgs) => void): () => void;
 }
 
+/** Options controlling notification filtering and slice comparison for `StoreSubscriptionController`. */
 export interface StoreSubscriptionOptions<
   TSnapshot,
   TArgs extends readonly unknown[] = readonly unknown[],
@@ -32,6 +38,7 @@ export interface StoreSubscriptionOptions<
   readonly equals?: (a: TSnapshot, b: TSnapshot) => boolean;
 }
 
+/** Shallowly compares primitives, arrays, and plain objects using `Object.is`. */
 export function shallowEqual(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;
   if (typeof a !== 'object' || a === null || typeof b !== 'object' || b === null) {

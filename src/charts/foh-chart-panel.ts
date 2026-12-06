@@ -31,6 +31,10 @@ import { paintChartScene } from './paint-chart-scene.js';
 
 export { fohChartPanelStyles, paintChartScene };
 
+/**
+ * Abstract Lit base element managing dual-canvas chart rendering, pointer cursor scrubbing,
+ * and interactive parametric EQ band dragging.
+ */
 export abstract class FohChartPanelBase extends LitElement {
   static styles: CSSResultGroup = fohChartPanelStyles;
 
@@ -409,6 +413,7 @@ export abstract class FohChartPanelBase extends LitElement {
   }
 }
 
+/** Declarative `<foh-chart-panel>` web component rendering a `ChartScene` with slotted header regions. */
 @customElement('foh-chart-panel')
 export class FohChartPanel extends FohChartPanelBase {
   @property({ attribute: false })

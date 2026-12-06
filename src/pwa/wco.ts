@@ -15,6 +15,7 @@ export interface TitlebarAreaRectLike {
   readonly height: number;
 }
 
+/** Structural interface mirroring `navigator.windowControlsOverlay` for titlebar geometry tracking. */
 export interface WindowControlsOverlayLike {
   readonly visible: boolean;
   getTitlebarAreaRect(): TitlebarAreaRectLike;
@@ -22,17 +23,20 @@ export interface WindowControlsOverlayLike {
   removeEventListener(type: 'geometrychange', listener: () => void): void;
 }
 
+/** Minimal `MediaQueryList` interface for observing `display-mode` changes. */
 export interface MediaQueryListLike {
   readonly matches: boolean;
   addEventListener?(type: 'change', listener: () => void): void;
   removeEventListener?(type: 'change', listener: () => void): void;
 }
 
+/** Injectable browser environment dependencies for testing Window Controls Overlay observation. */
 export interface WcoEnvironmentLike {
   readonly windowControlsOverlay?: WindowControlsOverlayLike;
   readonly matchMedia?: (query: string) => MediaQueryListLike;
 }
 
+/** Immutable snapshot of Window Controls Overlay visibility and titlebar area bounds. */
 export interface WindowControlsOverlaySnapshot {
   readonly visible: boolean;
   readonly x: number;
@@ -64,6 +68,7 @@ function defaultWcoEnvironment(): WcoEnvironmentLike {
   };
 }
 
+/** Reads the current Window Controls Overlay visibility and titlebar area geometry. */
 export function getWindowControlsOverlaySnapshot(
   env: WcoEnvironmentLike = defaultWcoEnvironment(),
 ): WindowControlsOverlaySnapshot {
@@ -96,6 +101,10 @@ export function getWindowControlsOverlaySnapshot(
   return INACTIVE_WCO_SNAPSHOT;
 }
 
+/**
+ * Invokes `onChange` immediately and whenever Window Controls Overlay geometry or display mode changes.
+ * Returns an unsubscribe callback.
+ */
 export function observeWindowControlsOverlay(
   onChange: (snapshot: WindowControlsOverlaySnapshot) => void,
   env: WcoEnvironmentLike = defaultWcoEnvironment(),

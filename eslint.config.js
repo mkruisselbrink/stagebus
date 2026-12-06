@@ -10,6 +10,7 @@ import tseslint from 'typescript-eslint';
  * Custom lightweight plugin enforcing WebSoundTools's AGENTS.md invariants:
  * - Compact MIT SPDX header on every source file
  * - Zero `:host-context()` in Shadow DOM styles
+ * - Brief JSDoc comments on every source file, class, and exported declaration
  */
 const fohPlugin = {
   rules: {
@@ -51,6 +52,73 @@ const fohPlugin = {
               context.report({
                 node,
                 message: 'Do not use :host-context() in Shadow DOM styles.',
+              });
+            }
+          },
+        };
+      },
+    },
+    'require-doc-comments': {
+      meta: {
+        type: 'suggestion',
+        docs: {
+          description:
+            'Require a brief JSDoc comment on every source file, class, and exported declaration.',
+        },
+        schema: [],
+      },
+      create(context) {
+        const sourceCode = context.sourceCode;
+        const isJsDoc = (c) => c.type === 'Block' && c.value.startsWith('*');
+        const hasLeadingJsDoc = (node) => {
+          if (sourceCode.getCommentsBefore(node).some(isJsDoc)) return true;
+          const firstDecorator = node.declaration?.decorators?.[0] ?? node.decorators?.[0];
+          return Boolean(
+            firstDecorator && sourceCode.getCommentsBefore(firstDecorator).some(isJsDoc),
+          );
+        };
+
+        return {
+          Program(node) {
+            const firstStmt = node.body[0];
+            if (!firstStmt) return;
+            if (!hasLeadingJsDoc(firstStmt)) {
+              context.report({
+                node: firstStmt,
+                message: 'Source files must include a brief file-level JSDoc comment.',
+              });
+            }
+          },
+          ClassDeclaration(node) {
+            const parent = node.parent;
+            if (
+              parent &&
+              (parent.type === 'ExportNamedDeclaration' ||
+                parent.type === 'ExportDefaultDeclaration')
+            ) {
+              return;
+            }
+            if (!hasLeadingJsDoc(node)) {
+              context.report({
+                node,
+                message: `Class '${node.id?.name ?? '<anonymous>'}' must have a brief JSDoc comment.`,
+              });
+            }
+          },
+          ExportNamedDeclaration(node) {
+            if (!node.declaration) return;
+            if (!hasLeadingJsDoc(node)) {
+              context.report({
+                node,
+                message: 'Exported declarations must have a brief JSDoc comment.',
+              });
+            }
+          },
+          ExportDefaultDeclaration(node) {
+            if (!hasLeadingJsDoc(node)) {
+              context.report({
+                node,
+                message: 'Default-exported declarations must have a brief JSDoc comment.',
               });
             }
           },
@@ -127,6 +195,15 @@ export default tseslint.config(
     ],
     rules: {
       'foh/spdx-header': 'error',
+    },
+  },
+
+  // JSDoc enforcement on non-test source files (every file, class, and exported declaration)
+  {
+    files: ['packages/*/src/**/*.ts', 'apps/*/src/**/*.ts', 'apps/*/main.ts'],
+    ignores: ['**/*.test.ts', '**/*.spec.ts', '**/*.d.ts'],
+    rules: {
+      'foh/require-doc-comments': 'error',
     },
   },
 

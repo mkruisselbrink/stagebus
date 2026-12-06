@@ -1,6 +1,8 @@
 // Copyright (C) 2026 WebSoundTools Contributors
 // SPDX-License-Identifier: MIT
 
+/** Shared Lit stylesheet for anchored top-layer popovers and mobile bottom-sheet layouts. */
+
 import { css } from 'lit';
 
 /**
@@ -63,6 +65,12 @@ export const fohPopoverCss = css`
 
     .foh-popover::backdrop {
       background: rgba(2, 6, 23, 0.58);
+    }
+
+    @media (display-mode: standalone) and (pointer: coarse) {
+      .foh-popover {
+        inset-block-end: max(24px, env(safe-area-inset-bottom, 0px));
+      }
     }
   }
 

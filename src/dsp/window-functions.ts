@@ -8,6 +8,7 @@
 export type WindowFunctionType =
   'rectangular' | 'hann' | 'hamming' | 'blackman' | 'blackman-harris' | 'flattop';
 
+/** Human-readable display labels for each {@link WindowFunctionType}. */
 export const WINDOW_FUNCTION_LABELS: Record<WindowFunctionType, string> = {
   rectangular: 'Rectangular',
   hann: 'Hann',
@@ -17,6 +18,7 @@ export const WINDOW_FUNCTION_LABELS: Record<WindowFunctionType, string> = {
   flattop: 'Flat Top',
 };
 
+/** Precomputed window weights with coherent and energy gain normalization factors. */
 export interface WindowTable {
   readonly type: WindowFunctionType;
   readonly size: number;

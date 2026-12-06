@@ -1,12 +1,18 @@
 // Copyright (C) 2026 WebSoundTools Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Client-side Service Worker registration, update staging, and Window Controls Overlay re-exports.
+ */
+
+/** Minimal Service Worker instance contract used for lifecycle state and `SKIP_WAITING` messaging. */
 export interface ServiceWorkerLike {
   readonly state?: string;
   postMessage?: (message: unknown) => void;
   addEventListener?: (type: string, listener: () => void) => void;
 }
 
+/** Minimal Service Worker registration contract tracking installing and waiting workers. */
 export interface ServiceWorkerRegistrationLike {
   readonly waiting?: ServiceWorkerLike | null;
   readonly installing?: ServiceWorkerLike | null;
@@ -14,6 +20,7 @@ export interface ServiceWorkerRegistrationLike {
   addEventListener?: (type: string, listener: () => void) => void;
 }
 
+/** Minimal `navigator.serviceWorker` container contract for worker registration and controller events. */
 export interface ServiceWorkerContainerLike {
   readonly controller?: unknown;
   register(
@@ -23,12 +30,14 @@ export interface ServiceWorkerContainerLike {
   addEventListener?: (type: string, listener: () => void, options?: { once?: boolean }) => void;
 }
 
+/** Options configuring offline Service Worker registration and staged update callbacks. */
 export interface RegisterServiceWorkerOptions {
   readonly scriptUrl?: string;
   readonly scope?: string;
   readonly onUpdateWaiting?: (applyUpdate: () => void) => void;
 }
 
+/** Callback invoked with an `applyUpdate` trigger when a new Service Worker is waiting. */
 export type ServiceWorkerUpdateObserver = (applyUpdate: () => void) => void;
 
 const updateObservers = new Set<ServiceWorkerUpdateObserver>();
@@ -92,6 +101,9 @@ export {
   type WindowControlsOverlaySnapshot,
 } from './wco.js';
 
+/**
+ * Registers the offline Service Worker, triggers update checks, and publishes waiting updates.
+ */
 export async function registerOfflineServiceWorker(
   swContainer: ServiceWorkerContainerLike | undefined = typeof navigator !== 'undefined'
     ? navigator.serviceWorker

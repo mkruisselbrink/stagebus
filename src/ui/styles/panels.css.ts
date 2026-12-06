@@ -1,6 +1,8 @@
 // Copyright (C) 2026 WebSoundTools Contributors
 // SPDX-License-Identifier: MIT
 
+/** Shared Lit stylesheet for inspector panels, coordinate grids, EQ band cards, and entity trees. */
+
 import { css } from 'lit';
 
 /**

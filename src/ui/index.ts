@@ -1,6 +1,11 @@
 // Copyright (C) 2026 WebSoundTools Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Public entry point re-exporting shared FOH UI design tokens, Lit components,
+ * reactive controllers, keyboard shortcut routing, and inspector primitives.
+ */
+
 export { fohTokensCss } from './styles/tokens.css.js';
 export { FOH_SELECT_CHEVRON_DATA_URI, fohControlsCss } from './styles/controls.css.js';
 export { fohPanelsCss } from './styles/panels.css.js';

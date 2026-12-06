@@ -1,6 +1,8 @@
 // Copyright (C) 2026 WebSoundTools Contributors
 // SPDX-License-Identifier: MIT
 
+/** Shared Lit stylesheet declaring `--foh-*` dark-theme CSS custom property design tokens. */
+
 import { css } from 'lit';
 
 /**

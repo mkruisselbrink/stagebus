@@ -1,17 +1,28 @@
 // Copyright (C) 2026 WebSoundTools Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Shared `<foh-help-modal>` component displaying documentation links, keyboard shortcuts,
+ * build commit metadata, and offline PWA update controls.
+ */
+
 import { LitElement, css, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { fohControlsCss } from '../styles/controls.css.js';
 import { fohTokensCss } from '../styles/tokens.css.js';
 import './foh-modal.js';
 
+/** Base GitHub repository URL for WebSoundTools. */
 export const FOH_GITHUB_REPO_URL = 'https://github.com/mkruisselbrink/WebSoundTools';
+
+/** GitHub issue tracker URL for reporting WebSoundTools bugs and feature requests. */
 export const FOH_GITHUB_ISSUES_URL = 'https://github.com/mkruisselbrink/WebSoundTools/issues';
+
+/** GitHub URL for the WebSoundTools tutorial index. */
 export const FOH_GITHUB_TUTORIALS_URL =
   'https://github.com/mkruisselbrink/WebSoundTools/blob/main/docs/tutorials/README.md';
 
+/** Documentation or external resource link card entry rendered in `FohHelpModal`. */
 export interface HelpResourceLink {
   readonly title: string;
   readonly description: string;
@@ -19,11 +30,13 @@ export interface HelpResourceLink {
   readonly testId?: string;
 }
 
+/** Keyboard shortcut table row entry rendered in `FohHelpModal`. */
 export interface HelpShortcutItem {
   readonly keys: string;
   readonly action: string;
 }
 
+/** Normalized git commit hash and GitHub commit link metadata for deployed builds. */
 export interface HelpCommitLink {
   readonly sha: string;
   readonly shortSha: string;
@@ -88,11 +101,11 @@ export function renderGithubMarkSvg(): TemplateResult {
   `;
 }
 
+@customElement('foh-help-modal')
 /**
  * Shared Help, Documentation, Issue Reporting, Source Code & Keyboard Shortcuts modal
  * built on `<foh-modal>` (`<dialog>` + `.showModal()`).
  */
-@customElement('foh-help-modal')
 export class FohHelpModal extends LitElement {
   static styles = [
     fohTokensCss,
