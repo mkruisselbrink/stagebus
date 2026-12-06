@@ -26,6 +26,7 @@ import {
   valueToNormY,
 } from './coord-math.js';
 
+/** Renders the plot background, grid lines, and axis tick labels onto a 2D canvas. */
 export function drawChartGridAndAxes(
   ctx: CanvasRenderingContext2D,
   axis: ChartAxisSpec,
@@ -143,12 +144,14 @@ export function drawChartGridAndAxes(
   ctx.strokeRect(left, top, width, height);
 }
 
+/** Stroke styling options for 2D canvas trace rendering. */
 export interface CanvasTraceStyle {
   readonly lineDash?: readonly number[];
   readonly lineWidth?: number;
   readonly opacity?: number;
 }
 
+/** Draws a polyline trace from plot-local NDC `[ndcX, ndcY, alpha]` vertices on 2D canvas. */
 export function drawCanvasTrace(
   ctx: CanvasRenderingContext2D,
   vertices: Float32Array,
@@ -228,6 +231,7 @@ export function drawCanvasTrace(
   ctx.restore();
 }
 
+/** Draws grouped fractional-octave RTA bars and optional peak-hold markers. */
 export function drawRtaBarSeries(
   ctx: CanvasRenderingContext2D,
   seriesList: readonly FractionalOctaveBarSeries[],
@@ -275,6 +279,7 @@ export function drawRtaBarSeries(
   ctx.globalAlpha = 1.0;
 }
 
+/** Draws vertical stem markers with circular caps from the plot baseline. */
 export function drawStemPoints(
   ctx: CanvasRenderingContext2D,
   stems: readonly StemPoint[],
@@ -313,6 +318,7 @@ export function drawStemPoints(
   }
 }
 
+/** Draws binned histogram bars and an optional vertical mean marker line. */
 export function drawHistogramSeries(
   ctx: CanvasRenderingContext2D,
   histogram: HistogramSeries,
@@ -353,6 +359,7 @@ export function drawHistogramSeries(
   }
 }
 
+/** Draws horizontal warning and limit threshold lines with shaded exceedances. */
 export function drawThresholdGuide(
   ctx: CanvasRenderingContext2D,
   guide: ThresholdGuide,

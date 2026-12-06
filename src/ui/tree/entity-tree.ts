@@ -1,12 +1,18 @@
 // Copyright (C) 2026 WebSoundTools Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Reusable entity tree section renderer and `<foh-entity-tree>` Lit component for
+ * selectable, toggleable source and measurement lists.
+ */
+
 import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { fohControlsCss } from '../styles/controls.css.js';
 import { fohPanelsCss } from '../styles/panels.css.js';
 import { fohTokensCss } from '../styles/tokens.css.js';
 
+/** Configuration for an entity row's inline checkbox or button toggle control. */
 export interface EntityTreeToggleConfig {
   readonly kind: 'checkbox' | 'button';
   readonly active: boolean;
@@ -17,6 +23,7 @@ export interface EntityTreeToggleConfig {
   readonly onToggle: (nextActive: boolean) => void;
 }
 
+/** Display and interaction descriptor for a single row in `renderEntityTreeSection`. */
 export interface EntityTreeRowItem {
   readonly id: string;
   readonly title: string;
@@ -28,6 +35,7 @@ export interface EntityTreeRowItem {
   readonly onSelect: () => void;
 }
 
+/** Props for rendering a titled section of selectable entity rows. */
 export interface EntityTreeSectionProps {
   readonly title?: string;
   readonly headerActions?: TemplateResult | typeof nothing;
@@ -35,6 +43,7 @@ export interface EntityTreeSectionProps {
   readonly items: readonly EntityTreeRowItem[];
 }
 
+/** Renders a titled section header and selectable list of entity rows. */
 export function renderEntityTreeSection(props: EntityTreeSectionProps): TemplateResult {
   return html`
     <div class="foh-tree-section">
@@ -138,6 +147,7 @@ export function renderEntityTreeSection(props: EntityTreeSectionProps): Template
 }
 
 @customElement('foh-entity-tree')
+/** Lit custom element rendering one or more `EntityTreeSectionProps` lists. */
 export class FohEntityTree extends LitElement {
   static styles = [fohTokensCss, fohControlsCss, fohPanelsCss];
 

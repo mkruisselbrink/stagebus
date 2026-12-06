@@ -1,12 +1,18 @@
 // Copyright (C) 2026 WebSoundTools Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Safe `localStorage` JSON read, write, and removal helpers for workspace autosave state.
+ */
+
+/** Minimal synchronous key-value storage interface compatible with `window.localStorage`. */
 export interface StorageLike {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
   removeItem(key: string): void;
 }
 
+/** Resolves the explicit storage override or falls back to `localStorage` when accessible. */
 export function resolveDefaultLocalStorage(
   storage?: Partial<StorageLike> | null,
 ): Partial<StorageLike> | null {
@@ -18,6 +24,7 @@ export function resolveDefaultLocalStorage(
   }
 }
 
+/** Reads and JSON-parses `storageKey` from storage, returning `null` if missing or invalid. */
 export function readStorageJson<T>(
   storageKey: string,
   storage?: Pick<StorageLike, 'getItem'> | null,
@@ -33,6 +40,7 @@ export function readStorageJson<T>(
   }
 }
 
+/** Serializes `value` as JSON and writes it to `storageKey`, returning whether the write succeeded. */
 export function writeStorageJson(
   storageKey: string,
   value: unknown,
@@ -48,6 +56,7 @@ export function writeStorageJson(
   }
 }
 
+/** Removes `storageKey` from storage, ignoring restricted-context errors. */
 export function removeStorageKey(
   storageKey: string,
   storage?: Pick<StorageLike, 'removeItem'> | null,

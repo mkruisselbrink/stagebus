@@ -43,6 +43,7 @@ export function createLogFrequencyGrid(
   return out;
 }
 
+/** Fractional-octave RTA band centers, RMS magnitudes, and peak values. */
 export interface OctaveBandData {
   readonly centerFrequencies: Float32Array;
   readonly magnitudes: Float32Array;

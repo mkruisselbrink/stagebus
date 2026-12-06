@@ -8,6 +8,7 @@
 
 import { svg, type SVGTemplateResult } from 'lit';
 
+/** Renders the rounded-square WebSoundMeter application mark icon. */
 export function renderWsmAppMarkSvg(): SVGTemplateResult {
   return svg`<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
     <rect x="1" y="1" width="22" height="22" rx="5" fill="#0f172a" stroke="#334155" stroke-width="1.5" />
@@ -24,6 +25,7 @@ export function renderWsmAppMarkSvg(): SVGTemplateResult {
   </svg>`;
 }
 
+/** Renders the rounded-square WebSpeakerSim application mark icon. */
 export function renderWssAppMarkSvg(): SVGTemplateResult {
   return svg`<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
     <rect x="1" y="1" width="22" height="22" rx="5" fill="#0f172a" stroke="#334155" stroke-width="1.5" />
@@ -40,12 +42,14 @@ export function renderWssAppMarkSvg(): SVGTemplateResult {
   </svg>`;
 }
 
+/** Renders a compact downward chevron icon for dropdown and popover triggers. */
 export function renderChevronDownSvg(): SVGTemplateResult {
   return svg`<svg width="10" height="6" viewBox="0 0 10 6" fill="none" aria-hidden="true" focusable="false">
     <path d="M1.5 1.25L5 4.75L8.5 1.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
   </svg>`;
 }
 
+/** Renders a curved-arrow undo icon. */
 export function renderUndoIconSvg(): SVGTemplateResult {
   return svg`<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
     <path d="M6 3.5L2.5 7L6 10.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
@@ -53,6 +57,7 @@ export function renderUndoIconSvg(): SVGTemplateResult {
   </svg>`;
 }
 
+/** Renders a curved-arrow redo icon. */
 export function renderRedoIconSvg(): SVGTemplateResult {
   return svg`<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
     <path d="M10 3.5L13.5 7L10 10.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
@@ -60,12 +65,14 @@ export function renderRedoIconSvg(): SVGTemplateResult {
   </svg>`;
 }
 
+/** Renders a solid play triangle icon. */
 export function renderPlayIconSvg(): SVGTemplateResult {
   return svg`<svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true" focusable="false">
     <path d="M2.5 1.8L10 6L2.5 10.2V1.8Z" />
   </svg>`;
 }
 
+/** Renders a dual-bar pause icon. */
 export function renderPauseIconSvg(): SVGTemplateResult {
   return svg`<svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true" focusable="false">
     <rect x="2.2" y="2" width="2.7" height="8" rx="0.7" />
@@ -73,12 +80,14 @@ export function renderPauseIconSvg(): SVGTemplateResult {
   </svg>`;
 }
 
+/** Renders a rounded square stop icon. */
 export function renderStopSquareIconSvg(): SVGTemplateResult {
   return svg`<svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true" focusable="false">
     <rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1.2" />
   </svg>`;
 }
 
+/** Renders a three-track horizontal faders/sliders icon. */
 export function renderSlidersIconSvg(): SVGTemplateResult {
   return svg`<svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
     <line x1="2" y1="4" x2="14" y2="4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
@@ -90,12 +99,14 @@ export function renderSlidersIconSvg(): SVGTemplateResult {
   </svg>`;
 }
 
+/** Renders a meter waveform icon. */
 export function renderMeterWaveIconSvg(): SVGTemplateResult {
   return svg`<svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
     <path d="M1.5 9.5H4L5.8 4L8.2 12.5L10.4 6.5L12 9.5H14.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
   </svg>`;
 }
 
+/** Renders a front-panel audio interface icon. */
 export function renderAudioInterfaceIconSvg(): SVGTemplateResult {
   return svg`<svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
     <rect x="1.5" y="4" width="13" height="8" rx="1.8" stroke="currentColor" stroke-width="1.4" />
@@ -106,12 +117,14 @@ export function renderAudioInterfaceIconSvg(): SVGTemplateResult {
   </svg>`;
 }
 
+/** Renders a single-cycle sine wave icon for signal generator controls. */
 export function renderSineWaveIconSvg(): SVGTemplateResult {
   return svg`<svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
     <path d="M1.5 8C3.2 3, 5.8 3, 8 8C10.2 13, 12.8 13, 14.5 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
   </svg>`;
 }
 
+/** Renders a two-way loudspeaker cabinet icon. */
 export function renderSpeakerCabinetIconSvg(): SVGTemplateResult {
   return svg`<svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
     <rect x="3" y="1.5" width="10" height="13" rx="1.6" stroke="currentColor" stroke-width="1.4" />
@@ -120,6 +133,7 @@ export function renderSpeakerCabinetIconSvg(): SVGTemplateResult {
   </svg>`;
 }
 
+/** Renders a ground-reflection bounce ray icon. */
 export function renderGroundBounceIconSvg(): SVGTemplateResult {
   return svg`<svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
     <line x1="1.5" y1="13" x2="14.5" y2="13" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
@@ -128,6 +142,7 @@ export function renderGroundBounceIconSvg(): SVGTemplateResult {
   </svg>`;
 }
 
+/** Renders a circular question-mark help icon. */
 export function renderHelpQuestionSvg(): SVGTemplateResult {
   return svg`<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
     <circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.4" />

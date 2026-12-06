@@ -21,6 +21,7 @@ export function compileGlShader(
   return shader;
 }
 
+/** Compiles vertex and fragment shaders and links them into a WebGL2 program. */
 export function createGlProgram(
   gl: WebGL2RenderingContext,
   vertexSource: string,
@@ -55,6 +56,7 @@ export function createGlProgram(
   return program;
 }
 
+/** Allocates a 2D WebGL2 texture configured with `CLAMP_TO_EDGE` wrapping and the given filter mode. */
 export function createClampedTexture2D(
   gl: WebGL2RenderingContext,
   filter: number,

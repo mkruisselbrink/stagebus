@@ -19,6 +19,7 @@ export interface ShortcutEventLike {
   readonly preventDefault?: () => void;
 }
 
+/** Configuration mapping global keyboard actions and key bindings for `dispatchKeyboardShortcut`. */
 export interface ShortcutRouterConfig {
   readonly onEscape?: () => void;
   readonly onUndo?: () => void;
@@ -29,6 +30,7 @@ export interface ShortcutRouterConfig {
 
 const EDITABLE_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 
+/** Returns `true` when the keyboard event originates from an editable control or Space-activatable button. */
 export function isEditableShortcutTarget(ev: ShortcutEventLike): boolean {
   const path = typeof ev.composedPath === 'function' ? ev.composedPath() : [];
   const candidates = path.length > 0 ? path : ev.target ? [ev.target] : [];
@@ -48,6 +50,7 @@ export function isEditableShortcutTarget(ev: ShortcutEventLike): boolean {
   return false;
 }
 
+/** Dispatches a keyboard event against `config` handlers and returns `true` when handled. */
 export function dispatchKeyboardShortcut(
   ev: ShortcutEventLike,
   config: ShortcutRouterConfig,

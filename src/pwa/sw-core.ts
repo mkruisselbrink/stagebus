@@ -14,10 +14,12 @@ export const ISOLATION_HEADERS: Readonly<Record<string, string>> = {
   'Cross-Origin-Resource-Policy': 'same-origin',
 };
 
+/** Constructs a versioned cache key by concatenating `prefix` and `versionHash`. */
 export function buildCacheName(prefix: string, versionHash: string): string {
   return `${prefix}${versionHash}`;
 }
 
+/** Returns cache names matching `prefix` that differ from `activeCacheName`. */
 export function selectObsoleteCaches(
   existingCacheNames: readonly string[],
   activeCacheName: string,
@@ -26,6 +28,7 @@ export function selectObsoleteCaches(
   return existingCacheNames.filter((name) => name.startsWith(prefix) && name !== activeCacheName);
 }
 
+/** Clones `response` with `COOP`, `COEP`, and `CORP` headers required for `SharedArrayBuffer`. */
 export function withCrossOriginIsolationHeaders(response: Response): Response {
   if (!response || response.status === 0 || response.type === 'opaque') {
     return response;
@@ -55,6 +58,7 @@ export function withCrossOriginIsolationHeaders(response: Response): Response {
   });
 }
 
+/** Opens `cacheName` and precaches all listed `urls` during Service Worker installation. */
 export async function installPrecache(
   cacheStorage: Pick<CacheStorage, 'open'>,
   cacheName: string,
@@ -66,6 +70,7 @@ export async function installPrecache(
   }
 }
 
+/** Deletes all obsolete caches matching `prefix` except `activeCacheName` and returns their keys. */
 export async function cleanupOldCaches(
   cacheStorage: Pick<CacheStorage, 'keys' | 'delete'>,
   activeCacheName: string,
@@ -79,6 +84,7 @@ export async function cleanupOldCaches(
   return obsolete;
 }
 
+/** Returns whether a request is a same-origin `GET` eligible for Service Worker caching. */
 export function shouldInterceptSameOriginGet(
   method: string,
   requestUrl: string,
@@ -97,10 +103,15 @@ export function shouldInterceptSameOriginGet(
   }
 }
 
+/** Returns whether `request` is a same-origin `GET` within `scopeOrigin` that should be intercepted. */
 export function shouldInterceptRequest(request: Request, scopeOrigin: string): boolean {
   return shouldInterceptSameOriginGet(request.method, request.url, scopeOrigin);
 }
 
+/**
+ * Handles a Service Worker `fetch` with Network-First caching, offline CacheStorage fallback,
+ * and Cross-Origin Isolation headers.
+ */
 export async function handleServiceWorkerFetch(
   request: Request,
   cacheStorage: Pick<CacheStorage, 'open'>,

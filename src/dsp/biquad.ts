@@ -10,6 +10,7 @@
 export type BiquadFilterType =
   'lowpass' | 'highpass' | 'bandpass' | 'notch' | 'peaking' | 'lowshelf' | 'highshelf' | 'allpass';
 
+/** Normalized 2nd-order digital biquad coefficients (`a0 = 1`). */
 export interface BiquadCoefficients {
   readonly b0: number;
   readonly b1: number;
@@ -18,6 +19,7 @@ export interface BiquadCoefficients {
   readonly a2: number;
 }
 
+/** High-level parametric or shelving biquad filter specification. */
 export interface BiquadSpec {
   readonly type: BiquadFilterType;
   readonly frequency: number; // Hz
@@ -26,11 +28,13 @@ export interface BiquadSpec {
   readonly enabled?: boolean;
 }
 
+/** Complex number sample represented in Cartesian coordinates. */
 export interface ComplexSample {
   readonly re: number;
   readonly im: number;
 }
 
+/** Complex frequency response with polar magnitude and phase in radians. */
 export interface ComplexResponse {
   readonly re: number;
   readonly im: number;

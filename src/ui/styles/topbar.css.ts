@@ -1,6 +1,8 @@
 // Copyright (C) 2026 WebSoundTools Contributors
 // SPDX-License-Identifier: MIT
 
+/** Shared Lit stylesheet for the unified single-row application topbar, WCO titlebar, and LCD readouts. */
+
 import { css } from 'lit';
 import { fohPopoverCss } from './popover.css.js';
 

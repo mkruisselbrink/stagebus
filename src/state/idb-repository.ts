@@ -1,6 +1,11 @@
 // Copyright (C) 2026 WebSoundTools Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * IndexedDB multi-store persistence repository with in-memory and no-op fallbacks.
+ */
+
+/** Configuration options for {@link IdbRepository} database schema and fallback mode. */
 export interface IdbRepositoryConfig {
   readonly dbName: string;
   readonly dbVersion: number;

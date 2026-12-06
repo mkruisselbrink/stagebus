@@ -1,6 +1,10 @@
 // Copyright (C) 2026 WebSoundTools Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Dual-canvas scene compositor pairing WebGL2 trace rendering with 2D Canvas grid and overlays.
+ */
+
 import type { DualCanvasDimensions } from '@foh/canvas';
 import {
   drawCanvasTrace,

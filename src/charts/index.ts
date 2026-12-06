@@ -1,6 +1,11 @@
 // Copyright (C) 2026 WebSoundTools Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Public entrypoint for `@foh/charts` scene types, coordinate utilities, canvas/WebGL2
+ * painters, and `<foh-chart-panel>` web components.
+ */
+
 export {
   type CalloutFlag,
   type ChartAxisBounds,

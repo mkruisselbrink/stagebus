@@ -8,6 +8,7 @@
 
 import { WindowFunctionType, WindowTable, createWindowTable } from './window-functions.js';
 
+/** In-place Radix-2 Cooley-Tukey FFT/IFFT processor with precomputed tables and windowing. */
 export class Radix2FFT {
   readonly size: number;
   readonly halfSize: number;

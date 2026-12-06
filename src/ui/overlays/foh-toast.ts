@@ -1,16 +1,18 @@
 // Copyright (C) 2026 WebSoundTools Contributors
 // SPDX-License-Identifier: MIT
 
+/** Shared `<foh-toast>` top-layer notification banner component. */
+
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { fohControlsCss } from '../styles/controls.css.js';
 import { fohTokensCss } from '../styles/tokens.css.js';
 
+@customElement('foh-toast')
 /**
  * Top-layer non-modal status toast (`popover="manual"`) with polite live announcement
  * and a keyboard-focusable dismiss button.
  */
-@customElement('foh-toast')
 export class FohToast extends LitElement {
   static styles = [
     fohTokensCss,

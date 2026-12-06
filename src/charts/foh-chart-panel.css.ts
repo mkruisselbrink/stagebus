@@ -1,6 +1,10 @@
 // Copyright (C) 2026 WebSoundTools Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Shadow DOM CSS styles for `@foh/charts` chart panel custom elements.
+ */
+
 import { FOH_SELECT_CHEVRON_DATA_URI } from '@foh/ui';
 import { css, unsafeCSS } from 'lit';
 

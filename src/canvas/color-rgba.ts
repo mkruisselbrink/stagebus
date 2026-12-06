@@ -7,6 +7,7 @@
 
 export type RgbaFloatTuple = [number, number, number, number];
 
+/** Normalized stop position `t` in `[0, 1]` with 8-bit RGB channel values. */
 export interface ColorStopRgb {
   readonly t: number;
   readonly r: number;

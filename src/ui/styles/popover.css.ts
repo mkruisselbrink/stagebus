@@ -1,6 +1,8 @@
 // Copyright (C) 2026 WebSoundTools Contributors
 // SPDX-License-Identifier: MIT
 
+/** Shared Lit stylesheet for anchored top-layer popovers and mobile bottom-sheet layouts. */
+
 import { css } from 'lit';
 
 /**

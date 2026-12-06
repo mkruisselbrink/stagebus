@@ -7,6 +7,7 @@
 
 export type OctaveSmoothingType = 'off' | '1/48' | '1/24' | '1/12' | '1/6' | '1/3' | '1/2' | '1/1';
 
+/** Maps fractional-octave smoothing option keys to denominator fractions (`0` for off). */
 export const OCTAVE_SMOOTHING_FRACTIONS: Record<OctaveSmoothingType, number> = {
   off: 0,
   '1/48': 48,

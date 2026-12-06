@@ -1,8 +1,14 @@
 // Copyright (C) 2026 WebSoundTools Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Headless reactive state store with transaction-coalesced Undo/Redo history.
+ */
+
+/** Subscriber callback notified with the latest state and whether the update is interactive. */
 export type UndoStoreListener<T> = (state: T, isInteractive: boolean) => void;
 
+/** Configuration options for {@link ReactiveUndoStore} history depth and transaction coalescing. */
 export interface ReactiveUndoStoreOptions {
   readonly maxHistory?: number;
   readonly coalesceWindowMs?: number;

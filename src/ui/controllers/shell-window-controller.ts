@@ -1,6 +1,11 @@
 // Copyright (C) 2026 WebSoundTools Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Lit reactive controller and helpers for top-level application shell `window` listeners,
+ * Window Controls Overlay geometry, responsive media queries, and PWA update lifecycles.
+ */
+
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
 interface NumberInputCandidate {
@@ -39,6 +44,7 @@ export function blurFocusedNumberInputOnWheel(ev: {
   return false;
 }
 
+/** Reported Window Controls Overlay titlebar bounding box and visibility state. */
 export interface WcoTitlebarGeometry {
   readonly visible: boolean;
   readonly x: number;
@@ -47,6 +53,7 @@ export interface WcoTitlebarGeometry {
   readonly height: number;
 }
 
+/** Computed pixel insets around the Window Controls Overlay caption controls. */
 export interface WcoSafeInsets {
   readonly left: number;
   readonly right: number;
@@ -54,6 +61,7 @@ export interface WcoSafeInsets {
   readonly height: number;
 }
 
+/** Configuration callbacks and feature flags for `ShellWindowController`. */
 export interface ShellWindowControllerOptions {
   /** Global `keydown` handler attached on `window` while connected. */
   readonly onKeyDown?: (ev: KeyboardEvent) => void;
@@ -92,11 +100,6 @@ const WHEEL_CAPTURE_OPTIONS: AddEventListenerOptions = {
   passive: true,
 };
 
-/**
- * Reusable Lit `ReactiveController` managing top-level application shell `window` listeners
- * (`keydown`, `popstate`, `visibilitychange`/`pagehide` persistence flush, passive
- * `<input type="number">` wheel guard, responsive `matchMedia`, WCO state, and staged PWA updates).
- */
 const ZERO_WCO_INSETS: WcoSafeInsets = {
   left: 0,
   right: 0,
@@ -104,6 +107,11 @@ const ZERO_WCO_INSETS: WcoSafeInsets = {
   height: 0,
 };
 
+/**
+ * Reusable Lit `ReactiveController` managing top-level application shell `window` listeners
+ * (`keydown`, `popstate`, `visibilitychange`/`pagehide` persistence flush, passive
+ * `<input type="number">` wheel guard, responsive `matchMedia`, WCO state, and staged PWA updates).
+ */
 export class ShellWindowController implements ReactiveController {
   public wcoVisible = false;
   public wcoInsets: WcoSafeInsets = ZERO_WCO_INSETS;
