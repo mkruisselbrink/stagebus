@@ -83,6 +83,7 @@ graph TD
 | `websound-kit/canvas`    | `lit` (optional peer)  | Lifted from `@foh/canvas`                                                                                                                                                       |
 | `websound-kit/ui`        | `lit` (optional peer)  | Lifted from `@foh/ui` with theme-flexible tokens (dark-only FOH defaults + `light-dark()` override support)                                                                     |
 | `websound-kit/charts`    | `lit` (optional peer)  | Lifted from `@foh/charts`                                                                                                                                                       |
+| `websound-kit/doc-tools` | `0` (dev-only)         | Shared Markdown screenshot-spec parser, SVG callout annotation overlay, PWA manifest screenshot helper, docs-integrity validators, and `e2e-coverage-fixture`                   |
 
 ### Fast Local Co-Development Workflow
 
@@ -114,6 +115,21 @@ Run `git filter-repo` on **fresh temporary clones** of `WebSoundTools` (never mu
    - Once all 4 repos are live and passing CI, tag `archive-pre-split` on `WebSoundTools/main`, update its `README.md` with links to the new repositories, and archive it read-only on GitHub so historical commit links, issues, and SHAs remain intact forever.
 
 _(Alternative: if you prefer zero rewritten commit SHAs, you can initialize each new repo with a single fresh commit referencing `WebSoundTools@<sha>` and rely on the archived `WebSoundTools` repo for pre-split history. `git filter-repo` is recommended by default because it takes only a few minutes per repo and keeps `git blame` useful locally.)_
+
+### Disposition of Current Top-Level Docs, Scripts & Configs
+
+Keep `websound-kit` strictly a **developer-only library and tooling repo**—end-user tutorials live with the applications, not in the shared kit:
+
+| Current `WebSoundTools` Asset                                                                                                                                                                              | Target Repository                                           | Notes                                                                 |
+| :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------- | :-------------------------------------------------------------------- |
+| `docs/tutorials/01-*`, `03-*`, `05-*`                                                                                                                                                                      | `WebSoundMeter`                                             | Single-app WSM tutorials + images                                     |
+| `docs/tutorials/02-*`, `06-*`                                                                                                                                                                              | `WebSpeakerSim`                                             | Single-app WSS tutorials + images                                     |
+| `docs/tutorials/04-predict-to-measure-*` (+ `docs/images/01-*`, `02-*`)                                                                                                                                    | `WebSoundMeter` (linked from `WebSpeakerSim`)               | Cross-app user workflows live in the primary/receiving app repo       |
+| `docs/tutorials/07-troubleshooting-pwa-and-glossary.md`                                                                                                                                                    | `WebSoundMeter` (plus concise PWA notes in `WebSpeakerSim`) | Audio/coherence troubleshooting belongs with WSM                      |
+| `docs/architecture/` (`01`, `02`, `03`)                                                                                                                                                                    | `websound-kit/docs/`                                        | Developer architecture docs for the shared kit & suite contracts      |
+| `docs/scripts/` generic engine (`screenshot-spec.ts`, `annotation-overlay.ts`, `pwa-manifest-screenshots.ts`, `session-helpers.ts`) + `docs-integrity.test.ts` helpers + `scripts/e2e-coverage-fixture.ts` | `websound-kit/doc-tools`                                    | Shared dev-only screenshot & docs-integrity tooling across all 4 apps |
+| `docs/scripts/{wsm,wss,wmd}-guide-scenes.ts` & `tutorial-scenes.ts`                                                                                                                                        | Respective app repos                                        | App-specific Playwright scene drivers stay with their app             |
+| Root `AGENTS.md`, `README.md`, `eslint.config.js`, `vitest.config.ts`, `.prettierrc.json`, `tsconfig.base.json`                                                                                            | Each repo (tailored)                                        | Each app merges shared guardrails with its own `apps/<App>/AGENTS.md` |
 
 ---
 
