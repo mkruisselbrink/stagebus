@@ -73,17 +73,31 @@ graph TD
 
 ### Internal DAG of `stagebus`
 
-| Subpath              | Runtime Deps           | Contents                                                                                                                                                                        |
-| :------------------- | :--------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `stagebus/contracts` | `0`                    | Versioned interchange schemas (`wss-speaker-v1`, `wss-project-v1`, `WSS_BUILTIN_SPEAKERS`, `patch-manifest-v1`), validators, golden fixtures, and `postMessage` handoff helpers |
-| `stagebus/dsp`       | `0`                    | Lifted from `@foh/dsp`                                                                                                                                                          |
-| `stagebus/acoustics` | `0` (internal `./dsp`) | Lifted from `@foh/acoustics`                                                                                                                                                    |
-| `stagebus/state`     | `0`                    | Lifted from `@foh/state` (`IdbRepository` with strict durability + `'memory'` fallback, `ReactiveUndoStore`, `workspace-autosave`, `url-search-sync`)                           |
-| `stagebus/pwa/*`     | `0`                    | Unified `./pwa/client`, `./pwa/sw` (with opt-in `crossOriginIsolation: boolean` so WSM/WSS/WMD enable COOP/COEP while SM can omit it), `./pwa/vite`, `./pwa/wco`                |
-| `stagebus/canvas`    | `lit` (optional peer)  | Lifted from `@foh/canvas`                                                                                                                                                       |
-| `stagebus/ui`        | `lit` (optional peer)  | Lifted from `@foh/ui` with `sb-*` elements/classes/tokens (`--sb-*`) and theme-flexible defaults (dark-only FOH + `light-dark()` override support)                              |
-| `stagebus/charts`    | `lit` (optional peer)  | Lifted from `@foh/charts` (`SbChartPanelBase`, `<sb-chart-panel>`)                                                                                                              |
-| `stagebus/doc-tools` | `0` (dev-only)         | Shared Markdown screenshot-spec parser, SVG callout annotation overlay, PWA manifest screenshot helper, docs-integrity validators, and `e2e-coverage-fixture`                   |
+| Subpath              | Runtime Deps           | Contents                                                                                                                                                                                                                                        |
+| :------------------- | :--------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stagebus/contracts` | `0`                    | Versioned interchange schemas (`wss-speaker-v1`, `wss-project-v1`, `WSS_BUILTIN_SPEAKERS`, `patch-manifest-v1`), validators, golden fixtures, and `postMessage` handoff helpers                                                                 |
+| `stagebus/dsp`       | `0`                    | Lifted from `@foh/dsp`                                                                                                                                                                                                                          |
+| `stagebus/acoustics` | `0` (internal `./dsp`) | Lifted from `@foh/acoustics`                                                                                                                                                                                                                    |
+| `stagebus/state`     | `0`                    | Lifted from `@foh/state` (`IdbRepository` with strict durability + `'memory'` fallback, `ReactiveUndoStore`, `workspace-autosave`, `url-search-sync`)                                                                                           |
+| `stagebus/pwa/*`     | `0`                    | Unified `./pwa/client`, `./pwa/sw` (with opt-in `crossOriginIsolation: boolean` so WSM/WSS/WMD enable COOP/COEP while SM can omit it), `./pwa/vite`, `./pwa/wco`                                                                                |
+| `stagebus/canvas`    | `lit` (optional peer)  | Lifted from `@foh/canvas`                                                                                                                                                                                                                       |
+| `stagebus/ui`        | `lit` (optional peer)  | Lifted from `@foh/ui` with `sb-*` elements/classes/tokens (`--sb-*`), `light-dark()` theme-flexible defaults, plus promoted SM primitives (`<sb-combobox>`, `<sb-confirm-dialog>`, `<sb-offline-banner>`, `<sb-speaker-acoustics-card>`)        |
+| `stagebus/charts`    | `lit` (optional peer)  | Lifted from `@foh/charts` (`SbChartPanelBase`, `<sb-chart-panel>`)                                                                                                                                                                              |
+| `stagebus/utils`     | `0`                    | Pure cross-app helpers (metric/imperial `ft`/`m` & `kg`/`lb` conversions, `slugify`, `createId`, `normalizeInstant`, `downloadTextFile`)                                                                                                        |
+| `stagebus/doc-tools` | `0` (dev-only)         | Shared Markdown screenshot-spec parser, SVG callout annotation overlay, PWA manifest screenshot helper, docs-integrity validators, `e2e-coverage-fixture`, generic Playwright CUJ runner (`createCujRunner`), and 1:1 Retina `slice-screenshot` |
+
+### Additional Shared Candidates From `StageManifest`
+
+Inspecting `StageManifest` reveals three areas worth bringing into `stagebus` so `WebSoundMeter`, `WebSpeakerSim`, and `WebMixDesk` benefit from them too:
+
+- **CUJ Capture & Visual Review (`stagebus/doc-tools` + shared `cuj-visual-review` skill):**
+  - Extract a generic Playwright CUJ runner (`createCujRunner` with `1440×900 @ 2x` desktop and `390×844 @ 2x` mobile presets, fail-fast `pageerror`, `snap`/`snapFull`) modeled on `StageManifest/docs/scripts/capture-cujs.ts`.
+  - Move `StageManifest`'s 1:1 Retina band slicer (`slice-screenshot.mjs`) into `stagebus/doc-tools` so dense mixer, patch-table, and 3D-inspector captures can be audited at 1:1 resolution in every app.
+  - Generalize the `cuj-visual-review` skill (pixels-first pass, 1:1 slicing, fixture realism, severity rubric) out of `StageManifest`-specific paths so all four apps share the same visual-QA bar.
+- **UI Primitives & `light-dark()` Tokens (`stagebus/ui`):**
+  - Promote `SmComboboxBase` → `<sb-combobox>`, `SmConfirmDialog` → `<sb-confirm-dialog>`, `SmOfflineBanner` → `<sb-offline-banner>`, and `SmSpeakerAcousticsCard` → `<sb-speaker-acoustics-card>` (shared with `WebSpeakerSim`'s speaker library inspector).
+  - Adopt `StageManifest`'s `light-dark()` token architecture in `stagebus/ui` so FOH apps remain dark-by-default (`color-scheme: dark`) while `StageManifest` keeps full light/dark support—and future outdoor-daylight mode becomes trivial in WSM/WSS/WMD.
+- **What Stays Strictly in `StageManifest`:** Inventory/logistics domain modules (`availability/`, `containers/`, `enrichment/`, `labels/`, `money.ts`, `readiness/`, `rf/`, `specs/`, `valuation/`, `stage-plot/` power verifier), `interconnect/` (until a second app needs signal-type metadata), and SM's Hono REST `http-client.ts` (though SM's `offline-store.ts` can adopt `stagebus/state`'s `IdbRepository` underneath).
 
 ### Fast Local Co-Development Workflow
 
@@ -143,7 +157,7 @@ Keep `stagebus` strictly a **developer-only library and tooling repo**—end-use
    - Custom element tags & Lit classes: `<foh-modal>`, `<foh-toast>`, `<foh-help-modal>`, `<foh-chart-panel>`, `<foh-dsp-chain-editor>`, `<foh-entity-tree>` → `<sb-modal>`, `<sb-toast>`, `<sb-help-modal>`, `<sb-chart-panel>`, `<sb-dsp-chain-editor>`, `<sb-entity-tree>` (and `Foh*` → `Sb*`).
    - Plugin & stylesheet symbols: `fohTokensCss` → `sbTokensCss`, `fohControlsCss` → `sbControlsCss`, `fohPwaPlugin` → `sbPwaPlugin`, ESLint plugin/rule prefix `foh/*` → `sb/*`.
 3. Wire root `package.json` subpath exports, optional `lit` peer dependency, `"prepare": "tsc -p tsconfig.build.json"`, and ESLint internal DAG rules.
-4. Add `stagebus/contracts` seeded with the existing WSS v1 types (`WssSpeakerJson`, `WssProjectBundle`, `WSS_BUILTIN_SPEAKERS`) and golden round-trip fixtures.
+4. Add `stagebus/contracts` seeded with the existing WSS v1 types (`WssSpeakerJson`, `WssProjectBundle`, `WSS_BUILTIN_SPEAKERS`, `AcousticProfileSummary` parser) and golden round-trip fixtures, and add `createCujRunner` + `slice-screenshot` to `stagebus/doc-tools`.
 5. Add opt-in `crossOriginIsolation: boolean` to `stagebus/pwa/sw` so both WST apps and `StageManifest` can share it.
 6. Tag `stagebus` `v0.1.0`.
 
@@ -158,7 +172,7 @@ Keep `stagebus` strictly a **developer-only library and tooling repo**—end-use
 
 1. **Extract `WebSpeakerSim`** from `WebSoundTools/main` using the proven `WebSoundMeter` template; migrate `@foh/*` → `stagebus/*`, `foh-*` → `sb-*`, and import WSS v1 types from `stagebus/contracts`.
 2. **Extract `WebMixDesk`** directly from `feat/web-mix-desk` (bringing `packages/mixer-core` and `packages/mixer-bridge` along inside the `WebMixDesk` repo) and migrate its shared imports/prefixes to `stagebus/*` and `sb-*`.
-3. **Adopt `stagebus` in `StageManifest`:** consume `stagebus/contracts` (deleting the hand-mirrored `wss-types.ts`), `stagebus/pwa/*`, `stagebus/state`, and `stagebus/doc-tools` (gradually adopting `sb-*` UI primitives where they replace duplicated controls).
+3. **Adopt `stagebus` in `StageManifest`:** consume `stagebus/contracts` (deleting the hand-mirrored `wss-types.ts`), `stagebus/pwa/*`, `stagebus/state`, `stagebus/utils`, and `stagebus/doc-tools`, and promote shared SM UI primitives (`<sb-combobox>`, `<sb-confirm-dialog>`, `<sb-offline-banner>`, `<sb-speaker-acoustics-card>`) into `stagebus/ui` as sibling apps adopt them.
 4. **Archive `WebSoundTools`** with tag `archive-pre-split` and a pointer `README.md`.
 
 ### Phase 4 — Build Cross-App Integrations on the Final Topology
