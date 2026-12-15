@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { SBUS_SELECT_CHEVRON_DATA_URI, sbusControlsCss } from './controls.css.js';
 import { sbusPanelsCss } from './panels.css.js';
+import { sbusTokensCss } from './tokens.css.js';
 
 describe('sbusControlsCss & sbusPanelsCss select styling', () => {
   it('applies appearance: none with inset SVG chevron and preserved background-image on select controls', () => {
@@ -12,6 +13,12 @@ describe('sbusControlsCss & sbusPanelsCss select styling', () => {
     expect(controlsCss).toContain('appearance: none');
     expect(controlsCss).toContain(SBUS_SELECT_CHEVRON_DATA_URI);
     expect(controlsCss).toContain('padding-inline-end: 26px');
+    expect(controlsCss).toContain('.sbus-tabs');
+    expect(controlsCss).toContain(".sbus-tab-btn[aria-selected='true']");
+
+    const tokensCss = sbusTokensCss.toString();
+    expect(tokensCss).toContain('color-scheme: var(--sbus-color-scheme, dark)');
+    expect(tokensCss).toContain('light-dark(');
 
     const panelsCss = sbusPanelsCss.toString();
     expect(panelsCss).toContain('background-color: var(--_sbus-bg-input, #090d16)');

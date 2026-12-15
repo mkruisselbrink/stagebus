@@ -14,3 +14,9 @@ export {
   type DspChainEditorProps,
   type DspChainEditorTestIds,
 } from './sbus-dsp-chain-editor.js';
+export { SbusKnob, knobNormToValue, valueToKnobNorm } from './sbus-knob.js';
+export {
+  SbusSpeakerAcousticsCard,
+  buildFrPolyline,
+  buildPolarPolygon,
+} from './sbus-speaker-acoustics-card.js';

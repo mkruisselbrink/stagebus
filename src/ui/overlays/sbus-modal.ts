@@ -1,12 +1,27 @@
 // Copyright (C) 2026 WebSoundTools Contributors
 // SPDX-License-Identifier: MIT
 
-/** Shared `<sbus-modal>` top-layer `<dialog>` wrapper component. */
+/** Shared `<sbus-modal>` top-layer `<dialog>` wrapper component with inline toast routing. */
 
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
-import { customElement, property } from 'lit/decorators.js';
+import { customElement, property, state } from 'lit/decorators.js';
 import { sbusControlsCss } from '../styles/controls.css.js';
 import { sbusTokensCss } from '../styles/tokens.css.js';
+
+/** Visual severity variant shared by `<sbus-toast>` and `<sbus-modal>` inline toasts. */
+export type SbusToastVariant = 'info' | 'success' | 'error';
+
+/** Stack of currently open `<sbus-modal>` instances so toasts render inside the topmost `<dialog>`. */
+const openModalStack: SbusModal[] = [];
+
+/** Returns the topmost currently open `<sbus-modal>` instance, if any. */
+export function getTopOpenModal(): SbusModal | null {
+  for (let i = openModalStack.length - 1; i >= 0; i--) {
+    const modal = openModalStack[i];
+    if (modal?.isConnected && modal.open) return modal;
+  }
+  return null;
+}
 
 function isPointerOutsideDialogBox(ev: PointerEvent, dialog: HTMLDialogElement): boolean {
   const rect = dialog.getBoundingClientRect();
@@ -23,8 +38,9 @@ function isPointerOutsideDialogBox(ev: PointerEvent, dialog: HTMLDialogElement):
  * Native `<dialog>` modal overlay promoted to the browser Top Layer via `.showModal()`.
  *
  * Provides native background `inert` behavior, focus containment, `Esc` / back-gesture
- * dismissal, automatic focus restoration to the invoker, and `closedby="any"` light dismiss
- * with a coordinate-bounds `pointerdown` / `pointerup` fallback where `closedBy` is absent.
+ * dismissal, automatic focus restoration to the invoker, configurable `closedby` light dismiss
+ * with a coordinate-bounds `pointerdown` / `pointerup` fallback, `<slot name="footer">`, and
+ * an inline toast container so notifications stay visible and non-inert inside the open dialog.
  */
 export class SbusModal extends LitElement {
   static styles = [
@@ -37,11 +53,11 @@ export class SbusModal extends LitElement {
         max-height: 88dvh;
         margin: auto;
         padding: 0;
-        background: var(--_sbus-bg-panel, #0b1120);
-        border: 1px solid var(--_sbus-border-strong, #334155);
+        background: var(--_sbus-bg-panel);
+        border: 1px solid var(--_sbus-border-strong);
         border-radius: var(--_sbus-radius-lg, 8px);
         overflow: hidden;
-        color: var(--_sbus-text-primary, #f8fafc);
+        color: var(--_sbus-text-primary);
         box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
         font-size: 12px;
       }
@@ -67,8 +83,8 @@ export class SbusModal extends LitElement {
         justify-content: space-between;
         gap: 10px;
         padding: 10px 14px;
-        background: var(--_sbus-bg-header, #0f172a);
-        border-bottom: 1px solid var(--_sbus-border-subtle, #1e293b);
+        background: var(--_sbus-bg-header);
+        border-bottom: 1px solid var(--_sbus-border-subtle);
       }
 
       .head-title {
@@ -77,10 +93,62 @@ export class SbusModal extends LitElement {
         font-size: 13px;
       }
 
+      .modal-toast-region {
+        padding: 0 14px;
+      }
+
+      .modal-toast {
+        margin-top: 10px;
+        padding: 6px 10px;
+        border-radius: var(--_sbus-radius-md, 6px);
+        border: 1px solid var(--_sbus-accent-bright);
+        background: var(--_sbus-bg-header);
+        color: var(--_sbus-text-primary);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 11.5px;
+      }
+
+      .modal-toast.error {
+        border-color: var(--_sbus-danger);
+        background: var(--_sbus-danger-bg);
+        color: var(--_sbus-danger-text);
+      }
+
+      .modal-toast.success {
+        border-color: var(--_sbus-success);
+        background: var(--_sbus-success-bg);
+        color: var(--_sbus-success);
+      }
+
       .body {
         padding: 12px 14px;
         overflow-y: auto;
         flex: 1;
+      }
+
+      .footer {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        background: var(--_sbus-bg-header);
+        border-top: 1px solid var(--_sbus-border-subtle);
+      }
+
+      .footer[hidden] {
+        display: none;
+      }
+
+      ::slotted([slot='footer']) {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
       }
     `,
   ];
@@ -94,6 +162,9 @@ export class SbusModal extends LitElement {
   @property({ type: String })
   public maxWidth = '580px';
 
+  @property({ type: Boolean })
+  public lightDismiss = true;
+
   @property({ type: String })
   public dialogTestId = '';
 
@@ -103,10 +174,124 @@ export class SbusModal extends LitElement {
   @property({ type: String })
   public closeButtonTestId = '';
 
+  @state()
+  private hasFooter = false;
+
+  @state()
+  private inlineToastMsg = '';
+
+  @state()
+  private inlineToastVariant: SbusToastVariant = 'info';
+
+  @state()
+  private inlineAnnouncedMsg = '';
+
   private pressedOutside = false;
+  private inlineTimer: ReturnType<typeof setTimeout> | null = null;
+  private inlineAnnounceRaf: number | null = null;
+  private inlinePaused = false;
+  private inlineDurationMs = 0;
+
+  public override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.removeFromOpenStack();
+    this.clearInlineToast();
+  }
 
   private get dialogEl(): HTMLDialogElement | null {
     return this.renderRoot.querySelector('dialog');
+  }
+
+  private pushToOpenStack(): void {
+    this.removeFromOpenStack();
+    openModalStack.push(this);
+  }
+
+  private removeFromOpenStack(): void {
+    const idx = openModalStack.indexOf(this);
+    if (idx !== -1) openModalStack.splice(idx, 1);
+  }
+
+  private supportsAriaNotify(): boolean {
+    if (typeof document === 'undefined') return false;
+    const doc = document as Document & {
+      ariaNotify?: (text: string, opts?: { priority?: 'high' | 'normal' }) => void;
+    };
+    return typeof doc.ariaNotify === 'function';
+  }
+
+  /** Displays a non-inert notification inside this modal's `<dialog>` flat tree. */
+  public showInlineToast(
+    message: string,
+    variant: SbusToastVariant = 'info',
+    durationMs = 0,
+  ): void {
+    this.clearInlineTimers();
+    this.inlineToastMsg = message;
+    this.inlineToastVariant = variant;
+    this.inlineDurationMs = durationMs;
+    if (!message) {
+      this.inlineAnnouncedMsg = '';
+      return;
+    }
+    const doc =
+      typeof document !== 'undefined'
+        ? (document as Document & {
+            ariaNotify?: (text: string, opts?: { priority?: 'high' | 'normal' }) => void;
+          })
+        : null;
+    if (doc && typeof doc.ariaNotify === 'function') {
+      this.inlineAnnouncedMsg = message;
+      doc.ariaNotify(message, { priority: variant === 'error' ? 'high' : 'normal' });
+    } else if (typeof requestAnimationFrame === 'function') {
+      this.inlineAnnouncedMsg = '';
+      this.inlineAnnounceRaf = requestAnimationFrame(() => {
+        this.inlineAnnounceRaf = null;
+        if (this.inlineToastMsg === message) {
+          this.inlineAnnouncedMsg = message;
+        }
+      });
+    } else {
+      this.inlineAnnouncedMsg = message;
+    }
+    this.scheduleInlineDismiss();
+  }
+
+  /** Clears any active inline toast inside this modal. */
+  public clearInlineToast(): void {
+    this.clearInlineTimers();
+    this.inlineToastMsg = '';
+    this.inlineAnnouncedMsg = '';
+    this.inlinePaused = false;
+    this.inlineDurationMs = 0;
+  }
+
+  private clearInlineTimers(): void {
+    if (this.inlineTimer !== null) {
+      clearTimeout(this.inlineTimer);
+      this.inlineTimer = null;
+    }
+    if (this.inlineAnnounceRaf !== null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(this.inlineAnnounceRaf);
+      this.inlineAnnounceRaf = null;
+    }
+  }
+
+  private scheduleInlineDismiss(): void {
+    if (this.inlineTimer !== null) {
+      clearTimeout(this.inlineTimer);
+      this.inlineTimer = null;
+    }
+    if (!this.inlineToastMsg || this.inlinePaused) return;
+    const ms =
+      this.inlineDurationMs > 0
+        ? this.inlineDurationMs
+        : this.inlineToastVariant === 'error'
+          ? 8000
+          : 4500;
+    this.inlineTimer = setTimeout(() => {
+      this.clearInlineToast();
+    }, ms);
   }
 
   protected updated(changed: PropertyValues<this>): void {
@@ -116,11 +301,17 @@ export class SbusModal extends LitElement {
     if (!dialog) return;
 
     if (this.open) {
+      this.clearInlineToast();
       if (!dialog.open && typeof dialog.showModal === 'function') {
         dialog.showModal();
       }
-    } else if (dialog.open && typeof dialog.close === 'function') {
-      dialog.close();
+      this.pushToOpenStack();
+    } else {
+      this.removeFromOpenStack();
+      this.clearInlineToast();
+      if (dialog.open && typeof dialog.close === 'function') {
+        dialog.close();
+      }
     }
   }
 
@@ -133,6 +324,8 @@ export class SbusModal extends LitElement {
     if (dialog?.open && typeof dialog.close === 'function') {
       dialog.close();
     } else {
+      this.removeFromOpenStack();
+      this.clearInlineToast();
       this.emitClose();
     }
   }
@@ -140,13 +333,18 @@ export class SbusModal extends LitElement {
   private handleNativeClose = (ev: Event): void => {
     const dialog = ev.currentTarget as HTMLDialogElement;
     dialog.returnValue = '';
+    this.removeFromOpenStack();
+    this.clearInlineToast();
     if (this.open) {
       this.emitClose();
     }
   };
 
   private handlePointerDown = (ev: PointerEvent): void => {
-    if (typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype) {
+    if (
+      !this.lightDismiss ||
+      (typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype)
+    ) {
       return;
     }
     const dialog = ev.currentTarget as HTMLDialogElement;
@@ -154,7 +352,10 @@ export class SbusModal extends LitElement {
   };
 
   private handlePointerUp = (ev: PointerEvent): void => {
-    if (typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype) {
+    if (
+      !this.lightDismiss ||
+      (typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype)
+    ) {
       return;
     }
     const dialog = ev.currentTarget as HTMLDialogElement;
@@ -164,10 +365,19 @@ export class SbusModal extends LitElement {
     this.pressedOutside = false;
   };
 
+  private handleFooterSlotChange = (ev: Event): void => {
+    const slot = ev.currentTarget as HTMLSlotElement;
+    this.hasFooter = slot.assignedNodes({ flatten: true }).length > 0;
+  };
+
   protected render() {
+    const isErr = this.inlineToastVariant === 'error';
+    const useDomLive = !this.supportsAriaNotify();
+    const visibleToastText = useDomLive ? this.inlineAnnouncedMsg : this.inlineToastMsg;
+
     return html`
       <dialog
-        closedby="any"
+        closedby=${this.lightDismiss ? 'any' : 'closerequest'}
         aria-labelledby="sbus-modal-title"
         data-testid=${this.dialogTestId || nothing}
         data-doc-region=${this.docRegion || nothing}
@@ -192,8 +402,63 @@ export class SbusModal extends LitElement {
                   </button>
                 </div>
                 <slot name="subheader"></slot>
+                ${
+                  this.inlineToastMsg
+                    ? html`
+                        <div class="modal-toast-region" role="region" aria-label="Notifications">
+                          <div
+                            class="modal-toast ${this.inlineToastVariant}"
+                            @mouseenter=${() => {
+                              this.inlinePaused = true;
+                              if (this.inlineTimer !== null) {
+                                clearTimeout(this.inlineTimer);
+                                this.inlineTimer = null;
+                              }
+                            }}
+                            @mouseleave=${() => {
+                              this.inlinePaused = false;
+                              this.scheduleInlineDismiss();
+                            }}
+                            @focusin=${() => {
+                              this.inlinePaused = true;
+                              if (this.inlineTimer !== null) {
+                                clearTimeout(this.inlineTimer);
+                                this.inlineTimer = null;
+                              }
+                            }}
+                            @focusout=${() => {
+                              this.inlinePaused = false;
+                              this.scheduleInlineDismiss();
+                            }}
+                          >
+                            ${
+                              useDomLive
+                                ? html`<span
+                                    role=${isErr ? 'alert' : 'status'}
+                                    aria-live=${isErr ? 'assertive' : 'polite'}
+                                    aria-atomic="true"
+                                    >${visibleToastText}</span
+                                  >`
+                                : html`<span>${visibleToastText}</span>`
+                            }
+                            <button
+                              type="button"
+                              class="sbus-btn sbus-btn-xs"
+                              aria-label="Close notification"
+                              @click=${() => this.clearInlineToast()}
+                            >
+                              ×
+                            </button>
+                          </div>
+                        </div>
+                      `
+                    : nothing
+                }
                 <div class="body">
                   <slot></slot>
+                </div>
+                <div class="footer" ?hidden=${!this.hasFooter}>
+                  <slot name="footer" @slotchange=${this.handleFooterSlotChange}></slot>
                 </div>
               `
             : nothing

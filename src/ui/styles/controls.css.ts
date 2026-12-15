@@ -1,7 +1,7 @@
 // Copyright (C) 2026 WebSoundTools Contributors
 // SPDX-License-Identifier: MIT
 
-/** Shared Lit stylesheet defining form controls, buttons, badges, swatches, and accessibility helpers. */
+/** Shared Lit stylesheet defining form controls, buttons, tabs, badges, swatches, and accessibility helpers. */
 
 import { css, unsafeCSS } from 'lit';
 
@@ -13,7 +13,7 @@ export const SBUS_SELECT_CHEVRON_DATA_URI =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6' fill='none'%3E%3Cpath d='M1.5 1.25L5 4.75L8.5 1.25' stroke='%23cbd5e1' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E";
 
 /**
- * Shared button, input, select, checkbox, swatch, badge, focus-ring, and SR-only styles.
+ * Shared button, input, select, checkbox, tablist, swatch, badge, focus-ring, and SR-only styles.
  */
 export const sbusControlsCss = css`
   :where(button, select, input, textarea) {
@@ -21,16 +21,16 @@ export const sbusControlsCss = css`
   }
 
   :where(button, select, input, a, [tabindex]):focus-visible {
-    outline: 2px solid var(--_sbus-accent-bright, #38bdf8);
+    outline: 2px solid var(--_sbus-accent-bright);
     outline-offset: 2px;
   }
 
   select,
   input[type='text'],
   input[type='number'] {
-    background-color: var(--_sbus-bg-input, #090d16);
-    color: var(--_sbus-text-primary, #f8fafc);
-    border: 1px solid var(--_sbus-border-strong, #334155);
+    background-color: var(--_sbus-bg-input);
+    color: var(--_sbus-text-primary);
+    border: 1px solid var(--_sbus-border-strong);
     border-radius: var(--_sbus-radius-sm, 4px);
     padding: 3px 6px;
     font-size: 11.5px;
@@ -55,8 +55,8 @@ export const sbusControlsCss = css`
 
   select option,
   select optgroup {
-    background-color: var(--_sbus-bg-header, #0f172a);
-    color: var(--_sbus-text-primary, #f8fafc);
+    background-color: var(--_sbus-bg-header);
+    color: var(--_sbus-text-primary);
   }
 
   .sbus-sr-only:where(:not(:focus-within, :active)) {
@@ -77,9 +77,9 @@ export const sbusControlsCss = css`
     justify-content: center;
     gap: 4px;
     font: inherit;
-    background: var(--_sbus-bg-elevated, #162033);
-    color: var(--_sbus-text-secondary, #cbd5e1);
-    border: 1px solid var(--_sbus-border-strong, #334155);
+    background: var(--_sbus-bg-elevated);
+    color: var(--_sbus-text-secondary);
+    border: 1px solid var(--_sbus-border-strong);
     border-radius: var(--_sbus-radius-sm, 4px);
     padding: 3px 8px;
     font-size: 11px;
@@ -99,9 +99,9 @@ export const sbusControlsCss = css`
 
   @media (hover: hover) {
     .sbus-btn:hover:not(:disabled) {
-      background: #1e293b;
-      border-color: var(--_sbus-accent-bright, #38bdf8);
-      color: #ffffff;
+      background: var(--_sbus-bg-hover);
+      border-color: var(--_sbus-accent-bright);
+      color: var(--_sbus-text-primary);
     }
   }
 
@@ -111,39 +111,57 @@ export const sbusControlsCss = css`
   }
 
   .sbus-btn-primary {
-    background: var(--_sbus-accent, #0284c7);
-    border-color: var(--_sbus-accent-bright, #38bdf8);
-    color: #ffffff;
+    background: var(--_sbus-accent);
+    border-color: var(--_sbus-accent-bright);
+    color: var(--_sbus-text-on-accent, #ffffff);
   }
 
   @media (hover: hover) {
     .sbus-btn-primary:hover:not(:disabled) {
-      background: var(--_sbus-accent-hover, #0369a1);
+      background: var(--_sbus-accent-hover);
+      color: var(--_sbus-text-on-accent, #ffffff);
     }
   }
 
   .sbus-btn-accent {
-    background: #059669;
-    border-color: var(--_sbus-success, #10b981);
-    color: #ffffff;
+    background: var(--_sbus-success);
+    border-color: var(--_sbus-success);
+    color: var(--_sbus-text-on-accent, #ffffff);
   }
 
   @media (hover: hover) {
     .sbus-btn-accent:hover:not(:disabled) {
-      background: #047857;
+      background: var(--_sbus-success-hover);
+      color: var(--_sbus-text-on-accent, #ffffff);
+    }
+  }
+
+  .sbus-btn-warning {
+    background: var(--_sbus-warning-bg);
+    border-color: var(--_sbus-warning);
+    color: var(--_sbus-warning);
+    font-weight: 600;
+  }
+
+  @media (hover: hover) {
+    .sbus-btn-warning:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--_sbus-warning) 24%, var(--_sbus-warning-bg));
+      border-color: var(--_sbus-warning);
+      color: var(--_sbus-warning);
     }
   }
 
   .sbus-btn-danger {
-    background: rgba(239, 68, 68, 0.14);
-    border-color: rgba(239, 68, 68, 0.45);
-    color: #fca5a5;
+    background: var(--_sbus-danger-bg);
+    border-color: var(--_sbus-danger-border);
+    color: var(--_sbus-danger-text);
   }
 
   @media (hover: hover) {
     .sbus-btn-danger:hover:not(:disabled) {
-      background: rgba(239, 68, 68, 0.28);
-      color: #ffffff;
+      background: var(--_sbus-danger-bg-hover);
+      border-color: var(--_sbus-danger);
+      color: var(--_sbus-text-primary);
     }
   }
 
@@ -157,20 +175,66 @@ export const sbusControlsCss = css`
   }
 
   .sbus-btn-active {
-    background: #dc2626;
-    border-color: #f87171;
-    color: #ffffff;
+    background: var(--_sbus-danger);
+    border-color: var(--_sbus-danger-border);
+    color: var(--_sbus-text-on-accent, #ffffff);
   }
 
   .sbus-btn:is([aria-pressed='true'], [data-active='true']) {
-    background: var(--_sbus-accent, #0284c7);
-    border-color: var(--_sbus-accent-bright, #38bdf8);
-    color: #ffffff;
+    background: var(--_sbus-accent);
+    border-color: var(--_sbus-accent-bright);
+    color: var(--_sbus-text-on-accent, #ffffff);
+  }
+
+  .sbus-tabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    border-bottom: 1px solid var(--_sbus-border-subtle);
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .sbus-tab-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 6px 10px;
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: var(--_sbus-radius-sm, 4px) var(--_sbus-radius-sm, 4px) 0 0;
+    color: var(--_sbus-text-muted);
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  @media (hover: hover) {
+    .sbus-tab-btn:hover:not(:disabled) {
+      color: var(--_sbus-text-primary);
+      background: var(--_sbus-bg-hover);
+    }
+  }
+
+  .sbus-tab-btn[aria-selected='true'] {
+    color: var(--_sbus-accent-bright);
+    border-bottom-color: var(--_sbus-accent-bright);
+    font-weight: 600;
+  }
+
+  .sbus-tab-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
 
   @media (pointer: coarse) {
     .sbus-btn,
     .sbus-btn-xs,
+    .sbus-tab-btn,
     select {
       min-block-size: 32px;
       min-inline-size: 32px;
@@ -180,9 +244,9 @@ export const sbusControlsCss = css`
   .sbus-badge {
     font-family: var(--_sbus-font-mono, monospace);
     font-size: 9.5px;
-    color: var(--_sbus-text-muted, #94a3b8);
-    background: var(--_sbus-bg-input, #090d16);
-    border: 1px solid var(--_sbus-border-subtle, #1e293b);
+    color: var(--_sbus-text-muted);
+    background: var(--_sbus-bg-input);
+    border: 1px solid var(--_sbus-border-subtle);
     border-radius: 3px;
     padding: 0 5px;
     text-transform: uppercase;
@@ -210,7 +274,7 @@ export const sbusControlsCss = css`
     align-items: center;
     gap: 4px;
     font-size: 11px;
-    color: var(--_sbus-text-secondary, #cbd5e1);
+    color: var(--_sbus-text-secondary);
     cursor: pointer;
   }
 
@@ -223,7 +287,7 @@ export const sbusControlsCss = css`
 
     input[type='range']::-webkit-slider-runnable-track {
       height: 6px;
-      background: var(--_sbus-border-strong, #334155);
+      background: var(--_sbus-border-strong);
       border-radius: 3px;
     }
 
@@ -233,14 +297,14 @@ export const sbusControlsCss = css`
       width: 14px;
       height: 14px;
       border-radius: 50%;
-      background: var(--_sbus-accent-bright, #38bdf8);
+      background: var(--_sbus-accent-bright);
       margin-top: -4px;
       cursor: pointer;
     }
 
     input[type='range']::-moz-range-track {
       height: 6px;
-      background: var(--_sbus-border-strong, #334155);
+      background: var(--_sbus-border-strong);
       border-radius: 3px;
     }
 
@@ -248,7 +312,7 @@ export const sbusControlsCss = css`
       width: 14px;
       height: 14px;
       border-radius: 50%;
-      background: var(--_sbus-accent-bright, #38bdf8);
+      background: var(--_sbus-accent-bright);
       border: 0;
       cursor: pointer;
     }

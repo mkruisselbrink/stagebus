@@ -11,6 +11,8 @@ export { SBUS_SELECT_CHEVRON_DATA_URI, sbusControlsCss } from './styles/controls
 export { sbusPanelsCss } from './styles/panels.css.js';
 export { sbusPopoverCss } from './styles/popover.css.js';
 export { sbusTopbarCss } from './styles/topbar.css.js';
+export { sbusComboboxCss } from './controls/sbus-combobox.css.js';
+export { SbusComboboxBase, type ComboboxOption } from './controls/sbus-combobox.js';
 export {
   StoreSubscriptionController,
   shallowEqual,
@@ -63,8 +65,21 @@ export {
   type EntityTreeSectionProps,
   type EntityTreeToggleConfig,
 } from './tree/entity-tree.js';
-export { SbusModal } from './overlays/sbus-modal.js';
+export { SbusModal, getTopOpenModal, type SbusToastVariant } from './overlays/sbus-modal.js';
 export { SbusToast } from './overlays/sbus-toast.js';
+export {
+  SbusConfirmDialog,
+  requestConfirmDialog,
+  requestPromptDialog,
+  type ConfirmDialogOptions,
+  type ConfirmDialogTone,
+  type PromptDialogOptions,
+} from './overlays/sbus-confirm-dialog.js';
+export {
+  SbusStatusBanner,
+  sbusStatusBannerCss,
+  type StatusBannerTone,
+} from './overlays/sbus-status-banner.js';
 export {
   SBUS_GITHUB_ISSUES_URL,
   SBUS_GITHUB_REPO_URL,
@@ -78,7 +93,9 @@ export {
 } from './overlays/sbus-help-modal.js';
 export {
   dispatchKeyboardShortcut,
+  handleTablistKeydown,
   isEditableShortcutTarget,
   type ShortcutEventLike,
   type ShortcutRouterConfig,
+  type TablistKeydownOptions,
 } from './keyboard/shortcut-router.js';

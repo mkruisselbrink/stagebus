@@ -122,3 +122,50 @@ export function dispatchKeyboardShortcut(
 
   return false;
 }
+
+/** Configuration for WAI-ARIA tablist keyboard navigation (`handleTablistKeydown`). */
+export interface TablistKeydownOptions<T extends string = string> {
+  readonly tabs: readonly T[];
+  readonly activeTab: T;
+  readonly onSelect: (tab: T, index: number) => void;
+  readonly orientation?: 'horizontal' | 'vertical';
+  readonly focusTab?: (tab: T, index: number) => void;
+}
+
+/**
+ * Handles WAI-ARIA tablist roving keyboard navigation (`ArrowRight`/`ArrowLeft` for horizontal
+ * tablists, `ArrowDown`/`ArrowUp` for vertical tablists, plus `Home`/`End` with wrap-around).
+ * Returns `true` when the key event was handled.
+ */
+export function handleTablistKeydown<T extends string>(
+  ev: ShortcutEventLike,
+  options: TablistKeydownOptions<T>,
+): boolean {
+  const { tabs, activeTab, onSelect, orientation = 'horizontal', focusTab } = options;
+  if (ev.defaultPrevented || tabs.length === 0) return false;
+
+  const currentIdx = tabs.indexOf(activeTab);
+  const startIdx = currentIdx >= 0 ? currentIdx : 0;
+  const nextKey = orientation === 'vertical' ? 'ArrowDown' : 'ArrowRight';
+  const prevKey = orientation === 'vertical' ? 'ArrowUp' : 'ArrowLeft';
+
+  let nextIdx = -1;
+  if (ev.key === nextKey) {
+    nextIdx = (startIdx + 1) % tabs.length;
+  } else if (ev.key === prevKey) {
+    nextIdx = (startIdx - 1 + tabs.length) % tabs.length;
+  } else if (ev.key === 'Home') {
+    nextIdx = 0;
+  } else if (ev.key === 'End') {
+    nextIdx = tabs.length - 1;
+  } else {
+    return false;
+  }
+
+  const nextTab = tabs[nextIdx];
+  if (nextTab === undefined) return false;
+  ev.preventDefault?.();
+  onSelect(nextTab, nextIdx);
+  focusTab?.(nextTab, nextIdx);
+  return true;
+}

@@ -222,23 +222,23 @@ export const sbusPanelsCss = css`
     gap: 6px;
     padding: 4px 7px;
     border-radius: var(--_sbus-radius-sm, 4px);
-    background: rgba(15, 23, 42, 0.65);
-    border: 1px solid var(--_sbus-border-subtle, #1e293b);
+    background: var(--_sbus-bg-header);
+    border: 1px solid var(--_sbus-border-subtle);
     cursor: pointer;
     font-size: 11.5px;
-    color: var(--_sbus-text-secondary, #cbd5e1);
+    color: var(--_sbus-text-secondary);
   }
 
   @media (hover: hover) {
     .sbus-tree-row:hover {
-      background: rgba(30, 41, 59, 0.7);
+      background: var(--_sbus-bg-hover);
     }
   }
 
   .sbus-tree-row[data-selected='true'] {
-    background: rgba(2, 132, 199, 0.22);
-    border-color: rgba(56, 189, 248, 0.65);
-    color: #ffffff;
+    background: var(--_sbus-accent-bg);
+    border-color: var(--_sbus-accent-bright);
+    color: var(--_sbus-text-primary);
   }
 
   .sbus-tree-row-select {
