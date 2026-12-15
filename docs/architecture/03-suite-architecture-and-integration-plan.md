@@ -139,6 +139,15 @@ Run `git filter-repo` on **fresh temporary clones** of `WebSoundTools` (never mu
 
 _(Alternative: if you prefer zero rewritten commit SHAs, you can initialize each new repo with a single fresh commit referencing `WebSoundTools@<sha>` and rely on the archived `WebSoundTools` repo for pre-split history. `git filter-repo` is recommended by default because it takes only a few minutes per repo and keeps `git blame` useful locally.)_
 
+### Author Normalization & Pre-Publish History Cleanup
+
+Before pushing any newly extracted or first-time-published repository (especially **`StageManifest`** and **`WebMixDesk`**):
+
+1. **Normalize commit identity across all repos:** Ensure every commit author and committer uses `marijn@mkrsound.com` (for example via `git filter-repo --email-callback 'return b"marijn@mkrsound.com"'`), and set repo-local `git config user.email marijn@mkrsound.com` in every repository under `~/Projects/SoundTools/` so future commits stay consistent.
+2. **Audit & trim `StageManifest` and `WebMixDesk` history before first public push:**
+   - Scan history for any accidental local paths, private environment details, or test fixture backups.
+   - Optionally prune superseded/orphaned large binary blobs (e.g., repeatedly regenerated Retina PNGs) or squash noisy fixup/WIP commits into clean milestone commits while the repos are still unpublished.
+
 ### Disposition of Current Top-Level Docs, Scripts & Configs
 
 Keep `stagebus` strictly a **developer-only library and tooling repo**—end-user tutorials live with the applications, not in `stagebus`:
