@@ -221,12 +221,10 @@ export const sbusTopbarCss = css`
   }
 
   .sbus-seg-btn[aria-pressed='true'] {
-    background: var(--_sbus-bg-elevated);
+    background: var(--_sbus-accent-bg);
     border-color: var(--_sbus-border-strong);
-    color: var(--_sbus-accent-bright);
-    box-shadow:
-      inset 0 1px 0 var(--_sbus-bevel-top),
-      0 1px 1px var(--_sbus-bevel-bottom);
+    color: var(--_sbus-text-primary);
+    box-shadow: inset 0 -2px 0 var(--_sbus-accent-bright);
   }
 
   .sbus-seg-btn[data-variant='show'][aria-pressed='true'] {
@@ -312,7 +310,7 @@ export const sbusTopbarCss = css`
   .sbus-tb-pill.sbus-tb-paused {
     background: var(--_sbus-danger);
     border-color: var(--_sbus-danger-border);
-    color: var(--_sbus-text-on-accent);
+    color: #ffffff;
   }
 
   .sbus-pill-k {
@@ -388,14 +386,16 @@ export const sbusTopbarCss = css`
   }
 
   .sbus-split-pill > button[aria-pressed='true'] {
-    background: var(--_sbus-accent);
-    color: var(--_sbus-text-on-accent);
+    background: var(--_sbus-accent-bg);
+    color: var(--_sbus-text-primary);
+    box-shadow: inset 0 -2px 0 var(--_sbus-accent-bright);
     font-weight: 600;
   }
 
   .sbus-split-pill > button.sbus-tb-paused[aria-pressed='true'] {
     background: var(--_sbus-danger);
-    color: var(--_sbus-text-on-accent);
+    color: #ffffff;
+    box-shadow: none;
   }
 
   .sbus-split-pill > button.sbus-tb-standby[aria-pressed='true'] {

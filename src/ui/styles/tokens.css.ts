@@ -6,35 +6,35 @@
 import { css } from 'lit';
 
 /**
- * Single-source High-Contrast MKR Copper design tokens (`--sbus-*`) using CSS `light-dark()`.
+ * Single-source Anodized Graphite & Surgical Bronze design tokens (`--sbus-*`) using CSS `light-dark()`.
  *
- * - **Dark (FOH Studio Obsidian):** Matte neutral-warm obsidian & charcoal surfaces with wide
- *   step separation and high-contrast MKR Copper (`#e5964e` / `#c66f2b`) accents tuned for
- *   low-light venue tablets and consoles.
- * - **Light (Warehouse Architectural Paper):** Warm-neutral stone canvas (`#f2f0ec`) with pure
- *   `#ffffff` work surfaces and deep copper (`#a4541a`) accents tuned for bright warehouse desktops.
+ * - **Dark (FOH Anodized Graphite):** Pure neutral-cool graphite surfaces with crisp step separation,
+ *   lifted-graphite active states accented by `2px` muted bronze (`#d08c54`) indicator bars, and dark
+ *   bronze-bordered primary keycaps (`#241e1a` / `#f2d3b6`)—zero solid orange blocks.
+ * - **Light (Warehouse Architectural Paper):** Crisp cool paper (`#f4f5f6`) with pure `#ffffff`
+ *   work surfaces, deep graphite ink primary CTAs (`#1f2329`), and muted bronze (`#a36535`) accents.
  */
 const SBUS_ROOT_TOKEN_DECLARATIONS = `
-  --sbus-bg-app: light-dark(#f2f0ec, #0c0c0d);
-  --sbus-bg-panel: light-dark(#ffffff, #131315);
-  --sbus-bg-header: light-dark(#eae7e1, #19191c);
-  --sbus-bg-elevated: light-dark(#e3dfd8, #212125);
-  --sbus-bg-hover: light-dark(#d8d3ca, #2a2a30);
-  --sbus-bg-card: light-dark(#faf9f6, #101012);
-  --sbus-bg-input: light-dark(#ffffff, #0a0a0b);
-  --sbus-border-subtle: light-dark(#d8d3ca, #262529);
-  --sbus-border-card: light-dark(#cbc5ba, #323136);
-  --sbus-border-strong: light-dark(#9e978c, #444248);
-  --sbus-control-border: light-dark(#878076, #525057);
-  --sbus-text-primary: light-dark(#161514, #f4f1ec);
-  --sbus-text-secondary: light-dark(#3b3834, #d4cfc8);
-  --sbus-text-muted: light-dark(#5c564f, #9c958d);
-  --sbus-placeholder: light-dark(#6b645c, #8c857d);
-  --sbus-text-on-accent: light-dark(#ffffff, #0c0c0d);
-  --sbus-accent: light-dark(#a4541a, #c66f2b);
-  --sbus-accent-hover: light-dark(#8b4513, #b26122);
-  --sbus-accent-bright: light-dark(#9a4e16, #e5964e);
-  --sbus-accent-bg: light-dark(#f8ece2, rgba(229, 150, 78, 0.16));
+  --sbus-bg-app: light-dark(#f4f5f6, #101114);
+  --sbus-bg-panel: light-dark(#ffffff, #16181c);
+  --sbus-bg-header: light-dark(#eceef1, #1c1f25);
+  --sbus-bg-elevated: light-dark(#e4e7ec, #23272f);
+  --sbus-bg-hover: light-dark(#d9dde4, #2c313b);
+  --sbus-bg-card: light-dark(#f9fafb, #121418);
+  --sbus-bg-input: light-dark(#ffffff, #0d0e11);
+  --sbus-border-subtle: light-dark(#dcdfe4, #272b33);
+  --sbus-border-card: light-dark(#cdd2da, #333844);
+  --sbus-border-strong: light-dark(#a6adb8, #444b59);
+  --sbus-control-border: light-dark(#8b93a1, #545c6c);
+  --sbus-text-primary: light-dark(#15181c, #eef0f3);
+  --sbus-text-secondary: light-dark(#3b414a, #c8cdd6);
+  --sbus-text-muted: light-dark(#5f6773, #8a919e);
+  --sbus-placeholder: light-dark(#6c7482, #7a8290);
+  --sbus-text-on-accent: light-dark(#ffffff, #f2d3b6);
+  --sbus-accent: light-dark(#1f2329, #241e1a);
+  --sbus-accent-hover: light-dark(#111317, #302721);
+  --sbus-accent-bright: light-dark(#a36535, #d08c54);
+  --sbus-accent-bg: light-dark(#eef0f3, #272b35);
   --sbus-info: light-dark(#0369a1, #64b5d9);
   --sbus-info-bg: light-dark(#e6f3f8, rgba(100, 181, 217, 0.14));
   --sbus-success: light-dark(#157a3c, #4cc382);
@@ -50,9 +50,9 @@ const SBUS_ROOT_TOKEN_DECLARATIONS = `
   --sbus-danger-bg-hover: light-dark(#f8d0d0, rgba(229, 83, 75, 0.26));
   --sbus-danger-border: light-dark(#dc2626, rgba(229, 83, 75, 0.48));
   --sbus-bevel-top: light-dark(rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.06));
-  --sbus-bevel-bottom: light-dark(rgba(22, 21, 20, 0.08), rgba(0, 0, 0, 0.38));
-  --sbus-inset-shadow: light-dark(rgba(22, 21, 20, 0.06), rgba(0, 0, 0, 0.52));
-  --sbus-shadow: light-dark(0 1px 2px rgba(22, 21, 20, 0.08), 0 2px 8px rgba(0, 0, 0, 0.45));
+  --sbus-bevel-bottom: light-dark(rgba(21, 24, 28, 0.08), rgba(0, 0, 0, 0.4));
+  --sbus-inset-shadow: light-dark(rgba(21, 24, 28, 0.06), rgba(0, 0, 0, 0.54));
+  --sbus-shadow: light-dark(0 1px 2px rgba(21, 24, 28, 0.08), 0 2px 8px rgba(0, 0, 0, 0.45));
   --sbus-font-sans: 'IBM Plex Sans', 'Space Grotesk', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --sbus-font-mono: 'IBM Plex Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --sbus-radius-sm: 3px;
@@ -72,9 +72,9 @@ ${SBUS_ROOT_TOKEN_DECLARATIONS}
 `;
 
 /**
- * Dual-scheme (`light-dark()`) design tokens (`--sbus-*`) defaulting to High-Contrast MKR Copper
- * dark obsidian for low-light FOH venue environments while allowing consumers to opt into
- * `light dark` or `light` via `--sbus-color-scheme`.
+ * Dual-scheme (`light-dark()`) design tokens (`--sbus-*`) defaulting to Anodized Graphite &
+ * Surgical Bronze dark mode for low-light FOH venue environments while allowing consumers to
+ * opt into `light dark` or `light` via `--sbus-color-scheme`.
  *
  * Public `--sbus-*` custom properties are left unset on `:host` and read via private `--_sbus-*`
  * shadow aliases so consumer overrides set on `:root` or ancestor containers cascade cleanly
@@ -84,28 +84,28 @@ export const sbusTokensCss = css`
   :host {
     color-scheme: dark;
     color-scheme: var(--sbus-color-scheme, dark);
-    accent-color: var(--sbus-accent-bright, light-dark(#9a4e16, #e5964e));
+    accent-color: var(--sbus-accent-bright, light-dark(#a36535, #d08c54));
 
-    --_sbus-bg-app: var(--sbus-bg-app, light-dark(#f2f0ec, #0c0c0d));
-    --_sbus-bg-panel: var(--sbus-bg-panel, light-dark(#ffffff, #131315));
-    --_sbus-bg-header: var(--sbus-bg-header, light-dark(#eae7e1, #19191c));
-    --_sbus-bg-elevated: var(--sbus-bg-elevated, light-dark(#e3dfd8, #212125));
-    --_sbus-bg-hover: var(--sbus-bg-hover, light-dark(#d8d3ca, #2a2a30));
-    --_sbus-bg-card: var(--sbus-bg-card, light-dark(#faf9f6, #101012));
-    --_sbus-bg-input: var(--sbus-bg-input, light-dark(#ffffff, #0a0a0b));
-    --_sbus-border-subtle: var(--sbus-border-subtle, light-dark(#d8d3ca, #262529));
-    --_sbus-border-card: var(--sbus-border-card, light-dark(#cbc5ba, #323136));
-    --_sbus-border-strong: var(--sbus-border-strong, light-dark(#9e978c, #444248));
-    --_sbus-control-border: var(--sbus-control-border, light-dark(#878076, #525057));
-    --_sbus-text-primary: var(--sbus-text-primary, light-dark(#161514, #f4f1ec));
-    --_sbus-text-secondary: var(--sbus-text-secondary, light-dark(#3b3834, #d4cfc8));
-    --_sbus-text-muted: var(--sbus-text-muted, light-dark(#5c564f, #9c958d));
-    --_sbus-placeholder: var(--sbus-placeholder, light-dark(#6b645c, #8c857d));
-    --_sbus-text-on-accent: var(--sbus-text-on-accent, light-dark(#ffffff, #0c0c0d));
-    --_sbus-accent: var(--sbus-accent, light-dark(#a4541a, #c66f2b));
-    --_sbus-accent-hover: var(--sbus-accent-hover, light-dark(#8b4513, #b26122));
-    --_sbus-accent-bright: var(--sbus-accent-bright, light-dark(#9a4e16, #e5964e));
-    --_sbus-accent-bg: var(--sbus-accent-bg, light-dark(#f8ece2, rgba(229, 150, 78, 0.16)));
+    --_sbus-bg-app: var(--sbus-bg-app, light-dark(#f4f5f6, #101114));
+    --_sbus-bg-panel: var(--sbus-bg-panel, light-dark(#ffffff, #16181c));
+    --_sbus-bg-header: var(--sbus-bg-header, light-dark(#eceef1, #1c1f25));
+    --_sbus-bg-elevated: var(--sbus-bg-elevated, light-dark(#e4e7ec, #23272f));
+    --_sbus-bg-hover: var(--sbus-bg-hover, light-dark(#d9dde4, #2c313b));
+    --_sbus-bg-card: var(--sbus-bg-card, light-dark(#f9fafb, #121418));
+    --_sbus-bg-input: var(--sbus-bg-input, light-dark(#ffffff, #0d0e11));
+    --_sbus-border-subtle: var(--sbus-border-subtle, light-dark(#dcdfe4, #272b33));
+    --_sbus-border-card: var(--sbus-border-card, light-dark(#cdd2da, #333844));
+    --_sbus-border-strong: var(--sbus-border-strong, light-dark(#a6adb8, #444b59));
+    --_sbus-control-border: var(--sbus-control-border, light-dark(#8b93a1, #545c6c));
+    --_sbus-text-primary: var(--sbus-text-primary, light-dark(#15181c, #eef0f3));
+    --_sbus-text-secondary: var(--sbus-text-secondary, light-dark(#3b414a, #c8cdd6));
+    --_sbus-text-muted: var(--sbus-text-muted, light-dark(#5f6773, #8a919e));
+    --_sbus-placeholder: var(--sbus-placeholder, light-dark(#6c7482, #7a8290));
+    --_sbus-text-on-accent: var(--sbus-text-on-accent, light-dark(#ffffff, #f2d3b6));
+    --_sbus-accent: var(--sbus-accent, light-dark(#1f2329, #241e1a));
+    --_sbus-accent-hover: var(--sbus-accent-hover, light-dark(#111317, #302721));
+    --_sbus-accent-bright: var(--sbus-accent-bright, light-dark(#a36535, #d08c54));
+    --_sbus-accent-bg: var(--sbus-accent-bg, light-dark(#eef0f3, #272b35));
     --_sbus-info: var(--sbus-info, light-dark(#0369a1, #64b5d9));
     --_sbus-info-bg: var(--sbus-info-bg, light-dark(#e6f3f8, rgba(100, 181, 217, 0.14)));
     --_sbus-success: var(--sbus-success, light-dark(#157a3c, #4cc382));
@@ -132,15 +132,15 @@ export const sbusTokensCss = css`
     );
     --_sbus-bevel-bottom: var(
       --sbus-bevel-bottom,
-      light-dark(rgba(22, 21, 20, 0.08), rgba(0, 0, 0, 0.38))
+      light-dark(rgba(21, 24, 28, 0.08), rgba(0, 0, 0, 0.4))
     );
     --_sbus-inset-shadow: var(
       --sbus-inset-shadow,
-      light-dark(rgba(22, 21, 20, 0.06), rgba(0, 0, 0, 0.52))
+      light-dark(rgba(21, 24, 28, 0.06), rgba(0, 0, 0, 0.54))
     );
     --_sbus-shadow: var(
       --sbus-shadow,
-      light-dark(0 1px 2px rgba(22, 21, 20, 0.08), 0 2px 8px rgba(0, 0, 0, 0.45))
+      light-dark(0 1px 2px rgba(21, 24, 28, 0.08), 0 2px 8px rgba(0, 0, 0, 0.45))
     );
     --_sbus-font-sans: var(
       --sbus-font-sans,

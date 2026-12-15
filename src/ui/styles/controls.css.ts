@@ -10,7 +10,7 @@ import { css, unsafeCSS } from 'lit';
  * paired with `appearance: none` for consistent cross-browser `<select>` arrow spacing.
  */
 export const SBUS_SELECT_CHEVRON_DATA_URI =
-  'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2210%22 height=%226%22 viewBox=%220 0 10 6%22 fill=%22none%22%3E%3Cpath d=%22M1.5 1.25L5 4.75L8.5 1.25%22 stroke=%22%239c958d%22 stroke-width=%221.5%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E';
+  'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2210%22 height=%226%22 viewBox=%220 0 10 6%22 fill=%22none%22%3E%3Cpath d=%22M1.5 1.25L5 4.75L8.5 1.25%22 stroke=%22%238a919e%22 stroke-width=%221.5%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E';
 
 /**
  * Shared button, input, select, checkbox, tablist, swatch, badge, focus-ring, and SR-only styles.
@@ -130,13 +130,13 @@ export const sbusControlsCss = css`
   .sbus-btn-accent {
     background: var(--_sbus-success);
     border-color: var(--_sbus-success);
-    color: var(--_sbus-text-on-accent, #ffffff);
+    color: light-dark(#ffffff, #101114);
   }
 
   @media (hover: hover) {
     .sbus-btn-accent:hover:not(:disabled) {
       background: var(--_sbus-success-hover);
-      color: var(--_sbus-text-on-accent, #ffffff);
+      color: light-dark(#ffffff, #101114);
     }
   }
 
@@ -181,13 +181,14 @@ export const sbusControlsCss = css`
   .sbus-btn-active {
     background: var(--_sbus-danger);
     border-color: var(--_sbus-danger-border);
-    color: var(--_sbus-text-on-accent, #ffffff);
+    color: #ffffff;
   }
 
   .sbus-btn:is([aria-pressed='true'], [data-active='true']) {
-    background: var(--_sbus-accent);
-    border-color: var(--_sbus-accent-bright);
-    color: var(--_sbus-text-on-accent, #ffffff);
+    background: var(--_sbus-accent-bg);
+    border-color: var(--_sbus-border-strong);
+    color: var(--_sbus-text-primary);
+    box-shadow: inset 0 -2px 0 var(--_sbus-accent-bright);
   }
 
   /* Hardware LED-pip keycap toggle for repeated inspector/tree On-Off switches */
