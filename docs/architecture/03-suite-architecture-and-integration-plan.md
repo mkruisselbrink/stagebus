@@ -66,7 +66,7 @@ graph TD
 
 ### Why `stagebus` Starts as One Package with Subpath Exports
 
-- **Pure Git distribution (no npm registry required):** npm's Git dependencies (`"stagebus": "github:<org>/stagebus#v0.1.0"`) work cleanly for a single root `package.json`, whereas installing individual sub-packages from a multi-workspace Git repo is poorly supported.
+- **Pure Git distribution (no npm registry required):** npm's Git dependencies (`"stagebus": "github:<org>/stagebus#<commit-sha>"`) work cleanly for a single root `package.json`, whereas installing individual sub-packages from a multi-workspace Git repo is poorly supported. Pin directly to immutable commit SHAs day-to-day (tags like `#v0.1.0` are optional for milestones; avoid mutable `#main`).
 - **Node 26 compatibility:** Node 26 native TypeScript execution refuses to strip types inside `node_modules/`. Adding `"prepare": "tsc -p tsconfig.build.json"` compiles `src/` to `dist/*.js` + `dist/*.d.ts` automatically on `npm install` from Git so Node servers, Vitest, and Vite all consume it cleanly.
 - **Zero dependency bloat:** Mark `lit` as an optional `peerDependencies` entry so Node-only packages (`@stagemanifest/core`, `@stagemanifest/server`, `@stagemanifest/mcp`, `mixer-bridge`) can import `stagebus/contracts` or `stagebus/dsp` with zero UI deps.
 - **Trivial future split to scoped packages:** Enforcing a strict internal folder DAG via ESLint `no-restricted-imports` ensures that moving later to `@stagebus/contracts`, `@stagebus/ui`, `@stagebus/pwa`, etc. is a mechanical import-path rename with zero logic churn.
@@ -101,9 +101,18 @@ Inspecting `StageManifest` reveals three areas worth bringing into `stagebus` so
 
 ### Fast Local Co-Development Workflow
 
-- **Committed `package.json` & CI:** Always pinned to a Git tag or commit SHA (`"stagebus": "github:<org>/stagebus#v0.1.0"`).
+- **Recommended sibling workspace layout:** Group all repositories under a common parent directory (e.g., `~/Projects/SoundTools/{stagebus,StageManifest,WebSoundMeter,WebSpeakerSim,WebMixDesk}` plus an optional private deploy repo) so relative sibling paths are uniform across every app.
+- **Committed `package.json` & CI:** Always pinned to an immutable commit SHA (`"stagebus": "github:<org>/stagebus#<commit-sha>"`; optional SemVer tags for milestones).
 - **Local UI iteration (instant HMR):** Opt-in Vite alias (`LOCAL_STAGEBUS=../stagebus npm run dev`) mapping `stagebus/*` directly to `../stagebus/src/*` so `package.json` never gets dirty with `file:..` paths.
 - **Local Node/Vitest iteration:** Run `tsc --watch` in `../stagebus` + `npm link ../stagebus` while actively editing shared contracts or DSP code.
+
+### Deployment Separation (Private Deploy Sibling Repo)
+
+Keep all four public application repositories **deployment-agnostic** (no hostnames, reverse-proxy rules, TLS config, or secrets). Maintain a separate **private deploy sibling repository** that:
+
+- Pulls pinned commits of `WebSoundMeter`, `WebSpeakerSim`, and `WebMixDesk` to build and host their static PWA bundles (with required `COOP`/`COEP` headers). Note that `WebMixDesk`'s `mixer-bridge` runs locally on the FOH machine/LAN rather than on a remote server.
+- Builds and runs the stateful `StageManifest` Node/SQLite service with persistent storage and backups.
+- Injects cross-app integration URLs and allowed origins (e.g., `WebSpeakerSim`, `WebMixDesk`, and `StageManifest` URLs) via environment variables in one place.
 
 ---
 
@@ -152,20 +161,20 @@ Keep `stagebus` strictly a **developer-only library and tooling repo**—end-use
 ### Phase 1 — Bootstrap `stagebus` & Normalize `sb-*` Prefix
 
 1. Extract the 7 genuinely shared packages (`dsp`, `acoustics`, `canvas`, `charts`, `state`, `pwa`, `ui`) and generic `doc-tools` helpers from `WebSoundTools/main` into `stagebus` using `git filter-repo`.
-2. **Uniformly normalize `foh-*` → `sb-*` across `stagebus`** before tagging `v0.1.0` so consuming apps only migrate once:
+2. **Uniformly normalize `foh-*` → `sb-*` across `stagebus`** before other apps adopt it so consuming apps only migrate once:
    - CSS custom properties & classes: `--foh-*` / `--_foh-*` → `--sb-*` / `--_sb-*`, `.foh-*` → `.sb-*`.
    - Custom element tags & Lit classes: `<foh-modal>`, `<foh-toast>`, `<foh-help-modal>`, `<foh-chart-panel>`, `<foh-dsp-chain-editor>`, `<foh-entity-tree>` → `<sb-modal>`, `<sb-toast>`, `<sb-help-modal>`, `<sb-chart-panel>`, `<sb-dsp-chain-editor>`, `<sb-entity-tree>` (and `Foh*` → `Sb*`).
    - Plugin & stylesheet symbols: `fohTokensCss` → `sbTokensCss`, `fohControlsCss` → `sbControlsCss`, `fohPwaPlugin` → `sbPwaPlugin`, ESLint plugin/rule prefix `foh/*` → `sb/*`.
 3. Wire root `package.json` subpath exports, optional `lit` peer dependency, `"prepare": "tsc -p tsconfig.build.json"`, and ESLint internal DAG rules.
 4. Add `stagebus/contracts` seeded with the existing WSS v1 types (`WssSpeakerJson`, `WssProjectBundle`, `WSS_BUILTIN_SPEAKERS`, `AcousticProfileSummary` parser) and golden round-trip fixtures, and add `createCujRunner` + `slice-screenshot` to `stagebus/doc-tools`.
 5. Add opt-in `crossOriginIsolation: boolean` to `stagebus/pwa/sw` so both WST apps and `StageManifest` can share it.
-6. Tag `stagebus` `v0.1.0`.
+6. Push `stagebus` (pin consuming apps to the resulting commit SHA; optional `v0.1.0` tag).
 
 ### Phase 2 — Pilot Split with `WebSoundMeter`
 
 1. Extract `WebSoundMeter` from `WebSoundTools/main` into its own repo using `git filter-repo`.
-2. Switch its `@foh/*` imports and `foh-*` CSS/element references to `stagebus/*` (`#v0.1.0`) and `sb-*` in a single pass, and add the `LOCAL_STAGEBUS` Vite dev alias.
-3. Verify the full standalone loop: `npm ci` from Git tag, `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, and Playwright E2E + PWA precache + `stagebus/doc-tools` screenshots.
+2. Switch its `@foh/*` imports and `foh-*` CSS/element references to `stagebus/*` (`#<commit-sha>`) and `sb-*` in a single pass, and add the `LOCAL_STAGEBUS` Vite dev alias.
+3. Verify the full standalone loop: `npm ci` from Git commit SHA, `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, and Playwright E2E + PWA precache + `stagebus/doc-tools` screenshots.
 4. Refine any tooling/CI rough edges once on this pilot before splitting the remaining apps.
 
 ### Phase 3 — Complete the Split (`WebSpeakerSim`, `WebMixDesk`, `StageManifest`)
