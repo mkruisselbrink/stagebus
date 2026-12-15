@@ -19,4 +19,9 @@ export * from './session-helpers.js';
 export * from './pwa-manifest-screenshots.js';
 export * from './cuj-runner.js';
 export * from './slice-screenshot.js';
+export {
+  validateDocsIntegrity,
+  type DocsIntegrityIssue,
+  type DocsIntegrityOptions,
+} from './docs-integrity.js';
 export type { E2eCoverageFixtureOptions } from './e2e-coverage-fixture.js';
