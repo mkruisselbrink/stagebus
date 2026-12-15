@@ -1,151 +1,36 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 import js from '@eslint/js';
 import prettierConfig from 'eslint-config-prettier';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
+import sbusEslintPlugin from './src/eslint/index.ts';
 
-/**
- * Custom lightweight plugin enforcing WebSoundTools's AGENTS.md invariants:
- * - Compact MIT SPDX header on every source file
- * - Zero `:host-context()` in Shadow DOM styles
- * - Brief JSDoc comments on every source file, class, and exported declaration
- */
-const fohPlugin = {
-  rules: {
-    'spdx-header': {
-      meta: {
-        type: 'layout',
-        docs: { description: 'Require compact MIT SPDX header.' },
-        schema: [],
-      },
-      create(context) {
-        return {
-          Program(node) {
-            const text = context.sourceCode.getText();
-            if (
-              !text.startsWith('// Copyright (C) ') ||
-              !text.includes('SPDX-License-Identifier: MIT')
-            ) {
-              context.report({
-                node,
-                loc: { line: 1, column: 0 },
-                message:
-                  'Source files must start with the compact MIT SPDX header (see AGENTS.md).',
-              });
-            }
-          },
-        };
-      },
-    },
-    'no-host-context': {
-      meta: {
-        type: 'problem',
-        docs: { description: 'Disallow :host-context() in Shadow DOM CSS templates.' },
-        schema: [],
-      },
-      create(context) {
-        return {
-          TemplateElement(node) {
-            if (node.value.raw.includes(':host-context(')) {
-              context.report({
-                node,
-                message: 'Do not use :host-context() in Shadow DOM styles.',
-              });
-            }
-          },
-        };
-      },
-    },
-    'require-doc-comments': {
-      meta: {
-        type: 'suggestion',
-        docs: {
-          description:
-            'Require a brief JSDoc comment on every source file, class, and exported declaration.',
-        },
-        schema: [],
-      },
-      create(context) {
-        const sourceCode = context.sourceCode;
-        const isJsDoc = (c) => c.type === 'Block' && c.value.startsWith('*');
-        const hasLeadingJsDoc = (node) => {
-          if (sourceCode.getCommentsBefore(node).some(isJsDoc)) return true;
-          const firstDecorator = node.declaration?.decorators?.[0] ?? node.decorators?.[0];
-          return Boolean(
-            firstDecorator && sourceCode.getCommentsBefore(firstDecorator).some(isJsDoc),
-          );
-        };
-
-        return {
-          Program(node) {
-            const firstStmt = node.body[0];
-            if (!firstStmt) return;
-            if (!hasLeadingJsDoc(firstStmt)) {
-              context.report({
-                node: firstStmt,
-                message: 'Source files must include a brief file-level JSDoc comment.',
-              });
-            }
-          },
-          ClassDeclaration(node) {
-            const parent = node.parent;
-            if (
-              parent &&
-              (parent.type === 'ExportNamedDeclaration' ||
-                parent.type === 'ExportDefaultDeclaration')
-            ) {
-              return;
-            }
-            if (!hasLeadingJsDoc(node)) {
-              context.report({
-                node,
-                message: `Class '${node.id?.name ?? '<anonymous>'}' must have a brief JSDoc comment.`,
-              });
-            }
-          },
-          ExportNamedDeclaration(node) {
-            if (!node.declaration) return;
-            if (!hasLeadingJsDoc(node)) {
-              context.report({
-                node,
-                message: 'Exported declarations must have a brief JSDoc comment.',
-              });
-            }
-          },
-          ExportDefaultDeclaration(node) {
-            if (!hasLeadingJsDoc(node)) {
-              context.report({
-                node,
-                message: 'Default-exported declarations must have a brief JSDoc comment.',
-              });
-            }
-          },
-        };
-      },
-    },
-  },
-};
-
-const UPWARD_PACKAGE_IMPORT_PATTERN = {
-  group: ['**/apps/**', '**/docs/**', '**/scripts/**', '**/packages/**'],
-  message:
-    'Workspace packages must never import upward from apps/, docs/, scripts/, or sibling packages via relative paths.',
-};
+const AUDIO_SUBPATH_PATTERNS = [
+  '../contracts',
+  '../contracts/*',
+  '../../contracts/*',
+  '../dsp',
+  '../dsp/*',
+  '../../dsp/*',
+  '../acoustics',
+  '../acoustics/*',
+  '../../acoustics/*',
+  '../canvas',
+  '../canvas/*',
+  '../../canvas/*',
+  '../charts',
+  '../charts/*',
+  '../../charts/*',
+  '../audio-ui',
+  '../audio-ui/*',
+  '../../audio-ui/*',
+];
 
 export default tseslint.config(
   {
-    ignores: [
-      '**/node_modules/**',
-      '**/dist/**',
-      '**/coverage/**',
-      '**/playwright-report/**',
-      '**/test-results/**',
-      'apps/*/public/**',
-      'apps/*/docs/**',
-      'docs/tutorials/**',
-    ],
+    ignores: ['**/node_modules/**', '**/dist/**', '**/coverage/**'],
   },
 
   js.configs.recommended,
@@ -153,7 +38,7 @@ export default tseslint.config(
 
   {
     plugins: {
-      foh: fohPlugin,
+      sbus: sbusEslintPlugin,
     },
     languageOptions: {
       ecmaVersion: 2022,
@@ -178,205 +63,67 @@ export default tseslint.config(
       ],
       '@typescript-eslint/no-explicit-any': 'warn',
       '@typescript-eslint/no-non-null-assertion': 'off',
-      'foh/no-host-context': 'error',
+      'sbus/no-host-context': 'error',
     },
   },
 
-  // SPDX header enforcement on project source, test, declaration, and config files
+  // SPDX header enforcement on source, test, and config files
   {
-    files: [
-      'packages/*/src/**/*.{ts,js,mjs}',
-      'apps/*/src/**/*.{ts,js}',
-      'apps/*/main.ts',
-      'apps/*/tests/**/*.ts',
-      'docs/**/*.ts',
-      'scripts/**/*.{ts,js,mjs}',
-      '**/*.config.{ts,js}',
-    ],
+    files: ['src/**/*.{ts,js,mjs}', '*.config.{ts,js}'],
     rules: {
-      'foh/spdx-header': 'error',
+      'sbus/spdx-header': 'error',
     },
   },
 
-  // JSDoc enforcement on non-test source files (every file, class, and exported declaration)
+  // JSDoc enforcement on non-test source files
   {
-    files: ['packages/*/src/**/*.ts', 'apps/*/src/**/*.ts', 'apps/*/main.ts'],
+    files: ['src/**/*.ts'],
     ignores: ['**/*.test.ts', '**/*.spec.ts', '**/*.d.ts'],
     rules: {
-      'foh/require-doc-comments': 'error',
+      'sbus/require-doc-comments': 'error',
     },
   },
 
-  // Strict Package Dependency DAG (AGENTS.md)
+  // Internal DAG: Generic Web Foundation subpaths must NEVER import from Audio/Live-Sound subpaths
   {
-    files: ['packages/dsp/src/**/*.ts'],
+    files: ['src/utils/**/*.ts', 'src/state/**/*.ts', 'src/pwa/**/*.ts', 'src/eslint/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
           patterns: [
-            { group: ['lit', 'lit/*'], message: '@foh/dsp must remain zero-DOM (no lit).' },
+            { group: ['lit', 'lit/*'], message: 'Zero-DOM generic subpaths must not import lit.' },
             {
-              group: ['@foh/*'],
-              message: '@foh/dsp must have zero @foh/* dependencies.',
-            },
-            UPWARD_PACKAGE_IMPORT_PATTERN,
-          ],
-        },
-      ],
-    },
-  },
-  {
-    files: ['packages/acoustics/src/**/*.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            { group: ['lit', 'lit/*'], message: '@foh/acoustics must remain zero-DOM (no lit).' },
-            {
-              group: [
-                '@foh/state',
-                '@foh/pwa',
-                '@foh/pwa/*',
-                '@foh/canvas',
-                '@foh/ui',
-                '@foh/charts',
-                '@foh/mixer-core',
-                '@foh/mixer-bridge',
-              ],
-              message: '@foh/acoustics may only depend on @foh/dsp.',
-            },
-            UPWARD_PACKAGE_IMPORT_PATTERN,
-          ],
-        },
-      ],
-    },
-  },
-  {
-    files: ['packages/state/src/**/*.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            { group: ['lit', 'lit/*'], message: '@foh/state must remain zero-DOM (no lit).' },
-            {
-              group: ['@foh/*'],
-              message: '@foh/state must have zero @foh/* dependencies.',
-            },
-            UPWARD_PACKAGE_IMPORT_PATTERN,
-          ],
-        },
-      ],
-    },
-  },
-  {
-    files: ['packages/pwa/src/**/*.{ts,js}'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            { group: ['lit', 'lit/*'], message: '@foh/pwa must have zero lit dependencies.' },
-            {
-              group: ['@foh/*'],
-              message: '@foh/pwa must have zero @foh/* dependencies.',
-            },
-            UPWARD_PACKAGE_IMPORT_PATTERN,
-          ],
-        },
-      ],
-    },
-  },
-  {
-    files: ['packages/canvas/src/**/*.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['@foh/*'],
-              message: '@foh/canvas must have zero @foh/* dependencies.',
-            },
-            UPWARD_PACKAGE_IMPORT_PATTERN,
-          ],
-        },
-      ],
-    },
-  },
-  {
-    files: ['packages/ui/src/**/*.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: [
-                '@foh/acoustics',
-                '@foh/state',
-                '@foh/pwa',
-                '@foh/pwa/*',
-                '@foh/canvas',
-                '@foh/charts',
-              ],
-              message: '@foh/ui may only depend on lit and @foh/dsp.',
-            },
-            UPWARD_PACKAGE_IMPORT_PATTERN,
-          ],
-        },
-      ],
-    },
-  },
-  {
-    files: ['packages/charts/src/**/*.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['@foh/state', '@foh/pwa', '@foh/pwa/*'],
+              group: AUDIO_SUBPATH_PATTERNS,
               message:
-                '@foh/charts may only depend on lit, @foh/canvas, @foh/ui, @foh/dsp, and @foh/acoustics.',
+                'Generic Web Foundation subpaths must never import Audio/Live-Sound subpaths.',
             },
-            UPWARD_PACKAGE_IMPORT_PATTERN,
           ],
         },
       ],
     },
   },
   {
-    files: ['packages/mixer-core/src/**/*.ts'],
+    files: ['src/ui/**/*.ts', 'src/doc-tools/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
           patterns: [
-            { group: ['lit', 'lit/*'], message: '@foh/mixer-core must remain zero-DOM (no lit).' },
             {
-              group: [
-                '@foh/acoustics',
-                '@foh/state',
-                '@foh/pwa',
-                '@foh/pwa/*',
-                '@foh/canvas',
-                '@foh/ui',
-                '@foh/charts',
-                '@foh/mixer-bridge',
-              ],
-              message: '@foh/mixer-core may only depend on @foh/dsp.',
+              group: AUDIO_SUBPATH_PATTERNS,
+              message:
+                'Generic Web Foundation subpaths must never import Audio/Live-Sound subpaths.',
             },
-            UPWARD_PACKAGE_IMPORT_PATTERN,
           ],
         },
       ],
     },
   },
+
+  // Internal DAG: Zero-DOM Audio/Contracts subpaths must not import lit or UI
   {
-    files: ['packages/mixer-bridge/src/**/*.{ts,mjs}'],
+    files: ['src/contracts/**/*.ts', 'src/dsp/**/*.ts', 'src/acoustics/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -384,72 +131,20 @@ export default tseslint.config(
           patterns: [
             {
               group: ['lit', 'lit/*'],
-              message: '@foh/mixer-bridge is Node-only (no lit).',
+              message: 'Zero-DOM audio/contract subpaths must not import lit.',
             },
             {
               group: [
-                '@foh/dsp',
-                '@foh/acoustics',
-                '@foh/state',
-                '@foh/pwa',
-                '@foh/pwa/*',
-                '@foh/canvas',
-                '@foh/ui',
-                '@foh/charts',
+                '../ui',
+                '../ui/*',
+                '../canvas',
+                '../canvas/*',
+                '../charts',
+                '../charts/*',
+                '../audio-ui',
+                '../audio-ui/*',
               ],
-              message: '@foh/mixer-bridge may only depend on @foh/mixer-core and ws.',
-            },
-            UPWARD_PACKAGE_IMPORT_PATTERN,
-          ],
-        },
-      ],
-    },
-  },
-  {
-    files: ['apps/WebSoundMeter/src/**/*.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['**/WebSpeakerSim/**', '**/WebMixDesk/**', '@foh/mixer-bridge'],
-              message:
-                'WebSoundMeter must never import from WebSpeakerSim, WebMixDesk, or @foh/mixer-bridge.',
-            },
-          ],
-        },
-      ],
-    },
-  },
-  {
-    files: ['apps/WebSpeakerSim/src/**/*.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['**/WebSoundMeter/**', '**/WebMixDesk/**', '@foh/mixer-bridge'],
-              message:
-                'WebSpeakerSim must never import from WebSoundMeter, WebMixDesk, or @foh/mixer-bridge.',
-            },
-          ],
-        },
-      ],
-    },
-  },
-  {
-    files: ['apps/WebMixDesk/src/**/*.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['**/WebSoundMeter/**', '**/WebSpeakerSim/**', '@foh/mixer-bridge'],
-              message:
-                'WebMixDesk must never import from WebSoundMeter, WebSpeakerSim, or Node-only @foh/mixer-bridge.',
+              message: 'Zero-DOM audio/contract subpaths must not import UI or canvas subpaths.',
             },
           ],
         },

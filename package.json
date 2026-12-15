@@ -1,0 +1,127 @@
+{
+  "name": "stagebus",
+  "version": "0.1.0",
+  "description": "Shared web, PWA, UI, DSP, acoustics, charting, interchange contracts, and doc-tools library for the SoundTools suite.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mkruisselbrink/stagebus.git"
+  },
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "./utils": {
+      "types": "./dist/utils/index.d.ts",
+      "import": "./dist/utils/index.js"
+    },
+    "./state": {
+      "types": "./dist/state/index.d.ts",
+      "import": "./dist/state/index.js"
+    },
+    "./pwa/client": {
+      "types": "./dist/pwa/register-sw.d.ts",
+      "import": "./dist/pwa/register-sw.js"
+    },
+    "./pwa/sw": {
+      "types": "./dist/pwa/sw-core.d.ts",
+      "import": "./dist/pwa/sw-core.js"
+    },
+    "./pwa/vite": {
+      "types": "./dist/pwa/vite-pwa-plugin.d.ts",
+      "import": "./dist/pwa/vite-pwa-plugin.js"
+    },
+    "./pwa/wco": {
+      "types": "./dist/pwa/wco.d.ts",
+      "import": "./dist/pwa/wco.js"
+    },
+    "./ui": {
+      "types": "./dist/ui/index.d.ts",
+      "import": "./dist/ui/index.js"
+    },
+    "./doc-tools": {
+      "types": "./dist/doc-tools/index.d.ts",
+      "import": "./dist/doc-tools/index.js"
+    },
+    "./doc-tools/e2e-coverage-fixture": {
+      "types": "./dist/doc-tools/e2e-coverage-fixture.d.ts",
+      "import": "./dist/doc-tools/e2e-coverage-fixture.js"
+    },
+    "./eslint": {
+      "types": "./dist/eslint/index.d.ts",
+      "import": "./dist/eslint/index.js"
+    },
+    "./contracts": {
+      "types": "./dist/contracts/index.d.ts",
+      "import": "./dist/contracts/index.js"
+    },
+    "./dsp": {
+      "types": "./dist/dsp/index.d.ts",
+      "import": "./dist/dsp/index.js"
+    },
+    "./acoustics": {
+      "types": "./dist/acoustics/index.d.ts",
+      "import": "./dist/acoustics/index.js"
+    },
+    "./canvas": {
+      "types": "./dist/canvas/index.d.ts",
+      "import": "./dist/canvas/index.js"
+    },
+    "./charts": {
+      "types": "./dist/charts/index.d.ts",
+      "import": "./dist/charts/index.js"
+    },
+    "./audio-ui": {
+      "types": "./dist/audio-ui/index.d.ts",
+      "import": "./dist/audio-ui/index.js"
+    }
+  },
+  "scripts": {
+    "prepare": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "yaml": "^2.7.0"
+  },
+  "peerDependencies": {
+    "@playwright/test": ">=1.50.0",
+    "eslint": ">=9.0.0",
+    "lit": "^3.2.0",
+    "vite": ">=6.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@playwright/test": {
+      "optional": true
+    },
+    "eslint": {
+      "optional": true
+    },
+    "lit": {
+      "optional": true
+    },
+    "vite": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.25.0",
+    "@playwright/test": "^1.52.0",
+    "@types/node": "^22.15.0",
+    "eslint": "^9.25.0",
+    "eslint-config-prettier": "^10.1.2",
+    "globals": "^16.0.0",
+    "happy-dom": "^17.4.4",
+    "lit": "^3.3.0",
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.31.0",
+    "vite": "^6.3.3",
+    "vitest": "^3.1.2"
+  }
+}
