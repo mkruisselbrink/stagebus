@@ -1,0 +1,226 @@
+{
+  "format": "patch-manifest-v1",
+  "exportedAtIso": "2026-07-15T18:00:00.000Z",
+  "sourceApp": "StageManifest",
+  "event": {
+    "id": "evt-summer-fest-2026",
+    "name": "Summer Stage Festival — Main Stage",
+    "venueName": "Harbor Amphitheater",
+    "startAt": "2026-07-15T17:00:00.000Z",
+    "endAt": "2026-07-15T23:00:00.000Z"
+  },
+  "devices": [
+    {
+      "id": "dev-foh-mixer",
+      "role": "mixer",
+      "label": "FOH Console",
+      "modelName": "Digital 32ch Console",
+      "inputChannels": 32,
+      "outputChannels": 16,
+      "upstreamDeviceId": null,
+      "upstreamStartChannel": null,
+      "upstreamReturnStartChannel": null,
+      "sortOrder": 1
+    },
+    {
+      "id": "dev-stagebox-a",
+      "role": "stagebox",
+      "label": "Stagebox A (SR)",
+      "modelName": "32x16 Digital Stagebox",
+      "inputChannels": 32,
+      "outputChannels": 16,
+      "upstreamDeviceId": "dev-foh-mixer",
+      "upstreamStartChannel": 1,
+      "upstreamReturnStartChannel": 1,
+      "sortOrder": 2
+    },
+    {
+      "id": "dev-subsnake-drums",
+      "role": "subsnake",
+      "label": "Drum Subsnake",
+      "modelName": "12ch XLR Subsnake",
+      "inputChannels": 12,
+      "upstreamDeviceId": "dev-stagebox-a",
+      "upstreamStartChannel": 1,
+      "sortOrder": 3
+    }
+  ],
+  "acts": [
+    {
+      "id": "act-festival-base",
+      "name": "Festival Base",
+      "actKind": "festival_base",
+      "sortOrder": 0,
+      "inputs": [
+        {
+          "id": "in-kick",
+          "channelNumber": 1,
+          "sourceName": "Kick In",
+          "phantom48v": false,
+          "signalType": "mic",
+          "gearModelName": "Shure Beta 91A",
+          "gearOwner": "ours",
+          "mixerDeviceId": "dev-foh-mixer",
+          "mixerChannel": 1,
+          "stageboxHop": {
+            "deviceId": "dev-stagebox-a",
+            "deviceLabel": "Stagebox A (SR)",
+            "role": "stagebox",
+            "channel": 1
+          },
+          "origin": "act_only",
+          "isActive": true
+        },
+        {
+          "id": "in-oh-l",
+          "channelNumber": 5,
+          "sourceName": "Overhead L",
+          "phantom48v": true,
+          "stereoGroupKey": "oh-lr",
+          "signalType": "mic",
+          "gearModelName": "Neumann KM 184",
+          "gearOwner": "ours",
+          "mixerDeviceId": "dev-foh-mixer",
+          "mixerChannel": 5,
+          "stageboxHop": {
+            "deviceId": "dev-stagebox-a",
+            "deviceLabel": "Stagebox A (SR)",
+            "role": "stagebox",
+            "channel": 5
+          },
+          "origin": "act_only",
+          "isActive": true
+        },
+        {
+          "id": "in-oh-r",
+          "channelNumber": 6,
+          "sourceName": "Overhead R",
+          "phantom48v": true,
+          "stereoGroupKey": "oh-lr",
+          "signalType": "mic",
+          "gearModelName": "Neumann KM 184",
+          "gearOwner": "ours",
+          "mixerDeviceId": "dev-foh-mixer",
+          "mixerChannel": 6,
+          "stageboxHop": {
+            "deviceId": "dev-stagebox-a",
+            "deviceLabel": "Stagebox A (SR)",
+            "role": "stagebox",
+            "channel": 6
+          },
+          "origin": "act_only",
+          "isActive": true
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out-mon-1",
+          "outputNumber": 1,
+          "busName": "Mix 1 (Lead Vox)",
+          "destinationLabel": "Downstage Center Wedge",
+          "signalType": "line",
+          "destinationModelName": "12\" Floor Monitor",
+          "destinationOwner": "ours",
+          "mixerDeviceId": "dev-foh-mixer",
+          "mixerOutputLabel": "Out 1",
+          "returnDeviceId": "dev-stagebox-a",
+          "returnChannel": 1,
+          "stageboxHop": {
+            "deviceId": "dev-stagebox-a",
+            "deviceLabel": "Stagebox A (SR)",
+            "role": "stagebox",
+            "channel": 1
+          },
+          "origin": "act_only",
+          "isActive": true
+        }
+      ]
+    },
+    {
+      "id": "act-headliner",
+      "name": "The Midnight Resonators",
+      "actKind": "act",
+      "sortOrder": 1,
+      "setStartAt": "2026-07-15T21:00:00.000Z",
+      "setEndAt": "2026-07-15T22:30:00.000Z",
+      "inputs": [
+        {
+          "id": "in-kick-h",
+          "channelNumber": 1,
+          "sourceName": "Kick In",
+          "phantom48v": true,
+          "signalType": "mic",
+          "gearModelName": "Shure Beta 91A",
+          "gearOwner": "ours",
+          "mixerDeviceId": "dev-foh-mixer",
+          "mixerChannel": 1,
+          "stageboxHop": {
+            "deviceId": "dev-stagebox-a",
+            "deviceLabel": "Stagebox A (SR)",
+            "role": "stagebox",
+            "channel": 1
+          },
+          "origin": "overridden_base",
+          "isActive": true
+        },
+        {
+          "id": "in-keys-l",
+          "channelNumber": 13,
+          "sourceName": "Keys L",
+          "phantom48v": true,
+          "stereoGroupKey": "keys-lr",
+          "signalType": "line",
+          "gearModelName": "Radial J48 Stereo",
+          "gearOwner": "artist",
+          "mixerDeviceId": "dev-foh-mixer",
+          "mixerChannel": 13,
+          "stageboxHop": {
+            "deviceId": "dev-stagebox-a",
+            "deviceLabel": "Stagebox A (SR)",
+            "role": "stagebox",
+            "channel": 13
+          },
+          "origin": "act_only",
+          "isActive": true
+        },
+        {
+          "id": "in-keys-r",
+          "channelNumber": 14,
+          "sourceName": "Keys R",
+          "phantom48v": true,
+          "stereoGroupKey": "keys-lr",
+          "signalType": "line",
+          "gearModelName": "Radial J48 Stereo",
+          "gearOwner": "artist",
+          "mixerDeviceId": "dev-foh-mixer",
+          "mixerChannel": 14,
+          "stageboxHop": {
+            "deviceId": "dev-stagebox-a",
+            "deviceLabel": "Stagebox A (SR)",
+            "role": "stagebox",
+            "channel": 14
+          },
+          "origin": "act_only",
+          "isActive": true
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out-mon-1-h",
+          "outputNumber": 1,
+          "busName": "Mix 1 (Lead Vox)",
+          "destinationLabel": "Downstage Center Wedge",
+          "signalType": "line",
+          "destinationModelName": "12\" Floor Monitor",
+          "destinationOwner": "ours",
+          "mixerDeviceId": "dev-foh-mixer",
+          "mixerOutputLabel": "Out 1",
+          "returnDeviceId": "dev-stagebox-a",
+          "returnChannel": 1,
+          "origin": "inherited_base",
+          "isActive": true
+        }
+      ]
+    }
+  ]
+}

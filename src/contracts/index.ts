@@ -1,0 +1,80 @@
+// Copyright (C) 2026 StageBus Contributors
+// SPDX-License-Identifier: MIT
+
+/**
+ * Versioned cross-app interchange contracts (`wss-speaker-v1`, `wss-project-v1`,
+ * `patch-manifest-v1`), lightweight built-in speaker catalog, acoustic summary parser,
+ * zero-dependency runtime validators, and cross-origin URL handoff helpers (`stagebus/contracts`).
+ */
+
+export type {
+  AcousticProfileSummary,
+  PolarSliceCurve,
+  WssAtmosphere,
+  WssAudienceSurface,
+  WssBalloonSymmetry,
+  WssBandSelection,
+  WssBuiltinSpeakerInfo,
+  WssCabinetDimensionsMeters,
+  WssColormapConfig,
+  WssDirectivityBalloonJson,
+  WssDspFilterConfig,
+  WssDspGroup,
+  WssNominalDispersionDeg,
+  WssPlanBounds,
+  WssPlanarReflector,
+  WssPointSource,
+  WssProjectBundle,
+  WssProjectScene,
+  WssSectionBounds,
+  WssSpeakerCategory,
+  WssSpeakerJson,
+  WssSpeakerOriginKind,
+  WssSpeakerPassbandHz,
+  WssStageSpeakerPosition,
+  WssSubArray,
+  WssSubArrayMode,
+  WssVec3,
+  WssVirtualMic,
+} from './wss-types.js';
+
+export { WSS_BUILTIN_SPEAKERS, getWssBuiltinSpeakerById } from './wss-builtins.js';
+export { buildAcousticProfileSummary, parseWssSpeakerJson } from './wss-speaker-parser.js';
+export { createGoldenWssProjectTemplate, extractWssSpeakerPositions } from './wss-positions.js';
+
+export type {
+  EffectiveInputPatch,
+  EffectiveOutputPatch,
+  EffectivePatchOrigin,
+  EventAct,
+  EventActKind,
+  EventPatchDevice,
+  EventPatchDeviceRole,
+  PatchGearOwner,
+  PatchManifestEventMetadata,
+  PatchManifestV1,
+  PatchStageboxHop,
+} from './patch-manifest.js';
+
+export {
+  isPatchManifestV1,
+  isWssProjectV1,
+  isWssSpeakerV1,
+  validatePatchManifestV1,
+  validateWssProjectV1,
+  validateWssSpeakerV1,
+  type ValidationIssue,
+  type ValidationResult,
+} from './validators.js';
+
+export {
+  buildImportDeepLink,
+  decodeFragmentPayload,
+  encodeFragmentPayload,
+  isOriginAllowed,
+  parseImportDeepLink,
+  type BuildImportDeepLinkOptions,
+  type ContractFormatId,
+  type ParseImportDeepLinkOptions,
+  type ParsedImportDeepLink,
+} from './handoff.js';
