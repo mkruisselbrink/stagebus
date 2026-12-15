@@ -99,7 +99,7 @@ export const sbusChartPanelStyles = css`
   select {
     -webkit-appearance: none;
     appearance: none;
-    background-image: url("${unsafeCSS(SBUS_SELECT_CHEVRON_DATA_URI)}");
+    background-image: url('${unsafeCSS(SBUS_SELECT_CHEVRON_DATA_URI)}');
     background-repeat: no-repeat;
     background-position: right 7px center;
     background-size: 10px 6px;

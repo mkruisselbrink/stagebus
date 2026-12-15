@@ -125,10 +125,7 @@ export const sbusTokensCss = css`
       --sbus-danger-bg-hover,
       light-dark(#f8d0d0, rgba(229, 83, 75, 0.26))
     );
-    --_sbus-danger-border: var(
-      --sbus-danger-border,
-      light-dark(#dc2626, rgba(229, 83, 75, 0.48))
-    );
+    --_sbus-danger-border: var(--sbus-danger-border, light-dark(#dc2626, rgba(229, 83, 75, 0.48)));
     --_sbus-bevel-top: var(
       --sbus-bevel-top,
       light-dark(rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.06))

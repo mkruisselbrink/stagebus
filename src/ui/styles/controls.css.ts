@@ -10,7 +10,7 @@ import { css, unsafeCSS } from 'lit';
  * paired with `appearance: none` for consistent cross-browser `<select>` arrow spacing.
  */
 export const SBUS_SELECT_CHEVRON_DATA_URI =
-  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6' fill='none'%3E%3Cpath d='M1.5 1.25L5 4.75L8.5 1.25' stroke='%239c958d' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E";
+  'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2210%22 height=%226%22 viewBox=%220 0 10 6%22 fill=%22none%22%3E%3Cpath d=%22M1.5 1.25L5 4.75L8.5 1.25%22 stroke=%22%239c958d%22 stroke-width=%221.5%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E';
 
 /**
  * Shared button, input, select, checkbox, tablist, swatch, badge, focus-ring, and SR-only styles.
@@ -45,7 +45,7 @@ export const sbusControlsCss = css`
   select {
     -webkit-appearance: none;
     appearance: none;
-    background-image: url("${unsafeCSS(SBUS_SELECT_CHEVRON_DATA_URI)}");
+    background-image: url('${unsafeCSS(SBUS_SELECT_CHEVRON_DATA_URI)}');
     background-repeat: no-repeat;
     background-position: right 8px center;
     background-size: 10px 6px;
