@@ -65,13 +65,47 @@ export interface ExecuteScreenshotSpecOptions {
   readonly defaultPadding?: number;
 }
 
+/**
+ * Waits for `document.fonts.ready`, two recursive Shadow-DOM Lit `updateComplete` passes,
+ * and two `requestAnimationFrame` ticks so custom elements and layout have settled.
+ */
+export async function waitForLitUiSettled(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    if (document.fonts && 'ready' in document.fonts) {
+      await document.fonts.ready;
+    }
+
+    const flushLitUpdates = async (): Promise<void> => {
+      const pending: Promise<unknown>[] = [];
+      const visit = (root: Document | ShadowRoot): void => {
+        const elements = root.querySelectorAll('*');
+        for (const el of elements) {
+          const maybeLit = el as Element & { updateComplete?: Promise<unknown> };
+          if (maybeLit.updateComplete && typeof maybeLit.updateComplete.then === 'function') {
+            pending.push(maybeLit.updateComplete);
+          }
+          if (el.shadowRoot) {
+            visit(el.shadowRoot);
+          }
+        }
+      };
+      visit(document);
+      if (pending.length > 0) {
+        await Promise.all(pending);
+      }
+    };
+
+    await flushLitUpdates();
+    await flushLitUpdates();
+
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    );
+  });
+}
+
 async function defaultWaitForUiSettled(page: Page): Promise<void> {
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-      ),
-  );
+  await waitForLitUiSettled(page);
 }
 
 /**

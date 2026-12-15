@@ -9,9 +9,11 @@
     "url": "https://github.com/mkruisselbrink/stagebus.git"
   },
   "files": [
-    "dist"
+    "dist",
+    "tsconfig.base.json"
   ],
   "exports": {
+    "./tsconfig.base.json": "./tsconfig.base.json",
     "./utils": {
       "types": "./dist/utils/index.d.ts",
       "import": "./dist/utils/index.js"

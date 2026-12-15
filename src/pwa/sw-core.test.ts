@@ -166,4 +166,118 @@ describe('sw-core', () => {
     );
     expect(await cachedPrecacheRes.text()).toBe('precached:/assets/precached.js');
   });
+
+  it('preserves named caches matching prefix during cleanup', async () => {
+    const storage = new MockCacheStorage();
+    await storage.open('sm-precache-v1');
+    await storage.open('sm-precache-v2');
+    await storage.open('sm-manuals-v1');
+    await storage.open('other-cache');
+
+    expect(
+      selectObsoleteCaches(await storage.keys(), 'sm-precache-v2', 'sm-', ['sm-manuals-v1']),
+    ).toEqual(['sm-precache-v1']);
+
+    const deleted = await cleanupOldCaches(storage, 'sm-precache-v2', 'sm-', ['sm-manuals-v1']);
+    expect(deleted).toEqual(['sm-precache-v1']);
+    expect(await storage.keys()).toEqual(['sm-precache-v2', 'sm-manuals-v1', 'other-cache']);
+  });
+
+  it('excludes configured path prefixes unless matched by offlineCacheRoutes', async () => {
+    const origin = 'https://soundtools.example';
+    const opts = {
+      excludePathPrefixes: ['/api/', '/hardware/'],
+      offlineCacheRoutes: [
+        { pathPrefix: '/api/manuals/', pathSuffix: '.pdf', cacheName: 'sm-manuals-v1' },
+      ],
+    };
+
+    expect(
+      shouldInterceptSameOriginGet('GET', 'https://soundtools.example/api/projects', origin, opts),
+    ).toBe(false);
+    expect(
+      shouldInterceptSameOriginGet('GET', 'https://soundtools.example/hardware/scan', origin, opts),
+    ).toBe(false);
+    expect(
+      shouldInterceptSameOriginGet(
+        'GET',
+        'https://soundtools.example/api/manuals/x32.json',
+        origin,
+        opts,
+      ),
+    ).toBe(false);
+    expect(
+      shouldInterceptSameOriginGet(
+        'GET',
+        'https://soundtools.example/api/manuals/x32.pdf',
+        origin,
+        opts,
+      ),
+    ).toBe(true);
+
+    // Direct handleServiceWorkerFetch on excluded path passes through without caching
+    const storage = new MockCacheStorage();
+    const apiFetch = vi.fn().mockResolvedValue(new Response('live-api', { status: 200 }));
+    const apiReq = new Request('https://soundtools.example/api/projects');
+    const apiRes = await handleServiceWorkerFetch(apiReq, storage, 'sm-v1', apiFetch, opts);
+    expect(await apiRes.text()).toBe('live-api');
+    const appCache = await storage.open('sm-v1');
+    expect(await appCache.match(apiReq)).toBeUndefined();
+  });
+
+  it('serves offlineCacheRoutes network-first without writing to app cache and falls back to named cache', async () => {
+    const storage = new MockCacheStorage();
+    const manualsCache = await storage.open('sm-manuals-v1');
+    const manualUrl = 'https://soundtools.example/api/manuals/x32.pdf';
+    await manualsCache.put(
+      new Request(manualUrl),
+      new Response('cached-pdf-bytes', {
+        status: 200,
+        headers: { 'Content-Type': 'application/pdf' },
+      }),
+    );
+
+    const opts = {
+      crossOriginIsolation: false,
+      excludePathPrefixes: ['/api/'],
+      offlineCacheRoutes: [
+        { pathPrefix: '/api/manuals/', pathSuffix: '.pdf', cacheName: 'sm-manuals-v1' },
+      ],
+    };
+
+    // Online: returns fresh network response and does NOT write into app shell cache
+    const onlineFetch = vi.fn().mockResolvedValue(new Response('fresh-pdf-bytes', { status: 200 }));
+    const onlineRes = await handleServiceWorkerFetch(
+      new Request(manualUrl),
+      storage,
+      'sm-shell-v1',
+      onlineFetch,
+      opts,
+    );
+    expect(await onlineRes.text()).toBe('fresh-pdf-bytes');
+    const shellCache = await storage.open('sm-shell-v1');
+    expect(await shellCache.match(new Request(manualUrl))).toBeUndefined();
+
+    // Offline: falls back to dedicated 'sm-manuals-v1' cache
+    const offlineFetch = vi.fn().mockRejectedValue(new Error('Offline'));
+    const offlineRes = await handleServiceWorkerFetch(
+      new Request(manualUrl),
+      storage,
+      'sm-shell-v1',
+      offlineFetch,
+      opts,
+    );
+    expect(offlineRes.status).toBe(200);
+    expect(await offlineRes.text()).toBe('cached-pdf-bytes');
+
+    // Offline miss: returns 503
+    const missRes = await handleServiceWorkerFetch(
+      new Request('https://soundtools.example/api/manuals/missing.pdf'),
+      storage,
+      'sm-shell-v1',
+      offlineFetch,
+      opts,
+    );
+    expect(missRes.status).toBe(503);
+  });
 });

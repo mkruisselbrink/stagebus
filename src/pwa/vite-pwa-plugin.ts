@@ -6,8 +6,70 @@
  * offline precaching and opt-in Cross-Origin Isolation (`COOP`/`COEP`/`CORP`).
  */
 
+import fs from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import path from 'node:path';
 import type { Plugin } from 'vite';
+import type { OfflineCacheRoute } from './sw-core.js';
+
+export type { OfflineCacheRoute };
+
+/** Options configuring {@link sbusLocalDevPlugin} local source aliasing. */
+export interface SbusLocalDevPluginOptions {
+  /** Base directory used to resolve relative `LOCAL_STAGEBUS` paths. Defaults to `process.cwd()`. */
+  readonly baseDir?: string;
+  /** Additional directories permitted by Vite's `server.fs.allow`. */
+  readonly allowDirs?: readonly string[];
+}
+
+/**
+ * Vite plugin that aliases `stagebus/*` imports directly to a local StageBus checkout's
+ * TypeScript sources whenever `process.env.LOCAL_STAGEBUS` is set.
+ */
+export function sbusLocalDevPlugin(options: SbusLocalDevPluginOptions = {}): Plugin {
+  return {
+    name: 'sbus-local-dev-plugin',
+    config() {
+      const raw = process.env.LOCAL_STAGEBUS?.trim();
+      if (!raw) return undefined;
+
+      const baseDir = options.baseDir ?? process.cwd();
+      const fromBase = path.resolve(baseDir, raw);
+      const fromCwd = path.resolve(process.cwd(), raw);
+      const localRoot = fs.existsSync(path.join(fromBase, 'src'))
+        ? fromBase
+        : fs.existsSync(path.join(fromCwd, 'src'))
+          ? fromCwd
+          : fromBase;
+      const localSrc = path.join(localRoot, 'src');
+
+      return {
+        resolve: {
+          alias: [
+            { find: 'stagebus/pwa/client', replacement: path.join(localSrc, 'pwa/register-sw.ts') },
+            { find: 'stagebus/pwa/sw', replacement: path.join(localSrc, 'pwa/sw-core.ts') },
+            {
+              find: 'stagebus/pwa/vite',
+              replacement: path.join(localSrc, 'pwa/vite-pwa-plugin.ts'),
+            },
+            { find: 'stagebus/pwa/wco', replacement: path.join(localSrc, 'pwa/wco.ts') },
+            {
+              find: 'stagebus/doc-tools/e2e-coverage-fixture',
+              replacement: path.join(localSrc, 'doc-tools/e2e-coverage-fixture.ts'),
+            },
+            { find: /^stagebus\/([^/]+)$/, replacement: path.join(localSrc, '$1/index.ts') },
+          ],
+          dedupe: ['lit'],
+        },
+        server: {
+          fs: {
+            allow: Array.from(new Set([baseDir, localRoot, ...(options.allowDirs ?? [])])),
+          },
+        },
+      };
+    },
+  };
+}
 
 /** HTTP response headers enabling `SharedArrayBuffer` (`crossOriginIsolated === true`). */
 export const CROSS_ORIGIN_ISOLATION_HEADERS: Readonly<Record<string, string>> = {
@@ -27,12 +89,24 @@ export interface SbusPwaPluginOptions {
    * `WebSoundMeter` and `WebSpeakerSim`); set `false` for apps without `SharedArrayBuffer`.
    */
   readonly crossOriginIsolation?: boolean;
+  /** Pathname prefixes never intercepted or cached unless matched by `offlineCacheRoutes`. */
+  readonly excludePathPrefixes?: readonly string[];
+  /** Cache names preserved during Service Worker `activate` cleanup even if matching `cachePrefix`. */
+  readonly preserveCacheNames?: readonly string[];
+  /** Network-first routes falling back to a dedicated named cache without writing to the app shell cache. */
+  readonly offlineCacheRoutes?: readonly OfflineCacheRoute[];
 }
 
 /** Options for `buildServiceWorkerScript`. */
 export interface BuildServiceWorkerScriptOptions {
   /** Whether the generated Service Worker attaches `COOP`/`COEP`/`CORP` headers. Defaults to `true`. */
   readonly crossOriginIsolation?: boolean;
+  /** Pathname prefixes never intercepted or cached unless matched by `offlineCacheRoutes`. */
+  readonly excludePathPrefixes?: readonly string[];
+  /** Cache names preserved during Service Worker `activate` cleanup even if matching `cachePrefix`. */
+  readonly preserveCacheNames?: readonly string[];
+  /** Network-first routes falling back to a dedicated named cache without writing to the app shell cache. */
+  readonly offlineCacheRoutes?: readonly OfflineCacheRoute[];
 }
 
 /** Computes a deterministic 10-hex-character hash over a list of asset paths. */
@@ -58,6 +132,9 @@ export function buildServiceWorkerScript(
   options: BuildServiceWorkerScriptOptions = {},
 ): string {
   const crossOriginIsolation = options.crossOriginIsolation ?? true;
+  const excludePathPrefixes = options.excludePathPrefixes ?? [];
+  const preserveCacheNames = options.preserveCacheNames ?? [];
+  const offlineCacheRoutes = options.offlineCacheRoutes ?? [];
   const wrapResponseHelper = crossOriginIsolation
     ? `function wrapResponse(response) {
   if (!response || response.status === 0 || response.type === 'opaque') {
@@ -92,8 +169,23 @@ export function buildServiceWorkerScript(
 const CACHE_PREFIX = ${JSON.stringify(cachePrefix)};
 const CACHE_NAME = ${JSON.stringify(cacheName)};
 const PRECACHE_URLS = ${JSON.stringify(precacheUrls)};
+const EXCLUDE_PATH_PREFIXES = ${JSON.stringify(excludePathPrefixes)};
+const PRESERVE_CACHE_NAMES = ${JSON.stringify(preserveCacheNames)};
+const OFFLINE_CACHE_ROUTES = ${JSON.stringify(offlineCacheRoutes)};
 
 ${wrapResponseHelper}
+
+function matchOfflineCacheRoute(pathname) {
+  for (const route of OFFLINE_CACHE_ROUTES) {
+    if (
+      pathname.startsWith(route.pathPrefix) &&
+      (route.pathSuffix === undefined || pathname.endsWith(route.pathSuffix))
+    ) {
+      return route;
+    }
+  }
+  return null;
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -112,7 +204,7 @@ self.addEventListener('activate', (event) => {
     (async () => {
       const keys = await caches.keys();
       for (const key of keys) {
-        if (key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME) {
+        if (key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME && !PRESERVE_CACHE_NAMES.includes(key)) {
           await caches.delete(key);
         }
       }
@@ -127,6 +219,41 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/@vite') || url.searchParams.has('html-proxy')) return;
+
+  const offlineRoute = matchOfflineCacheRoute(url.pathname);
+  if (offlineRoute) {
+    event.respondWith(
+      (async () => {
+        try {
+          const networkResponse = await fetch(request);
+          if (networkResponse && networkResponse.ok) {
+            return wrapResponse(networkResponse);
+          }
+          const routeCache = await caches.open(offlineRoute.cacheName);
+          const cachedFallback = await routeCache.match(request);
+          if (cachedFallback) {
+            return wrapResponse(cachedFallback);
+          }
+          if (networkResponse) {
+            return wrapResponse(networkResponse);
+          }
+        } catch {
+          const routeCache = await caches.open(offlineRoute.cacheName);
+          const cachedFallback = await routeCache.match(request);
+          if (cachedFallback) {
+            return wrapResponse(cachedFallback);
+          }
+        }
+        return new Response('Offline and resource not in cache.', {
+          status: 503,
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+        });
+      })()
+    );
+    return;
+  }
+
+  if (EXCLUDE_PATH_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))) return;
 
   event.respondWith(
     (async () => {
@@ -199,7 +326,16 @@ export function sbusPwaPlugin(options: SbusPwaPluginOptions): Plugin {
     cacheVersion = 'v1',
     staticPaths = DEFAULT_STATIC_PATHS,
     crossOriginIsolation = true,
+    excludePathPrefixes,
+    preserveCacheNames,
+    offlineCacheRoutes,
   } = options;
+  const swOptions: BuildServiceWorkerScriptOptions = {
+    crossOriginIsolation,
+    excludePathPrefixes,
+    preserveCacheNames,
+    offlineCacheRoutes,
+  };
   const devPrecache = ['/', ...staticPaths];
   const devCacheName = `${cachePrefix}${cacheVersion}-dev`;
 
@@ -213,11 +349,7 @@ export function sbusPwaPlugin(options: SbusPwaPluginOptions): Plugin {
     if (reqUrl && reqUrl.split('?')[0] === '/sw.js') {
       res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
       res.setHeader('Cache-Control', 'no-cache');
-      res.end(
-        buildServiceWorkerScript(cachePrefix, devCacheName, devPrecache, {
-          crossOriginIsolation,
-        }),
-      );
+      res.end(buildServiceWorkerScript(cachePrefix, devCacheName, devPrecache, swOptions));
       return;
     }
     next();
@@ -246,9 +378,7 @@ export function sbusPwaPlugin(options: SbusPwaPluginOptions): Plugin {
       this.emitFile({
         type: 'asset',
         fileName: 'sw.js',
-        source: buildServiceWorkerScript(cachePrefix, cacheName, Array.from(urls), {
-          crossOriginIsolation,
-        }),
+        source: buildServiceWorkerScript(cachePrefix, cacheName, Array.from(urls), swOptions),
       });
     },
   };
