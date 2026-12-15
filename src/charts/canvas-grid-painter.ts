@@ -60,7 +60,7 @@ export function drawChartGridAndAxes(
     const py = top + (1.0 - normY) * height;
     const isZero = Math.abs(yVal) < 1e-5;
 
-    ctx.strokeStyle = isZero ? '#475569' : '#1e293b';
+    ctx.strokeStyle = isZero ? '#3e3c42' : '#232226';
     ctx.lineWidth = isZero ? 1.25 : 1.0;
     ctx.beginPath();
     ctx.moveTo(left, py);
@@ -103,7 +103,7 @@ export function drawChartGridAndAxes(
       const px = left + normX * width;
       const isZero = Math.abs(xVal) < 1e-5;
 
-      ctx.strokeStyle = isZero ? '#475569' : '#1e293b';
+      ctx.strokeStyle = isZero ? '#3e3c42' : '#232226';
       ctx.lineWidth = isZero ? 1.25 : 1.0;
       ctx.beginPath();
       ctx.moveTo(px, top);
@@ -123,7 +123,7 @@ export function drawChartGridAndAxes(
       const px = left + normX * width;
       const isZero = Math.abs(xVal) < 1e-5;
 
-      ctx.strokeStyle = isZero ? '#475569' : '#1e293b';
+      ctx.strokeStyle = isZero ? '#3e3c42' : '#232226';
       ctx.lineWidth = isZero ? 1.25 : 1.0;
       ctx.beginPath();
       ctx.moveTo(px, top);

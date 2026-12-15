@@ -16,22 +16,22 @@ import { css, unsafeCSS } from 'lit';
 export const sbusChartPanelStyles = css`
   :host {
     color-scheme: dark;
-    accent-color: var(--sbus-accent-bright, #38bdf8);
+    accent-color: var(--sbus-accent-bright, #e5964e);
     display: flex;
     flex-direction: column;
     width: 100%;
     height: 100%;
     min-height: 150px;
-    background: var(--sbus-bg-canvas, #090d16);
-    border: 1px solid var(--sbus-border, #1e293b);
-    border-radius: 6px;
+    background: var(--sbus-bg-canvas, #0a0a0b);
+    border: 1px solid var(--sbus-border-subtle, #262529);
+    border-radius: var(--sbus-radius-md, 4px);
     overflow: hidden;
     position: relative;
     flex: 1 1 0;
   }
 
   :where(button, select, input, [tabindex]):focus-visible {
-    outline: 2px solid var(--sbus-accent-bright, #38bdf8);
+    outline: 2px solid var(--sbus-accent-bright, #e5964e);
     outline-offset: 2px;
   }
 
@@ -43,10 +43,10 @@ export const sbusChartPanelStyles = css`
     height: 32px;
     min-height: 32px;
     padding: 0 10px;
-    background: var(--sbus-bg-elevated, #0f172a);
-    border-bottom: 1px solid var(--sbus-border, #1e293b);
+    background: var(--sbus-bg-header, #19191c);
+    border-bottom: 1px solid var(--sbus-border-subtle, #262529);
     font-size: 11.5px;
-    color: var(--sbus-text-primary, #e2e8f0);
+    color: var(--sbus-text-primary, #f4f1ec);
     flex-wrap: nowrap;
     overflow-x: auto;
     overflow-y: hidden;
@@ -86,10 +86,10 @@ export const sbusChartPanelStyles = css`
   select,
   button {
     font: inherit;
-    background-color: var(--sbus-bg-surface, #162033);
-    color: var(--sbus-text-primary, #f8fafc);
-    border: 1px solid var(--sbus-border-strong, #334155);
-    border-radius: 4px;
+    background-color: var(--sbus-bg-elevated, #212125);
+    color: var(--sbus-text-primary, #f4f1ec);
+    border: 1px solid var(--sbus-border-strong, #444248);
+    border-radius: var(--sbus-radius-sm, 3px);
     padding: 2px 7px;
     font-size: 11px;
     cursor: pointer;
@@ -99,7 +99,7 @@ export const sbusChartPanelStyles = css`
   select {
     -webkit-appearance: none;
     appearance: none;
-    background-image: url('${unsafeCSS(SBUS_SELECT_CHEVRON_DATA_URI)}');
+    background-image: url("${unsafeCSS(SBUS_SELECT_CHEVRON_DATA_URI)}");
     background-repeat: no-repeat;
     background-position: right 7px center;
     background-size: 10px 6px;
@@ -108,14 +108,14 @@ export const sbusChartPanelStyles = css`
 
   select option,
   select optgroup {
-    background-color: var(--sbus-bg-elevated, #0f172a);
-    color: var(--sbus-text-primary, #f8fafc);
+    background-color: var(--sbus-bg-header, #19191c);
+    color: var(--sbus-text-primary, #f4f1ec);
   }
 
   @media (hover: hover) {
     select:hover,
     button:hover {
-      border-color: var(--sbus-accent, #38bdf8);
+      border-color: var(--sbus-accent-bright, #e5964e);
     }
   }
 
@@ -144,20 +144,21 @@ export const sbusChartPanelStyles = css`
   }
 
   .tab-btn:is([aria-selected='true'], [data-active='true']) {
-    background: #0284c7;
-    border-color: #38bdf8;
-    color: #ffffff;
+    background: var(--sbus-accent, #c66f2b);
+    border-color: var(--sbus-accent-bright, #e5964e);
+    color: var(--sbus-text-on-accent, #0c0c0d);
+    font-weight: 600;
   }
 
   .tab-btn:is([aria-selected='true'], [data-active='true'])::after {
     content: '';
     position: absolute;
     inset: auto 2px 0;
-    border-block-end: 2px solid #e0f2fe;
+    border-block-end: 2px solid var(--sbus-accent-bright, #e5964e);
   }
 
   .label-muted {
-    color: var(--sbus-text-muted, #94a3b8);
+    color: var(--sbus-text-muted, #9c958d);
     font-size: 11px;
   }
 
@@ -182,7 +183,7 @@ export const sbusChartPanelStyles = css`
     width: 100%;
     height: 100%;
     min-height: 120px;
-    background: var(--sbus-bg-canvas, #090d16);
+    background: var(--sbus-bg-canvas, #0a0a0b);
     user-select: none;
     touch-action: none;
   }
