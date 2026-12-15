@@ -16,18 +16,18 @@ export const sbusPanelsCss = css`
     gap: 6px;
     margin-bottom: 8px;
     padding-bottom: 6px;
-    border-bottom: 1px solid var(--_sbus-border-subtle, #1e293b);
+    border-bottom: 1px solid var(--_sbus-border-subtle);
   }
 
   .sbus-insp-title {
     font-size: 12px;
     font-weight: 700;
-    color: var(--_sbus-text-primary, #f8fafc);
+    color: var(--_sbus-text-primary);
   }
 
   .sbus-insp-subtitle {
     font-size: 10.5px;
-    color: var(--_sbus-text-muted, #94a3b8);
+    color: var(--_sbus-text-muted);
     margin-top: 4px;
     margin-bottom: 6px;
     line-height: 1.35;
@@ -50,7 +50,7 @@ export const sbusPanelsCss = css`
 
   .sbus-field-label {
     font-size: 10px;
-    color: var(--_sbus-text-muted, #94a3b8);
+    color: var(--_sbus-text-muted);
     font-weight: 500;
   }
 
@@ -62,11 +62,17 @@ export const sbusPanelsCss = css`
   }
 
   .sbus-form-section {
-    margin-bottom: 8px;
-    padding: 7px 8px;
-    background: var(--_sbus-bg-card, #080d19);
-    border: 1px solid var(--_sbus-border-subtle, #1e293b);
-    border-radius: 5px;
+    margin-bottom: 10px;
+    padding: 10px 0 2px;
+    background: transparent;
+    border: 0;
+    border-top: 1px solid var(--_sbus-border-subtle);
+    border-radius: 0;
+  }
+
+  .sbus-form-section:first-child {
+    border-top: 0;
+    padding-top: 2px;
   }
 
   .sbus-form-section:last-child {
@@ -78,11 +84,11 @@ export const sbusPanelsCss = css`
     align-items: center;
     justify-content: space-between;
     gap: 6px;
-    font-size: 10.5px;
+    font-size: 10px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--_sbus-text-muted, #94a3b8);
+    letter-spacing: 0.06em;
+    color: var(--_sbus-text-muted);
     margin-bottom: 6px;
   }
 
@@ -112,7 +118,7 @@ export const sbusPanelsCss = css`
   .sbus-mini-field > span,
   .sbus-mini-field > label {
     font-size: 9.5px;
-    color: var(--_sbus-text-muted, #94a3b8);
+    color: var(--_sbus-text-muted);
     font-family: var(--_sbus-font-mono, monospace);
   }
 
@@ -123,10 +129,11 @@ export const sbusPanelsCss = css`
     overflow: hidden;
     text-overflow: ellipsis;
     font: inherit;
-    background-color: var(--_sbus-bg-input, #090d16);
-    color: var(--_sbus-text-primary, #f8fafc);
-    border: 1px solid var(--_sbus-border-strong, #334155);
-    border-radius: var(--_sbus-radius-sm, 4px);
+    background-color: var(--_sbus-bg-input);
+    color: var(--_sbus-text-primary);
+    border: 1px solid var(--_sbus-border-strong);
+    border-radius: var(--_sbus-radius-sm, 3px);
+    box-shadow: inset 0 1px 2px var(--_sbus-inset-shadow);
     padding: 3px 6px;
     font-size: 11px;
   }
@@ -143,9 +150,9 @@ export const sbusPanelsCss = css`
 
   .sbus-eq-card {
     padding: 5px 6px;
-    border: 1px solid var(--_sbus-border-subtle, #1e293b);
-    border-radius: var(--_sbus-radius-sm, 4px);
-    background: var(--_sbus-bg-panel, #0b1120);
+    border: 1px solid var(--_sbus-border-subtle);
+    border-radius: var(--_sbus-radius-sm, 3px);
+    background: var(--_sbus-bg-card);
     margin-bottom: 5px;
   }
 
@@ -165,10 +172,11 @@ export const sbusPanelsCss = css`
     flex: 1;
     min-width: 0;
     font: inherit;
-    background-color: var(--_sbus-bg-input, #090d16);
-    color: var(--_sbus-text-primary, #f8fafc);
-    border: 1px solid var(--_sbus-border-strong, #334155);
-    border-radius: var(--_sbus-radius-sm, 4px);
+    background-color: var(--_sbus-bg-input);
+    color: var(--_sbus-text-primary);
+    border: 1px solid var(--_sbus-border-strong);
+    border-radius: var(--_sbus-radius-sm, 3px);
+    box-shadow: inset 0 1px 2px var(--_sbus-inset-shadow);
     padding: 2px 22px 2px 6px;
     background-position: right 6px center;
     font-size: 11px;
@@ -176,7 +184,7 @@ export const sbusPanelsCss = css`
 
   .sbus-eq-tip {
     font-size: 10px;
-    color: var(--_sbus-text-muted, #94a3b8);
+    color: var(--_sbus-text-muted);
     margin-bottom: 6px;
   }
 
@@ -195,11 +203,11 @@ export const sbusPanelsCss = css`
     justify-content: space-between;
     gap: 6px;
     padding: 3px 2px 5px;
-    font-size: 10.5px;
+    font-size: 10px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--_sbus-text-muted, #94a3b8);
+    letter-spacing: 0.06em;
+    color: var(--_sbus-text-muted);
   }
 
   .sbus-tree-actions {

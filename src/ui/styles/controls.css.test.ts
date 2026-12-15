@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { SBUS_SELECT_CHEVRON_DATA_URI, sbusControlsCss } from './controls.css.js';
 import { sbusPanelsCss } from './panels.css.js';
-import { sbusTokensCss } from './tokens.css.js';
+import { SBUS_ROOT_TOKENS_CSS, sbusTokensCss } from './tokens.css.js';
 
 describe('sbusControlsCss & sbusPanelsCss select styling', () => {
   it('applies appearance: none with inset SVG chevron and preserved background-image on select controls', () => {
@@ -16,12 +16,15 @@ describe('sbusControlsCss & sbusPanelsCss select styling', () => {
     expect(controlsCss).toContain('.sbus-tabs');
     expect(controlsCss).toContain(".sbus-tab-btn[aria-selected='true']");
 
+    expect(controlsCss).toContain('.sbus-tree-toggle-btn');
+
     const tokensCss = sbusTokensCss.toString();
     expect(tokensCss).toContain('color-scheme: var(--sbus-color-scheme, dark)');
     expect(tokensCss).toContain('light-dark(');
+    expect(SBUS_ROOT_TOKENS_CSS).toContain('--sbus-accent-bright');
 
     const panelsCss = sbusPanelsCss.toString();
-    expect(panelsCss).toContain('background-color: var(--_sbus-bg-input, #090d16)');
+    expect(panelsCss).toContain('background-color: var(--_sbus-bg-input)');
     expect(panelsCss).not.toMatch(/\.sbus-mini-field select\s*\{[^}]*\bbackground:/);
     expect(panelsCss).not.toMatch(/\.sbus-eq-card-top select\s*\{[^}]*\bbackground:/);
   });

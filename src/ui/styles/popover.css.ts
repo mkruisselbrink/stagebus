@@ -12,10 +12,10 @@ import { css } from 'lit';
  */
 export const sbusPopoverCss = css`
   .sbus-popover {
-    background: var(--_sbus-bg-header, #0f172a);
-    color: var(--_sbus-text-primary, #f8fafc);
-    border: 1px solid var(--_sbus-border-strong, #334155);
-    border-radius: 7px;
+    background: var(--_sbus-bg-header);
+    color: var(--_sbus-text-primary);
+    border: 1px solid var(--_sbus-border-strong);
+    border-radius: var(--_sbus-radius-lg, 6px);
     padding: 10px 12px;
     min-inline-size: 240px;
     max-inline-size: min(340px, 94vw);
@@ -64,7 +64,7 @@ export const sbusPopoverCss = css`
     }
 
     .sbus-popover::backdrop {
-      background: rgba(2, 6, 23, 0.58);
+      background: rgba(12, 12, 13, 0.62);
     }
 
     @media (display-mode: standalone) and (pointer: coarse) {
@@ -78,8 +78,8 @@ export const sbusPopoverCss = css`
     font-size: 10px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--_sbus-text-muted, #94a3b8);
+    letter-spacing: 0.06em;
+    color: var(--_sbus-text-muted);
     margin-bottom: 8px;
   }
 
@@ -98,7 +98,7 @@ export const sbusPopoverCss = css`
   .sbus-popover-row > label,
   .sbus-popover-label {
     font-size: 10.5px;
-    color: var(--_sbus-text-secondary, #cbd5e1);
+    color: var(--_sbus-text-secondary);
     font-weight: 500;
   }
 
@@ -106,10 +106,11 @@ export const sbusPopoverCss = css`
   .sbus-popover-row input[type='number'],
   .sbus-popover-row input[type='text'] {
     inline-size: 100%;
-    background-color: var(--_sbus-bg-input, #090d16);
-    color: var(--_sbus-text-primary, #f8fafc);
-    border: 1px solid var(--_sbus-border-strong, #334155);
-    border-radius: 4px;
+    background-color: var(--_sbus-bg-input);
+    color: var(--_sbus-text-primary);
+    border: 1px solid var(--_sbus-border-strong);
+    border-radius: var(--_sbus-radius-sm, 3px);
+    box-shadow: inset 0 1px 2px var(--_sbus-inset-shadow);
     padding: 4px 8px;
     font-size: 11.5px;
   }
@@ -123,7 +124,7 @@ export const sbusPopoverCss = css`
     grid-template-columns: 1fr 1fr;
     gap: 6px;
     padding-top: 8px;
-    border-top: 1px solid var(--_sbus-border-subtle, #1e293b);
+    border-top: 1px solid var(--_sbus-border-subtle);
   }
 
   @media (pointer: coarse) {

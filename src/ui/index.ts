@@ -6,7 +6,7 @@
  * reactive controllers, keyboard shortcut routing, and inspector primitives.
  */
 
-export { sbusTokensCss } from './styles/tokens.css.js';
+export { SBUS_ROOT_TOKENS_CSS, sbusTokensCss } from './styles/tokens.css.js';
 export { SBUS_SELECT_CHEVRON_DATA_URI, sbusControlsCss } from './styles/controls.css.js';
 export { sbusPanelsCss } from './styles/panels.css.js';
 export { sbusPopoverCss } from './styles/popover.css.js';

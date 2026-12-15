@@ -6,11 +6,11 @@
 import { css, unsafeCSS } from 'lit';
 
 /**
- * URL-encoded `10x6` SVG chevron (`#cbd5e1` Slate-300, >11:1 contrast on Slate-950 inputs)
+ * URL-encoded `10x6` SVG chevron (`#9c958d` warm-neutral midtone, legible on both light and dark inputs)
  * paired with `appearance: none` for consistent cross-browser `<select>` arrow spacing.
  */
 export const SBUS_SELECT_CHEVRON_DATA_URI =
-  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6' fill='none'%3E%3Cpath d='M1.5 1.25L5 4.75L8.5 1.25' stroke='%23cbd5e1' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E";
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6' fill='none'%3E%3Cpath d='M1.5 1.25L5 4.75L8.5 1.25' stroke='%239c958d' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E";
 
 /**
  * Shared button, input, select, checkbox, tablist, swatch, badge, focus-ring, and SR-only styles.
@@ -31,7 +31,8 @@ export const sbusControlsCss = css`
     background-color: var(--_sbus-bg-input);
     color: var(--_sbus-text-primary);
     border: 1px solid var(--_sbus-border-strong);
-    border-radius: var(--_sbus-radius-sm, 4px);
+    border-radius: var(--_sbus-radius-sm, 3px);
+    box-shadow: inset 0 1px 2px var(--_sbus-inset-shadow);
     padding: 3px 6px;
     font-size: 11.5px;
   }
@@ -75,12 +76,15 @@ export const sbusControlsCss = css`
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 4px;
+    gap: 5px;
     font: inherit;
     background: var(--_sbus-bg-elevated);
     color: var(--_sbus-text-secondary);
     border: 1px solid var(--_sbus-border-strong);
-    border-radius: var(--_sbus-radius-sm, 4px);
+    border-radius: var(--_sbus-radius-sm, 3px);
+    box-shadow:
+      inset 0 1px 0 var(--_sbus-bevel-top),
+      0 1px 1px var(--_sbus-bevel-bottom);
     padding: 3px 8px;
     font-size: 11px;
     font-weight: 500;
@@ -186,6 +190,31 @@ export const sbusControlsCss = css`
     color: var(--_sbus-text-on-accent, #ffffff);
   }
 
+  /* Hardware LED-pip keycap toggle for repeated inspector/tree On-Off switches */
+  .sbus-btn.sbus-tree-toggle-btn::before {
+    content: '';
+    inline-size: 6px;
+    block-size: 6px;
+    border-radius: 50%;
+    background: var(--_sbus-border-strong);
+    flex-shrink: 0;
+  }
+
+  .sbus-btn.sbus-tree-toggle-btn:is([aria-pressed='true'], [data-active='true']) {
+    background: var(--_sbus-bg-elevated);
+    border-color: var(--_sbus-border-strong);
+    color: var(--_sbus-text-primary);
+  }
+
+  .sbus-btn.sbus-tree-toggle-btn:is([aria-pressed='true'], [data-active='true'])::before {
+    background: var(--_sbus-accent-bright);
+    box-shadow: 0 0 6px var(--_sbus-accent-bright);
+  }
+
+  .sbus-btn.sbus-tree-toggle-btn.sbus-btn-danger::before {
+    background: var(--_sbus-danger);
+  }
+
   .sbus-tabs {
     display: flex;
     align-items: center;
@@ -278,7 +307,7 @@ export const sbusControlsCss = css`
     cursor: pointer;
   }
 
-  @supports not (accent-color: #38bdf8) {
+  @supports not (accent-color: #e5964e) {
     input[type='range'] {
       -webkit-appearance: none;
       appearance: none;

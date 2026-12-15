@@ -23,8 +23,8 @@ export const sbusTopbarCss = css`
     block-size: calc(40px + env(safe-area-inset-top, 0px));
     padding-inline-start: calc(env(safe-area-inset-left, 0px) + 10px);
     padding-inline-end: calc(env(safe-area-inset-right, 0px) + 10px);
-    background: var(--_sbus-bg-panel, #0b1120);
-    border-bottom: 1px solid var(--_sbus-border-subtle, #1e293b);
+    background: var(--_sbus-bg-panel);
+    border-bottom: 1px solid var(--_sbus-border-subtle);
     overflow: hidden;
     flex-shrink: 0;
     z-index: 20;
@@ -186,9 +186,10 @@ export const sbusTopbarCss = css`
     align-items: center;
     gap: 2px;
     padding: 2px;
-    background: var(--_sbus-bg-card, #080d19);
-    border: 1px solid var(--_sbus-border-card, #263554);
-    border-radius: 5px;
+    background: var(--_sbus-bg-input);
+    border: 1px solid var(--_sbus-border-subtle);
+    border-radius: var(--_sbus-radius-md, 4px);
+    box-shadow: inset 0 1px 2px var(--_sbus-inset-shadow);
     min-block-size: 26px;
     flex-shrink: 0;
   }
@@ -201,10 +202,10 @@ export const sbusTopbarCss = css`
     font: inherit;
     font-size: 11px;
     font-weight: 600;
-    color: var(--_sbus-text-muted, #94a3b8);
+    color: var(--_sbus-text-muted);
     background: transparent;
     border: 1px solid transparent;
-    border-radius: 3.5px;
+    border-radius: var(--_sbus-radius-sm, 3px);
     padding: 2px 8px;
     min-block-size: 22px;
     min-inline-size: 24px;
@@ -214,21 +215,24 @@ export const sbusTopbarCss = css`
 
   @media (hover: hover) {
     .sbus-seg-btn:hover:not(:disabled):not([aria-pressed='true']) {
-      color: var(--_sbus-text-primary, #f8fafc);
-      background: rgba(30, 41, 59, 0.55);
+      color: var(--_sbus-text-primary);
+      background: var(--_sbus-bg-hover);
     }
   }
 
   .sbus-seg-btn[aria-pressed='true'] {
-    background: var(--_sbus-accent, #0284c7);
-    border-color: rgba(56, 189, 248, 0.5);
-    color: #ffffff;
+    background: var(--_sbus-bg-elevated);
+    border-color: var(--_sbus-border-strong);
+    color: var(--_sbus-accent-bright);
+    box-shadow:
+      inset 0 1px 0 var(--_sbus-bevel-top),
+      0 1px 1px var(--_sbus-bevel-bottom);
   }
 
   .sbus-seg-btn[data-variant='show'][aria-pressed='true'] {
-    background: #059669;
-    border-color: rgba(16, 185, 129, 0.55);
-    color: #ffffff;
+    background: var(--_sbus-success-bg);
+    border-color: var(--_sbus-success);
+    color: var(--_sbus-success);
   }
 
   .sbus-seg-btn:is(:disabled, [aria-disabled='true']) {
@@ -245,10 +249,13 @@ export const sbusTopbarCss = css`
     font: inherit;
     font-size: 11px;
     font-weight: 500;
-    color: var(--_sbus-text-secondary, #cbd5e1);
-    background: var(--_sbus-bg-elevated, #162033);
-    border: 1px solid var(--_sbus-border-card, #263554);
-    border-radius: 5px;
+    color: var(--_sbus-text-secondary);
+    background: var(--_sbus-bg-elevated);
+    border: 1px solid var(--_sbus-border-card);
+    border-radius: var(--_sbus-radius-md, 4px);
+    box-shadow:
+      inset 0 1px 0 var(--_sbus-bevel-top),
+      0 1px 1px var(--_sbus-bevel-bottom);
     padding: 0 8px;
     block-size: 26px;
     min-block-size: 26px;
@@ -271,51 +278,51 @@ export const sbusTopbarCss = css`
     inline-size: 6px;
     block-size: 6px;
     border-radius: 50%;
-    background: var(--_sbus-accent-bright, #38bdf8);
-    box-shadow: 0 0 0 1.5px var(--_sbus-bg-elevated, #162033);
+    background: var(--_sbus-accent-bright);
+    box-shadow: 0 0 0 1.5px var(--_sbus-bg-elevated);
     pointer-events: none;
   }
 
   @media (hover: hover) {
     .sbus-tb-pill:hover:not(:disabled) {
-      border-color: var(--_sbus-accent-bright, #38bdf8);
-      color: #ffffff;
+      border-color: var(--_sbus-accent-bright);
+      color: var(--_sbus-text-primary);
     }
   }
 
   .sbus-tb-pill:is([aria-pressed='true'], [aria-expanded='true']) {
-    background: #172554;
-    border-color: var(--_sbus-accent-bright, #38bdf8);
-    color: #ffffff;
+    background: var(--_sbus-accent-bg);
+    border-color: var(--_sbus-accent-bright);
+    color: var(--_sbus-text-primary);
   }
 
   .sbus-tb-pill.sbus-tb-primary {
-    background: var(--_sbus-accent, #0284c7);
-    border-color: var(--_sbus-accent-bright, #38bdf8);
-    color: #ffffff;
+    background: var(--_sbus-accent);
+    border-color: var(--_sbus-accent-bright);
+    color: var(--_sbus-text-on-accent);
     font-weight: 600;
   }
 
   @media (hover: hover) {
     .sbus-tb-pill.sbus-tb-primary:hover:not(:disabled) {
-      background: var(--_sbus-accent-hover, #0369a1);
+      background: var(--_sbus-accent-hover);
     }
   }
 
   .sbus-tb-pill.sbus-tb-paused {
-    background: #b91c1c;
-    border-color: #f87171;
-    color: #ffffff;
+    background: var(--_sbus-danger);
+    border-color: var(--_sbus-danger-border);
+    color: var(--_sbus-text-on-accent);
   }
 
   .sbus-pill-k {
-    color: var(--_sbus-text-muted, #94a3b8);
+    color: var(--_sbus-text-muted);
     font-size: 10.5px;
     font-weight: 500;
   }
 
   .sbus-pill-val {
-    color: var(--_sbus-text-primary, #f8fafc);
+    color: var(--_sbus-text-primary);
     font-weight: 600;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -326,7 +333,7 @@ export const sbusTopbarCss = css`
     inline-size: 6px;
     block-size: 6px;
     border-radius: 50%;
-    background: var(--_sbus-accent-bright, #38bdf8);
+    background: var(--_sbus-accent-bright);
     flex-shrink: 0;
   }
 
@@ -336,9 +343,12 @@ export const sbusTopbarCss = css`
     align-items: stretch;
     block-size: 26px;
     min-block-size: 26px;
-    border-radius: 5px;
-    border: 1px solid var(--_sbus-border-card, #263554);
-    background: var(--_sbus-bg-elevated, #162033);
+    border-radius: var(--_sbus-radius-md, 4px);
+    border: 1px solid var(--_sbus-border-card);
+    background: var(--_sbus-bg-elevated);
+    box-shadow:
+      inset 0 1px 0 var(--_sbus-bevel-top),
+      0 1px 1px var(--_sbus-bevel-bottom);
     overflow: hidden;
     flex-shrink: 0;
   }
@@ -351,7 +361,7 @@ export const sbusTopbarCss = css`
     font: inherit;
     font-size: 11px;
     font-weight: 500;
-    color: var(--_sbus-text-secondary, #cbd5e1);
+    color: var(--_sbus-text-secondary);
     background: transparent;
     border: 0;
     border-radius: 0;
@@ -362,13 +372,13 @@ export const sbusTopbarCss = css`
   }
 
   .sbus-split-pill > button + button {
-    border-inline-start: 1px solid var(--_sbus-border-card, #263554);
+    border-inline-start: 1px solid var(--_sbus-border-card);
   }
 
   @media (hover: hover) {
     .sbus-split-pill > button:hover:not(:disabled) {
-      background: rgba(56, 189, 248, 0.14);
-      color: #ffffff;
+      background: var(--_sbus-bg-hover);
+      color: var(--_sbus-text-primary);
     }
   }
 
@@ -378,40 +388,40 @@ export const sbusTopbarCss = css`
   }
 
   .sbus-split-pill > button[aria-pressed='true'] {
-    background: var(--_sbus-accent, #0284c7);
-    color: #ffffff;
+    background: var(--_sbus-accent);
+    color: var(--_sbus-text-on-accent);
     font-weight: 600;
   }
 
   .sbus-split-pill > button.sbus-tb-paused[aria-pressed='true'] {
-    background: #b91c1c;
-    color: #ffffff;
+    background: var(--_sbus-danger);
+    color: var(--_sbus-text-on-accent);
   }
 
   .sbus-split-pill > button.sbus-tb-standby[aria-pressed='true'] {
-    background: #b45309;
-    color: #ffffff;
+    background: var(--_sbus-warning-bg);
+    color: var(--_sbus-warning);
   }
 
   .sbus-split-pill > button[data-variant='gen'][aria-pressed='true'] {
-    background: #059669;
-    color: #ffffff;
+    background: var(--_sbus-success-bg);
+    color: var(--_sbus-success);
     font-weight: 600;
   }
 
   .sbus-split-pill > button[aria-expanded='true'] {
-    background: #172554;
-    color: #ffffff;
+    background: var(--_sbus-accent-bg);
+    color: var(--_sbus-text-primary);
   }
 
   /* Compact inline select styled identically to .sbus-tb-pill */
   .sbus-tb-select {
     block-size: 26px;
     min-block-size: 26px;
-    background-color: var(--_sbus-bg-elevated, #162033);
-    color: var(--_sbus-text-primary, #f8fafc);
-    border: 1px solid var(--_sbus-border-card, #263554);
-    border-radius: 5px;
+    background-color: var(--_sbus-bg-elevated);
+    color: var(--_sbus-text-primary);
+    border: 1px solid var(--_sbus-border-card);
+    border-radius: var(--_sbus-radius-md, 4px);
     padding: 0 24px 0 8px;
     font-size: 11px;
     font-weight: 600;
@@ -426,10 +436,10 @@ export const sbusTopbarCss = css`
     block-size: 26px;
     min-block-size: 26px;
     padding: 0 8px;
-    background: #050811;
-    border: 1px solid var(--_sbus-border-subtle, #1e293b);
-    border-radius: 5px;
-    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7);
+    background: var(--_sbus-bg-input);
+    border: 1px solid var(--_sbus-border-subtle);
+    border-radius: var(--_sbus-radius-md, 4px);
+    box-shadow: inset 0 1px 3px var(--_sbus-inset-shadow);
     font-family: var(--_sbus-font-mono, monospace);
     font-variant-numeric: tabular-nums;
     font-size: 11px;
@@ -438,13 +448,13 @@ export const sbusTopbarCss = css`
   }
 
   .sbus-lcd:is([data-alert='warn'], .alert-warn) {
-    border-color: #f59e0b;
-    background: rgba(245, 158, 11, 0.11);
+    border-color: var(--_sbus-warning);
+    background: var(--_sbus-warning-bg);
   }
 
   .sbus-lcd:is([data-alert='limit'], .alert-limit) {
-    border-color: #ef4444;
-    background: rgba(239, 68, 68, 0.15);
+    border-color: var(--_sbus-danger);
+    background: var(--_sbus-danger-bg);
   }
 
   .sbus-lcd-trigger {
@@ -454,10 +464,10 @@ export const sbusTopbarCss = css`
     font-family: var(--_sbus-font-sans, sans-serif);
     font-size: 10.5px;
     font-weight: 600;
-    color: var(--_sbus-text-secondary, #cbd5e1);
-    background: #11192c;
-    border: 1px solid var(--_sbus-border-subtle, #1e293b);
-    border-radius: 3.5px;
+    color: var(--_sbus-text-secondary);
+    background: var(--_sbus-bg-elevated);
+    border: 1px solid var(--_sbus-border-subtle);
+    border-radius: var(--_sbus-radius-sm, 3px);
     padding: 1px 5px;
     min-block-size: 20px;
     min-inline-size: 54px;
@@ -467,8 +477,8 @@ export const sbusTopbarCss = css`
 
   @media (hover: hover) {
     .sbus-lcd-trigger:hover {
-      border-color: var(--_sbus-accent-bright, #38bdf8);
-      color: #ffffff;
+      border-color: var(--_sbus-accent-bright);
+      color: var(--_sbus-text-primary);
     }
   }
 
@@ -478,13 +488,13 @@ export const sbusTopbarCss = css`
     text-align: right;
     font-size: 13px;
     font-weight: 700;
-    color: var(--_sbus-accent-bright, #38bdf8);
+    color: var(--_sbus-accent-bright);
   }
 
   .sbus-lcd-sep {
     inline-size: 0;
     block-size: 13px;
-    border-inline-start: 1px solid var(--_sbus-border-subtle, #1e293b);
+    border-inline-start: 1px solid var(--_sbus-border-subtle);
   }
 
   .sbus-lcd-kv {
@@ -498,18 +508,18 @@ export const sbusTopbarCss = css`
     font-size: 9.5px;
     font-weight: 600;
     text-transform: uppercase;
-    color: var(--_sbus-text-muted, #94a3b8);
+    color: var(--_sbus-text-muted);
   }
 
   .sbus-lcd-v {
     display: inline-block;
     text-align: right;
     font-weight: 600;
-    color: var(--_sbus-text-primary, #f8fafc);
+    color: var(--_sbus-text-primary);
   }
 
   .sbus-lcd-v.good {
-    color: #34d399;
+    color: var(--_sbus-success);
   }
 
   /* Fixed-width compliance status badge so OK -> WARN -> LIMIT never shifts layout */

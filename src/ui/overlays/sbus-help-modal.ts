@@ -183,8 +183,8 @@ export class SbusHelpModal extends LitElement {
 
       @media (hover: hover) {
         .resource-card:hover {
-          border-color: var(--_sbus-accent-bright, #38bdf8);
-          background: #0f172a;
+          border-color: var(--_sbus-accent-bright);
+          background: var(--_sbus-bg-header);
         }
       }
 
@@ -273,8 +273,8 @@ export class SbusHelpModal extends LitElement {
 
       @media (hover: hover) {
         .commit-link:hover {
-          border-color: var(--_sbus-accent-bright, #38bdf8);
-          background: #0f172a;
+          border-color: var(--_sbus-accent-bright);
+          background: var(--_sbus-bg-header);
         }
       }
     `,
