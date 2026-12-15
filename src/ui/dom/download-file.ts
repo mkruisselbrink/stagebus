@@ -1,36 +1,18 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 /**
- * Normalizes a user-authored trace or project title into a clean kebab-case file slug.
+ * Browser text download and filename slugification helpers (`stagebus/ui`).
  */
-export function slugifyFilename(name: string, fallback: string = 'export'): string {
-  return (
-    name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '') || fallback
-  );
-}
+
+import { slugify } from '../../utils/slug.js';
+
+export { downloadTextFile } from '../../utils/download.js';
 
 /**
- * Triggers a client-side browser download for a UTF-8 text payload (`.frd`, `.csv`, `.json`)
- * and revokes the temporary object URL cleanly.
+ * Normalizes a user-authored trace or project title into a clean kebab-case file slug.
+ * Delegates to {@link slugify} with a default fallback of `'export'`.
  */
-export function downloadTextFile(
-  content: string,
-  filename: string,
-  mimeType: string = 'text/plain;charset=utf-8',
-): void {
-  if (typeof document === 'undefined' || typeof URL === 'undefined') return;
-  if (typeof URL.createObjectURL !== 'function') return;
-  const blob = new Blob([content], { type: mimeType });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body?.appendChild(a);
-  a.click();
-  document.body?.removeChild(a);
-  URL.revokeObjectURL(url);
+export function slugifyFilename(name: string, fallback: string = 'export'): string {
+  return slugify(name, fallback);
 }

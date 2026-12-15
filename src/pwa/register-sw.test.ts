@@ -3,9 +3,12 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  ScreenWakeLockController,
   observeServiceWorkerUpdate,
   registerOfflineServiceWorker,
+  requestPersistentStorage,
   resetStagedServiceWorkerUpdateForTests,
+  subscribeOnlineStatus,
 } from './register-sw.js';
 
 describe('registerOfflineServiceWorker', () => {
@@ -48,5 +51,53 @@ describe('registerOfflineServiceWorker', () => {
       once: true,
     });
     unsub();
+  });
+
+  it('requests persistent storage safely across granted, rejected, and unsupported environments', async () => {
+    expect(await requestPersistentStorage(undefined)).toBe(false);
+    expect(await requestPersistentStorage({})).toBe(false);
+    expect(await requestPersistentStorage({ persist: vi.fn().mockResolvedValue(true) })).toBe(true);
+    expect(await requestPersistentStorage({ persist: vi.fn().mockResolvedValue(false) })).toBe(
+      false,
+    );
+    expect(
+      await requestPersistentStorage({ persist: vi.fn().mockRejectedValue(new Error('denied')) }),
+    ).toBe(false);
+  });
+
+  it('subscribes to online/offline events and cleans up on unsubscribe', () => {
+    const listeners = new Map<string, Set<() => void>>();
+    const mockTarget = {
+      addEventListener: vi.fn((type: 'online' | 'offline', fn: () => void) => {
+        let set = listeners.get(type);
+        if (!set) {
+          set = new Set();
+          listeners.set(type, set);
+        }
+        set.add(fn);
+      }),
+      removeEventListener: vi.fn((type: 'online' | 'offline', fn: () => void) => {
+        listeners.get(type)?.delete(fn);
+      }),
+    };
+
+    const events: boolean[] = [];
+    const unsub = subscribeOnlineStatus((online) => events.push(online), mockTarget);
+
+    for (const fn of listeners.get('offline') ?? []) fn();
+    for (const fn of listeners.get('online') ?? []) fn();
+    expect(events).toEqual([false, true]);
+
+    unsub();
+    for (const fn of listeners.get('offline') ?? []) fn();
+    expect(events).toEqual([false, true]);
+
+    // Safe no-op when target is unavailable
+    expect(() => subscribeOnlineStatus(() => {}, undefined)()).not.toThrow();
+  });
+
+  it('re-exports ScreenWakeLockController from stagebus/pwa/client', () => {
+    const ctrl = new ScreenWakeLockController({ wakeLock: null, doc: null });
+    expect(ctrl.isSupported).toBe(false);
   });
 });

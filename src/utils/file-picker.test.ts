@@ -1,0 +1,208 @@
+// Copyright (C) 2026 StageBus Contributors
+// SPDX-License-Identifier: MIT
+
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  openTextFileViaPicker,
+  saveTextFileAs,
+  saveTextFileToHandle,
+  supportsOpenTextFilePicker,
+  supportsSaveTextFilePicker,
+  type FilePickerAcceptType,
+  type TextFileHandleLike,
+} from './file-picker.js';
+
+function createMockHandle(
+  name: string,
+  initialText = '',
+  permission: { query?: string; request?: string } = {},
+) {
+  const written: string[] = [];
+  let closed = false;
+  const handle: TextFileHandleLike = {
+    name,
+    getFile: vi.fn(async () => ({
+      name,
+      text: async () => initialText,
+    })),
+    createWritable: vi.fn(async () => ({
+      write: async (data: string) => {
+        written.push(data);
+      },
+      close: async () => {
+        closed = true;
+      },
+    })),
+    ...(permission.query !== undefined
+      ? { queryPermission: vi.fn(async () => permission.query!) }
+      : {}),
+    ...(permission.request !== undefined
+      ? { requestPermission: vi.fn(async () => permission.request!) }
+      : {}),
+  };
+  return {
+    handle,
+    written,
+    isClosed: () => closed,
+  };
+}
+
+describe('stagebus/utils file-picker', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  describe('feature detection', () => {
+    it('detects showOpenFilePicker and showSaveFilePicker on an explicit window override', () => {
+      expect(supportsOpenTextFilePicker(null)).toBe(false);
+      expect(supportsSaveTextFilePicker(null)).toBe(false);
+      expect(supportsOpenTextFilePicker({})).toBe(false);
+      expect(supportsSaveTextFilePicker({})).toBe(false);
+
+      const mockWin = {
+        showOpenFilePicker: vi.fn(),
+        showSaveFilePicker: vi.fn(),
+      };
+      expect(supportsOpenTextFilePicker(mockWin)).toBe(true);
+      expect(supportsSaveTextFilePicker(mockWin)).toBe(true);
+    });
+  });
+
+  describe('openTextFileViaPicker', () => {
+    it('returns null when picker API is unavailable', async () => {
+      expect(await openTextFileViaPicker({ window: null })).toBeNull();
+    });
+
+    it('opens a selected text file and passes filter types', async () => {
+      const { handle } = createMockHandle('venue.json', '{"ok":true}');
+      const showOpenFilePicker = vi.fn(async () => [handle]);
+      const types: FilePickerAcceptType[] = [
+        { description: 'JSON', accept: { 'application/json': ['.json'] } },
+      ];
+
+      const result = await openTextFileViaPicker({
+        types,
+        excludeAcceptAllOption: true,
+        window: { showOpenFilePicker },
+      });
+
+      expect(showOpenFilePicker).toHaveBeenCalledWith({
+        multiple: false,
+        types,
+        excludeAcceptAllOption: true,
+      });
+      expect(result).toEqual({
+        name: 'venue.json',
+        content: '{"ok":true}',
+        handle,
+      });
+    });
+
+    it('returns null on AbortError and rethrows unexpected errors', async () => {
+      const abortErr = Object.assign(new Error('Cancelled'), { name: 'AbortError' });
+      expect(
+        await openTextFileViaPicker({
+          window: { showOpenFilePicker: vi.fn().mockRejectedValue(abortErr) },
+        }),
+      ).toBeNull();
+
+      await expect(
+        openTextFileViaPicker({
+          window: { showOpenFilePicker: vi.fn().mockRejectedValue(new Error('Disk I/O failed')) },
+        }),
+      ).rejects.toThrow('Disk I/O failed');
+    });
+  });
+
+  describe('saveTextFileToHandle', () => {
+    it('writes directly when permission API is absent or granted', async () => {
+      const mock = createMockHandle('patch.json');
+      expect(await saveTextFileToHandle(mock.handle, '{"v":1}')).toBe(true);
+      expect(mock.written).toEqual(['{"v":1}']);
+      expect(mock.isClosed()).toBe(true);
+    });
+
+    it('requests permission when queryPermission is prompt and returns false when denied', async () => {
+      const granted = createMockHandle('a.json', '', { query: 'prompt', request: 'granted' });
+      expect(await saveTextFileToHandle(granted.handle, 'ok')).toBe(true);
+      expect(granted.handle.requestPermission).toHaveBeenCalledWith({ mode: 'readwrite' });
+      expect(granted.written).toEqual(['ok']);
+
+      const denied = createMockHandle('b.json', '', { query: 'prompt', request: 'denied' });
+      expect(await saveTextFileToHandle(denied.handle, 'nope')).toBe(false);
+      expect(denied.written).toEqual([]);
+    });
+  });
+
+  describe('saveTextFileAs', () => {
+    it('writes via showSaveFilePicker and returns the handle when supported', async () => {
+      const mock = createMockHandle('show.json');
+      const showSaveFilePicker = vi.fn(async () => mock.handle);
+      const types: FilePickerAcceptType[] = [
+        { description: 'JSON', accept: { 'application/json': ['.json'] } },
+      ];
+
+      const handle = await saveTextFileAs('{"saved":true}', {
+        suggestedName: 'show.json',
+        types,
+        window: { showSaveFilePicker },
+      });
+
+      expect(showSaveFilePicker).toHaveBeenCalledWith({
+        suggestedName: 'show.json',
+        types,
+      });
+      expect(handle).toBe(mock.handle);
+      expect(mock.written).toEqual(['{"saved":true}']);
+      expect(mock.isClosed()).toBe(true);
+    });
+
+    it('returns null without downloading on AbortError', async () => {
+      const abortErr = Object.assign(new Error('User aborted'), { name: 'AbortError' });
+      const createElement = vi.fn();
+      vi.stubGlobal('document', { createElement });
+
+      const result = await saveTextFileAs('data', {
+        suggestedName: 'cancelled.txt',
+        window: { showSaveFilePicker: vi.fn().mockRejectedValue(abortErr) },
+      });
+
+      expect(result).toBeNull();
+      expect(createElement).not.toHaveBeenCalled();
+    });
+
+    it('falls back to downloadTextFile when showSaveFilePicker is unavailable', async () => {
+      const click = vi.fn();
+      const remove = vi.fn();
+      const anchor = { href: '', download: '', style: { display: '' }, click, remove };
+      const createdBlobs: Array<{ parts: readonly string[]; type?: string }> = [];
+
+      class MockBlob {
+        constructor(parts: readonly string[], options?: { readonly type?: string }) {
+          createdBlobs.push({ parts, type: options?.type });
+        }
+      }
+
+      vi.stubGlobal('document', {
+        body: { appendChild: vi.fn() },
+        createElement: vi.fn(() => anchor),
+      });
+      vi.stubGlobal('Blob', MockBlob);
+      vi.stubGlobal('URL', {
+        createObjectURL: vi.fn(() => 'blob:fallback'),
+        revokeObjectURL: vi.fn(),
+      });
+
+      const handle = await saveTextFileAs('{"fallback":1}', {
+        suggestedName: 'fallback.json',
+        mimeType: 'application/json',
+        window: null,
+      });
+
+      expect(handle).toBeNull();
+      expect(createdBlobs).toEqual([{ parts: ['{"fallback":1}'], type: 'application/json' }]);
+      expect(anchor.download).toBe('fallback.json');
+      expect(click).toHaveBeenCalledTimes(1);
+    });
+  });
+});

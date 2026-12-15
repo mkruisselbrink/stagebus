@@ -86,7 +86,7 @@ describe('stagebus/utils', () => {
   describe('downloadTextFile', () => {
     it('safely no-ops when browser DOM globals are absent', () => {
       vi.stubGlobal('document', undefined);
-      expect(() => downloadTextFile('test.json', '{}', 'application/json')).not.toThrow();
+      expect(() => downloadTextFile('{}', 'test.json', 'application/json')).not.toThrow();
     });
 
     it('creates a Blob URL, clicks an anchor, cleans up, and revokes the URL in browsers', () => {
@@ -115,7 +115,7 @@ describe('stagebus/utils', () => {
       vi.stubGlobal('Blob', MockBlob);
       vi.stubGlobal('URL', { createObjectURL, revokeObjectURL });
 
-      downloadTextFile('patch.sm-patch.json', '{"ok":true}', 'application/json');
+      downloadTextFile('{"ok":true}', 'patch.sm-patch.json', 'application/json');
 
       expect(createdBlobs).toEqual([{ parts: ['{"ok":true}'], type: 'application/json' }]);
       expect(createElement).toHaveBeenCalledWith('a');

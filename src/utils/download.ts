@@ -40,8 +40,8 @@ interface BrowserDownloadGlobals {
  * where `document`, `Blob`, or `URL.createObjectURL` are unavailable.
  */
 export function downloadTextFile(
-  filename: string,
   content: string,
+  filename: string,
   mimeType = 'text/plain;charset=utf-8',
 ): void {
   const env = globalThis as unknown as BrowserDownloadGlobals;

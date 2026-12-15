@@ -8,4 +8,5 @@
 export * from './reactive-undo-store.js';
 export * from './idb-repository.js';
 export * from './workspace-autosave.js';
+export * from './debounced-autosave.js';
 export * from './url-search-sync.js';

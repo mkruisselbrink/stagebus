@@ -101,6 +101,73 @@ export {
   type WindowControlsOverlaySnapshot,
 } from './wco.js';
 
+export {
+  ScreenWakeLockController,
+  type ScreenWakeLockOptions,
+  type VisibilityDocumentLike,
+  type VisibilityStateLike,
+  type WakeLockApiLike,
+  type WakeLockSentinelLike,
+} from './wake-lock.js';
+
+/** Minimal `navigator.storage` contract for persistent storage requests. */
+export interface StorageManagerLike {
+  persist?: () => Promise<boolean>;
+}
+
+/** Minimal `window` event target contract for `online` / `offline` status observation. */
+export interface OnlineStatusWindowLike {
+  addEventListener(type: 'online' | 'offline', listener: () => void): void;
+  removeEventListener(type: 'online' | 'offline', listener: () => void): void;
+}
+
+/**
+ * Requests persistent browser storage via `navigator.storage.persist()` so cached
+ * offline datasets are less likely to be evicted under storage pressure.
+ * Returns `false` when unsupported or rejected.
+ */
+export async function requestPersistentStorage(
+  storageManager: StorageManagerLike | undefined = (
+    globalThis as unknown as { readonly navigator?: { readonly storage?: StorageManagerLike } }
+  ).navigator?.storage,
+): Promise<boolean> {
+  if (!storageManager || typeof storageManager.persist !== 'function') {
+    return false;
+  }
+  try {
+    return await storageManager.persist();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Subscribes to browser `online` and `offline` events and returns an unsubscribe function.
+ * Safely returns a no-op unsubscribe function in non-browser runtimes.
+ */
+export function subscribeOnlineStatus(
+  onChange: (online: boolean) => void,
+  target: OnlineStatusWindowLike | undefined = typeof window !== 'undefined'
+    ? (window as unknown as OnlineStatusWindowLike)
+    : undefined,
+): () => void {
+  if (
+    !target ||
+    typeof target.addEventListener !== 'function' ||
+    typeof target.removeEventListener !== 'function'
+  ) {
+    return () => {};
+  }
+  const handleOnline = () => onChange(true);
+  const handleOffline = () => onChange(false);
+  target.addEventListener('online', handleOnline);
+  target.addEventListener('offline', handleOffline);
+  return () => {
+    target.removeEventListener('online', handleOnline);
+    target.removeEventListener('offline', handleOffline);
+  };
+}
+
 /**
  * Registers the offline Service Worker, triggers update checks, and publishes waiting updates.
  */
