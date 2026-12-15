@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 /**
- * Interactive 2D Canvas overlays for `@foh/charts`:
+ * Interactive 2D Canvas overlays for `stagebus/charts`:
  * - Draggable parametric EQ band handles (`referenceZeroDbY`-aware for both 0 dB TF and absolute SPL plots)
  * - Collision-avoiding acoustic feedback/ringing callout flags
  * - Floating canvas cursor HUD pill with curve tracking dots and right-edge flip

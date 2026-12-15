@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it, vi } from 'vitest';
-import { FohChartPanel, fohChartPanelStyles, paintChartScene } from './foh-chart-panel.js';
+import { SbusChartPanel, sbusChartPanelStyles, paintChartScene } from './sbus-chart-panel.js';
 
 function createMock2dContext(): CanvasRenderingContext2D {
   return {
@@ -36,9 +36,9 @@ function createMock2dContext(): CanvasRenderingContext2D {
   } as unknown as CanvasRenderingContext2D;
 }
 
-describe('paintChartScene & FohChartPanel', () => {
+describe('paintChartScene & SbusChartPanel', () => {
   it('paints a complete ChartScene with 2D fallback traces and cursor readout', () => {
-    expect(FohChartPanel).toBeDefined();
+    expect(SbusChartPanel).toBeDefined();
     const ctx = createMock2dContext();
     paintChartScene(
       ctx,
@@ -74,7 +74,7 @@ describe('paintChartScene & FohChartPanel', () => {
     expect(ctx.clearRect).toHaveBeenCalledWith(0, 0, 640, 320);
     expect(ctx.stroke).toHaveBeenCalled();
     expect(ctx.fillText).toHaveBeenCalledWith('1000 Hz', expect.any(Number), expect.any(Number));
-    const cssText = fohChartPanelStyles.toString();
+    const cssText = sbusChartPanelStyles.toString();
     expect(cssText).toContain('appearance: none');
     expect(cssText).toContain('padding-inline-end: 24px');
   });
@@ -123,8 +123,8 @@ describe('paintChartScene & FohChartPanel', () => {
   });
 
   it('scrubs and pins cursorDomainX on touch pointerdown/pointermove while dismissing on axis-margin tap', () => {
-    const panel = Object.create(FohChartPanel.prototype) as unknown as {
-      scene: FohChartPanel['scene'];
+    const panel = Object.create(SbusChartPanel.prototype) as unknown as {
+      scene: SbusChartPanel['scene'];
       cursorDomainX: number | null;
       draggingEqBandIndex: number | null;
       touchScrubbing: boolean;

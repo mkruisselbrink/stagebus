@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: MIT
 
 /**
- * Declarative chart scene graph and overlay contracts for `@foh/charts`.
+ * Declarative chart scene graph and overlay contracts for `stagebus/charts`.
  */
 
-import type { BiquadSpec, ParametricEqBand } from '@foh/dsp';
+import type { BiquadSpec, ParametricEqBand } from '../dsp/index.js';
 
 /** Inner plot rectangle in CSS pixels. */
 export interface ChartPlotBox {

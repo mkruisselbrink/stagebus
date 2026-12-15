@@ -1,42 +1,42 @@
 // Copyright (C) 2026 WebSoundTools Contributors
 // SPDX-License-Identifier: MIT
 
-/** Shared Lit stylesheet declaring `--foh-*` dark-theme CSS custom property design tokens. */
+/** Shared Lit stylesheet declaring `--sbus-*` dark-theme CSS custom property design tokens. */
 
 import { css } from 'lit';
 
 /**
- * High-contrast dark Slate-950 design tokens (`--foh-*`) tuned for low-light venue environments.
+ * High-contrast dark Slate-950 design tokens (`--sbus-*`) tuned for low-light venue environments.
  *
- * Public `--foh-*` custom properties are left unset on `:host` and read via private `--_foh-*`
+ * Public `--sbus-*` custom properties are left unset on `:host` and read via private `--_sbus-*`
  * shadow aliases so consumer overrides set on `:root` or ancestor containers cascade cleanly
  * across nested Shadow DOM boundaries.
  */
-export const fohTokensCss = css`
+export const sbusTokensCss = css`
   :host {
     color-scheme: dark;
-    accent-color: var(--foh-accent-bright, #38bdf8);
+    accent-color: var(--sbus-accent-bright, #38bdf8);
 
-    --_foh-bg-app: var(--foh-bg-app, #060911);
-    --_foh-bg-panel: var(--foh-bg-panel, #0b1120);
-    --_foh-bg-header: var(--foh-bg-header, #0f172a);
-    --_foh-bg-elevated: var(--foh-bg-elevated, #162033);
-    --_foh-bg-card: var(--foh-bg-card, #080d19);
-    --_foh-bg-input: var(--foh-bg-input, #090d16);
-    --_foh-border-subtle: var(--foh-border-subtle, #1e293b);
-    --_foh-border-card: var(--foh-border-card, #263554);
-    --_foh-border-strong: var(--foh-border-strong, #334155);
-    --_foh-text-primary: var(--foh-text-primary, #f8fafc);
-    --_foh-text-secondary: var(--foh-text-secondary, #cbd5e1);
-    --_foh-text-muted: var(--foh-text-muted, #94a3b8);
-    --_foh-accent: var(--foh-accent, #0284c7);
-    --_foh-accent-hover: var(--foh-accent-hover, #0369a1);
-    --_foh-accent-bright: var(--foh-accent-bright, #38bdf8);
-    --_foh-success: var(--foh-success, #10b981);
-    --_foh-warning: var(--foh-warning, #f59e0b);
-    --_foh-danger: var(--foh-danger, #ef4444);
-    --_foh-font-sans: var(
-      --foh-font-sans,
+    --_sbus-bg-app: var(--sbus-bg-app, #060911);
+    --_sbus-bg-panel: var(--sbus-bg-panel, #0b1120);
+    --_sbus-bg-header: var(--sbus-bg-header, #0f172a);
+    --_sbus-bg-elevated: var(--sbus-bg-elevated, #162033);
+    --_sbus-bg-card: var(--sbus-bg-card, #080d19);
+    --_sbus-bg-input: var(--sbus-bg-input, #090d16);
+    --_sbus-border-subtle: var(--sbus-border-subtle, #1e293b);
+    --_sbus-border-card: var(--sbus-border-card, #263554);
+    --_sbus-border-strong: var(--sbus-border-strong, #334155);
+    --_sbus-text-primary: var(--sbus-text-primary, #f8fafc);
+    --_sbus-text-secondary: var(--sbus-text-secondary, #cbd5e1);
+    --_sbus-text-muted: var(--sbus-text-muted, #94a3b8);
+    --_sbus-accent: var(--sbus-accent, #0284c7);
+    --_sbus-accent-hover: var(--sbus-accent-hover, #0369a1);
+    --_sbus-accent-bright: var(--sbus-accent-bright, #38bdf8);
+    --_sbus-success: var(--sbus-success, #10b981);
+    --_sbus-warning: var(--sbus-warning, #f59e0b);
+    --_sbus-danger: var(--sbus-danger, #ef4444);
+    --_sbus-font-sans: var(
+      --sbus-font-sans,
       system-ui,
       -apple-system,
       BlinkMacSystemFont,
@@ -46,8 +46,8 @@ export const fohTokensCss = css`
       Ubuntu,
       sans-serif
     );
-    --_foh-font-mono: var(
-      --foh-font-mono,
+    --_sbus-font-mono: var(
+      --sbus-font-mono,
       ui-monospace,
       SFMono-Regular,
       Menlo,
@@ -55,8 +55,8 @@ export const fohTokensCss = css`
       Consolas,
       monospace
     );
-    --_foh-radius-sm: var(--foh-radius-sm, 4px);
-    --_foh-radius-md: var(--foh-radius-md, 6px);
-    --_foh-radius-lg: var(--foh-radius-lg, 8px);
+    --_sbus-radius-sm: var(--sbus-radius-sm, 4px);
+    --_sbus-radius-md: var(--sbus-radius-md, 6px);
+    --_sbus-radius-lg: var(--sbus-radius-lg, 8px);
   }
 `;

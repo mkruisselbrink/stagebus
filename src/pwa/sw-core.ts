@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 /**
- * Pure Service Worker caching and Cross-Origin Isolation (`COOP`/`COEP`) core (`@foh/pwa/sw`).
+ * Pure Service Worker caching and Cross-Origin Isolation (`COOP`/`COEP`) core (`stagebus/pwa/sw`).
  *
  * Ensures Network-First navigation & query-qualified module caching with offline CacheStorage
  * fallback and `SharedArrayBuffer`-compatible `COOP`/`COEP` response headers.
@@ -108,16 +108,25 @@ export function shouldInterceptRequest(request: Request, scopeOrigin: string): b
   return shouldInterceptSameOriginGet(request.method, request.url, scopeOrigin);
 }
 
+/** Options controlling Service Worker fetch response headers. */
+export interface ServiceWorkerFetchOptions {
+  /** Whether to attach `COOP`/`COEP`/`CORP` headers. Defaults to `true`. */
+  readonly crossOriginIsolation?: boolean;
+}
+
 /**
  * Handles a Service Worker `fetch` with Network-First caching, offline CacheStorage fallback,
- * and Cross-Origin Isolation headers.
+ * and optional Cross-Origin Isolation headers.
  */
 export async function handleServiceWorkerFetch(
   request: Request,
   cacheStorage: Pick<CacheStorage, 'open'>,
   cacheName: string,
   fetchImpl: typeof fetch = fetch,
+  options: ServiceWorkerFetchOptions = {},
 ): Promise<Response> {
+  const wrap = (res: Response): Response =>
+    (options.crossOriginIsolation ?? true) ? withCrossOriginIsolationHeaders(res) : res;
   const cache = await cacheStorage.open(cacheName);
   const acceptHeader = request.headers.get('accept') ?? '';
   const isNavigation = request.mode === 'navigate' || acceptHeader.includes('text/html');
@@ -127,7 +136,7 @@ export async function handleServiceWorkerFetch(
       const networkResponse = await fetchImpl(request);
       if (networkResponse && networkResponse.ok) {
         await cache.put('/index.html', networkResponse.clone());
-        return withCrossOriginIsolationHeaders(networkResponse);
+        return wrap(networkResponse);
       }
     } catch {
       // Offline — fall through to cached index.html
@@ -140,7 +149,7 @@ export async function handleServiceWorkerFetch(
       (await cache.match(request));
 
     if (cachedHtml) {
-      return withCrossOriginIsolationHeaders(cachedHtml);
+      return wrap(cachedHtml);
     }
 
     return new Response('Offline and application shell not cached.', {
@@ -155,7 +164,7 @@ export async function handleServiceWorkerFetch(
     const networkResponse = await fetchImpl(request);
     if (networkResponse && networkResponse.ok) {
       await cache.put(request, networkResponse.clone());
-      return withCrossOriginIsolationHeaders(networkResponse);
+      return wrap(networkResponse);
     }
   } catch {
     // Offline — fall through to cache
@@ -163,7 +172,7 @@ export async function handleServiceWorkerFetch(
 
   const cachedAsset = await cache.match(request);
   if (cachedAsset) {
-    return withCrossOriginIsolationHeaders(cachedAsset);
+    return wrap(cachedAsset);
   }
 
   return new Response('Offline and asset not in cache.', {

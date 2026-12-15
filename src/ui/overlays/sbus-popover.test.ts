@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it } from 'vitest';
-import { syncAnchoredPopoverToggle, toggleAnchoredPopover } from './foh-popover.js';
+import { syncAnchoredPopoverToggle, toggleAnchoredPopover } from './sbus-popover.js';
 
 function createMockElement(id: string = '') {
   const attrs = new Map<string, string>();
@@ -34,7 +34,7 @@ function createMockElement(id: string = '') {
   } as unknown as HTMLElement;
 }
 
-describe('foh-popover helpers', () => {
+describe('sbus-popover helpers', () => {
   it('toggles headless fallback state and syncs aria-expanded on the trigger element', () => {
     const trigger = createMockElement('btn-io');
     const pop = createMockElement('io-popover');

@@ -2,16 +2,16 @@
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it } from 'vitest';
-import { fohTopbarCss } from './topbar.css.js';
+import { sbusTopbarCss } from './topbar.css.js';
 
-describe('fohTopbarCss WCO, container queries & zero-jitter rules', () => {
+describe('sbusTopbarCss WCO, container queries & zero-jitter rules', () => {
   it('defines WCO env(titlebar-area-*) insets, @container topbar tiers, and @supports-gated popover anchoring', () => {
-    const cssText = fohTopbarCss.toString();
+    const cssText = sbusTopbarCss.toString();
     expect(cssText).toContain('env(titlebar-area-x, 0px)');
     expect(cssText).toContain('env(titlebar-area-width, 100%)');
     expect(cssText).toContain('env(titlebar-area-height, 0px)');
-    expect(cssText).toContain('--foh-wco-left');
-    expect(cssText).toContain('--foh-wco-right');
+    expect(cssText).toContain('--sbus-wco-left');
+    expect(cssText).toContain('--sbus-wco-right');
     expect(cssText).toContain('app-region: drag');
     expect(cssText).toContain('app-region: no-drag');
     expect(cssText).toContain('container: topbar / inline-size');

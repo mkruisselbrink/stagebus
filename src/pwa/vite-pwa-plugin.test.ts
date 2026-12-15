@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it } from 'vitest';
-import { buildServiceWorkerScript, computeShortHash, fohPwaPlugin } from './vite-pwa-plugin.js';
+import { buildServiceWorkerScript, computeShortHash, sbusPwaPlugin } from './vite-pwa-plugin.js';
 
 describe('vite-pwa-plugin', () => {
   it('computes deterministic hashes and generates isolated SW scripts', () => {
@@ -21,7 +21,16 @@ describe('vite-pwa-plugin', () => {
     expect(script).toContain('Cross-Origin-Embedder-Policy');
     expect(script).toContain("event.data.type === 'SKIP_WAITING'");
 
-    const plugin = fohPwaPlugin({ cachePrefix: 'wsm-precache-', cacheVersion: 'v2' });
-    expect(plugin.name).toBe('foh-offline-sw-plugin');
+    const plugin = sbusPwaPlugin({ cachePrefix: 'wsm-precache-', cacheVersion: 'v2' });
+    expect(plugin.name).toBe('sbus-offline-sw-plugin');
+
+    const nonIsolated = buildServiceWorkerScript(
+      'sm-precache-',
+      'sm-precache-v1-abc',
+      ['./', './index.html'],
+      { crossOriginIsolation: false },
+    );
+    expect(nonIsolated).toContain('const CACHE_PREFIX = "sm-precache-";');
+    expect(nonIsolated).not.toContain('Cross-Origin-Embedder-Policy');
   });
 });

@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: MIT
 
 /**
- * Reusable entity tree section renderer and `<foh-entity-tree>` Lit component for
+ * Reusable entity tree section renderer and `<sbus-entity-tree>` Lit component for
  * selectable, toggleable source and measurement lists.
  */
 
 import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import { fohControlsCss } from '../styles/controls.css.js';
-import { fohPanelsCss } from '../styles/panels.css.js';
-import { fohTokensCss } from '../styles/tokens.css.js';
+import { sbusControlsCss } from '../styles/controls.css.js';
+import { sbusPanelsCss } from '../styles/panels.css.js';
+import { sbusTokensCss } from '../styles/tokens.css.js';
 
 /** Configuration for an entity row's inline checkbox or button toggle control. */
 export interface EntityTreeToggleConfig {
@@ -46,15 +46,15 @@ export interface EntityTreeSectionProps {
 /** Renders a titled section header and selectable list of entity rows. */
 export function renderEntityTreeSection(props: EntityTreeSectionProps): TemplateResult {
   return html`
-    <div class="foh-tree-section">
+    <div class="sbus-tree-section">
       ${
         props.title || props.headerActions
           ? html`
-              <div class="foh-tree-header">
+              <div class="sbus-tree-header">
                 <span>${props.title ?? ''}</span>
                 ${
                   props.headerActions
-                    ? html`<div class="foh-tree-actions">${props.headerActions}</div>`
+                    ? html`<div class="sbus-tree-actions">${props.headerActions}</div>`
                     : nothing
                 }
               </div>
@@ -62,7 +62,7 @@ export function renderEntityTreeSection(props: EntityTreeSectionProps): Template
           : nothing
       }
 
-      <div class="foh-tree-list" data-testid=${props.listTestId ?? nothing}>
+      <div class="sbus-tree-list" data-testid=${props.listTestId ?? nothing}>
         ${props.items.map((item) => {
           const toggleLabel = item.toggle?.active
             ? (item.toggle.activeLabel ?? 'On')
@@ -70,7 +70,7 @@ export function renderEntityTreeSection(props: EntityTreeSectionProps): Template
 
           return html`
             <div
-              class="foh-tree-row"
+              class="sbus-tree-row"
               data-testid=${item.testId ?? nothing}
               data-selected=${String(item.selected)}
               @click=${(ev: MouseEvent) => {
@@ -95,21 +95,21 @@ export function renderEntityTreeSection(props: EntityTreeSectionProps): Template
 
               <button
                 type="button"
-                class="foh-tree-row-select"
+                class="sbus-tree-row-select"
                 aria-pressed=${String(item.selected)}
                 @click=${item.onSelect}
               >
                 ${
                   item.color
                     ? html`<span
-                        class="foh-swatch"
+                        class="sbus-swatch"
                         aria-hidden="true"
                         style="background:${item.color}"
                       ></span>`
                     : nothing
                 }
-                <span class="foh-tree-row-title">${item.title}</span>
-                ${item.badge ? html`<span class="foh-badge">${item.badge}</span>` : nothing}
+                <span class="sbus-tree-row-title">${item.title}</span>
+                ${item.badge ? html`<span class="sbus-badge">${item.badge}</span>` : nothing}
               </button>
 
               ${
@@ -117,9 +117,9 @@ export function renderEntityTreeSection(props: EntityTreeSectionProps): Template
                   ? html`
                       <button
                         type="button"
-                        class="foh-btn foh-btn-xs foh-tree-toggle-btn ${
+                        class="sbus-btn sbus-btn-xs sbus-tree-toggle-btn ${
                           !item.toggle.active && item.toggle.dangerWhenInactive
-                            ? 'foh-btn-danger'
+                            ? 'sbus-btn-danger'
                             : ''
                         }"
                         aria-pressed=${String(item.toggle.active)}
@@ -132,7 +132,7 @@ export function renderEntityTreeSection(props: EntityTreeSectionProps): Template
                         ${toggleLabel}${
                           item.toggle.ariaLabel
                             ? nothing
-                            : html`<span class="foh-sr-only"> (${item.title})</span>`
+                            : html`<span class="sbus-sr-only"> (${item.title})</span>`
                         }
                       </button>
                     `
@@ -146,10 +146,10 @@ export function renderEntityTreeSection(props: EntityTreeSectionProps): Template
   `;
 }
 
-@customElement('foh-entity-tree')
+@customElement('sbus-entity-tree')
 /** Lit custom element rendering one or more `EntityTreeSectionProps` lists. */
-export class FohEntityTree extends LitElement {
-  static styles = [fohTokensCss, fohControlsCss, fohPanelsCss];
+export class SbusEntityTree extends LitElement {
+  static styles = [sbusTokensCss, sbusControlsCss, sbusPanelsCss];
 
   @property({ attribute: false })
   public sections: readonly EntityTreeSectionProps[] = [];
@@ -161,6 +161,6 @@ export class FohEntityTree extends LitElement {
 
 declare global {
   interface HTMLElementTagNameMap {
-    'foh-entity-tree': FohEntityTree;
+    'sbus-entity-tree': SbusEntityTree;
   }
 }

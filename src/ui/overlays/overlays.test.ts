@@ -2,18 +2,18 @@
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it } from 'vitest';
-import { FohModal } from './foh-modal.js';
-import { FohToast } from './foh-toast.js';
+import { SbusModal } from './sbus-modal.js';
+import { SbusToast } from './sbus-toast.js';
 
-describe('foh-modal and foh-toast', () => {
-  it('defines FohModal and FohToast Lit custom elements with expected defaults', () => {
-    expect(typeof FohModal).toBe('function');
-    expect(typeof FohToast).toBe('function');
-    const modal = new FohModal();
+describe('sbus-modal and sbus-toast', () => {
+  it('defines SbusModal and SbusToast Lit custom elements with expected defaults', () => {
+    expect(typeof SbusModal).toBe('function');
+    expect(typeof SbusToast).toBe('function');
+    const modal = new SbusModal();
     expect(modal.open).toBe(false);
     expect(modal.maxWidth).toBe('580px');
 
-    const toast = new FohToast();
+    const toast = new SbusToast();
     expect(toast.message).toBe('');
   });
 });

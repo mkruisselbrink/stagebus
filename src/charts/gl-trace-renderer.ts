@@ -6,7 +6,7 @@
  * with per-vertex coherence alpha blending and zero-alpha discontinuity breaks.
  */
 
-import { createGlProgram, parseCssColorToRgba } from '@foh/canvas';
+import { createGlProgram, parseCssColorToRgba } from '../canvas/index.js';
 
 const VERTEX_SHADER_SRC = `#version 300 es
 layout(location = 0) in vec3 a_posAlpha;

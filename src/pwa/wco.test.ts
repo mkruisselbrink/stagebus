@@ -9,7 +9,7 @@ import {
   type WindowControlsOverlaySnapshot,
 } from './wco.js';
 
-describe('Window Controls Overlay observer (@foh/pwa/client)', () => {
+describe('Window Controls Overlay observer (stagebus/pwa/client)', () => {
   it('returns inactive snapshot in standard browser or Node environments', () => {
     expect(getWindowControlsOverlaySnapshot({})).toEqual({
       visible: false,

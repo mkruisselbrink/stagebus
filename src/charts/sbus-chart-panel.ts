@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: MIT
 
 /**
- * Shared acoustic chart panel engine (`FohChartPanelBase`, `<foh-chart-panel>`, and `paintChartScene`).
+ * Shared acoustic chart panel engine (`SbusChartPanelBase`, `<sbus-chart-panel>`, and `paintChartScene`).
  *
- * Combines `DualCanvasController` (`@foh/canvas`), `GlTraceRenderer`, 2D grid/bar/stem/histogram
+ * Combines `DualCanvasController` (`stagebus/canvas`), `GlTraceRenderer`, 2D grid/bar/stem/histogram
  * painters, floating canvas cursor HUD, and interactive parametric EQ band dragging.
  */
 
-import { DualCanvasController, type DualCanvasDimensions } from '@foh/canvas';
+import { DualCanvasController, type DualCanvasDimensions } from '../canvas/index.js';
 import { LitElement, html, nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import {
@@ -25,18 +25,18 @@ import type {
   EqBandDragDetail,
 } from './chart-scene-types.js';
 import { DEFAULT_CHART_PADDING, getChartPlotBox, normXToValue } from './coord-math.js';
-import { fohChartPanelStyles } from './foh-chart-panel.css.js';
+import { sbusChartPanelStyles } from './sbus-chart-panel.css.js';
 import { GlTraceRenderer } from './gl-trace-renderer.js';
 import { paintChartScene } from './paint-chart-scene.js';
 
-export { fohChartPanelStyles, paintChartScene };
+export { sbusChartPanelStyles, paintChartScene };
 
 /**
  * Abstract Lit base element managing dual-canvas chart rendering, pointer cursor scrubbing,
  * and interactive parametric EQ band dragging.
  */
-export abstract class FohChartPanelBase extends LitElement {
-  static styles: CSSResultGroup = fohChartPanelStyles;
+export abstract class SbusChartPanelBase extends LitElement {
+  static styles: CSSResultGroup = sbusChartPanelStyles;
 
   @state()
   protected cursorDomainX: number | null = null;
@@ -413,9 +413,9 @@ export abstract class FohChartPanelBase extends LitElement {
   }
 }
 
-/** Declarative `<foh-chart-panel>` web component rendering a `ChartScene` with slotted header regions. */
-@customElement('foh-chart-panel')
-export class FohChartPanel extends FohChartPanelBase {
+/** Declarative `<sbus-chart-panel>` web component rendering a `ChartScene` with slotted header regions. */
+@customElement('sbus-chart-panel')
+export class SbusChartPanel extends SbusChartPanelBase {
   @property({ attribute: false })
   public scene: ChartScene = {
     axis: {
@@ -451,6 +451,6 @@ export class FohChartPanel extends FohChartPanelBase {
 
 declare global {
   interface HTMLElementTagNameMap {
-    'foh-chart-panel': FohChartPanel;
+    'sbus-chart-panel': SbusChartPanel;
   }
 }

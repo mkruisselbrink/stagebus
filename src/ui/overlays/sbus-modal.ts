@@ -1,12 +1,12 @@
 // Copyright (C) 2026 WebSoundTools Contributors
 // SPDX-License-Identifier: MIT
 
-/** Shared `<foh-modal>` top-layer `<dialog>` wrapper component. */
+/** Shared `<sbus-modal>` top-layer `<dialog>` wrapper component. */
 
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import { fohControlsCss } from '../styles/controls.css.js';
-import { fohTokensCss } from '../styles/tokens.css.js';
+import { sbusControlsCss } from '../styles/controls.css.js';
+import { sbusTokensCss } from '../styles/tokens.css.js';
 
 function isPointerOutsideDialogBox(ev: PointerEvent, dialog: HTMLDialogElement): boolean {
   const rect = dialog.getBoundingClientRect();
@@ -18,7 +18,7 @@ function isPointerOutsideDialogBox(ev: PointerEvent, dialog: HTMLDialogElement):
   );
 }
 
-@customElement('foh-modal')
+@customElement('sbus-modal')
 /**
  * Native `<dialog>` modal overlay promoted to the browser Top Layer via `.showModal()`.
  *
@@ -26,22 +26,22 @@ function isPointerOutsideDialogBox(ev: PointerEvent, dialog: HTMLDialogElement):
  * dismissal, automatic focus restoration to the invoker, and `closedby="any"` light dismiss
  * with a coordinate-bounds `pointerdown` / `pointerup` fallback where `closedBy` is absent.
  */
-export class FohModal extends LitElement {
+export class SbusModal extends LitElement {
   static styles = [
-    fohTokensCss,
-    fohControlsCss,
+    sbusTokensCss,
+    sbusControlsCss,
     css`
       dialog {
-        width: min(var(--foh-modal-max-width, 580px), 96vw);
+        width: min(var(--sbus-modal-max-width, 580px), 96vw);
         max-height: 88vh;
         max-height: 88dvh;
         margin: auto;
         padding: 0;
-        background: var(--_foh-bg-panel, #0b1120);
-        border: 1px solid var(--_foh-border-strong, #334155);
-        border-radius: var(--_foh-radius-lg, 8px);
+        background: var(--_sbus-bg-panel, #0b1120);
+        border: 1px solid var(--_sbus-border-strong, #334155);
+        border-radius: var(--_sbus-radius-lg, 8px);
         overflow: hidden;
-        color: var(--_foh-text-primary, #f8fafc);
+        color: var(--_sbus-text-primary, #f8fafc);
         box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
         font-size: 12px;
       }
@@ -67,8 +67,8 @@ export class FohModal extends LitElement {
         justify-content: space-between;
         gap: 10px;
         padding: 10px 14px;
-        background: var(--_foh-bg-header, #0f172a);
-        border-bottom: 1px solid var(--_foh-border-subtle, #1e293b);
+        background: var(--_sbus-bg-header, #0f172a);
+        border-bottom: 1px solid var(--_sbus-border-subtle, #1e293b);
       }
 
       .head-title {
@@ -168,10 +168,10 @@ export class FohModal extends LitElement {
     return html`
       <dialog
         closedby="any"
-        aria-labelledby="foh-modal-title"
+        aria-labelledby="sbus-modal-title"
         data-testid=${this.dialogTestId || nothing}
         data-doc-region=${this.docRegion || nothing}
-        style="--foh-modal-max-width:${this.maxWidth}"
+        style="--sbus-modal-max-width:${this.maxWidth}"
         @close=${this.handleNativeClose}
         @pointerdown=${this.handlePointerDown}
         @pointerup=${this.handlePointerUp}
@@ -180,10 +180,10 @@ export class FohModal extends LitElement {
           this.open
             ? html`
                 <div class="head">
-                  <h2 id="foh-modal-title" class="head-title">${this.modalTitle}</h2>
+                  <h2 id="sbus-modal-title" class="head-title">${this.modalTitle}</h2>
                   <button
                     type="button"
-                    class="foh-btn"
+                    class="sbus-btn"
                     autofocus
                     data-testid=${this.closeButtonTestId || nothing}
                     @click=${() => this.requestModalClose()}
@@ -205,6 +205,6 @@ export class FohModal extends LitElement {
 
 declare global {
   interface HTMLElementTagNameMap {
-    'foh-modal': FohModal;
+    'sbus-modal': SbusModal;
   }
 }

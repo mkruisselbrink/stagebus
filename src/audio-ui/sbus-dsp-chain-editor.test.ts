@@ -1,13 +1,13 @@
 // Copyright (C) 2026 WebSoundTools Contributors
 // SPDX-License-Identifier: MIT
 
-import { DEFAULT_SOURCE_DSP_CONFIG } from '@foh/dsp';
+import { DEFAULT_SOURCE_DSP_CONFIG } from '../dsp/index.js';
 import { describe, expect, it, vi } from 'vitest';
 import {
   CROSSOVER_TOPOLOGY_OPTIONS,
   EQ_FILTER_TYPE_OPTIONS,
   renderDspChainEditor,
-} from './dsp-chain-editor.js';
+} from './sbus-dsp-chain-editor.js';
 
 describe('dsp-chain-editor', () => {
   it('exposes full crossover topologies and biquad filter types and builds Lit templates', () => {

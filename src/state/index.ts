@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 /**
- * Headless state management, IndexedDB persistence, localStorage helpers, and URL query sync (`@foh/state`).
+ * Headless state management, IndexedDB persistence, localStorage helpers, and URL query sync (`stagebus/state`).
  */
 
 export * from './reactive-undo-store.js';

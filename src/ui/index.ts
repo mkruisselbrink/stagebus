@@ -6,11 +6,11 @@
  * reactive controllers, keyboard shortcut routing, and inspector primitives.
  */
 
-export { fohTokensCss } from './styles/tokens.css.js';
-export { FOH_SELECT_CHEVRON_DATA_URI, fohControlsCss } from './styles/controls.css.js';
-export { fohPanelsCss } from './styles/panels.css.js';
-export { fohPopoverCss } from './styles/popover.css.js';
-export { fohTopbarCss } from './styles/topbar.css.js';
+export { sbusTokensCss } from './styles/tokens.css.js';
+export { SBUS_SELECT_CHEVRON_DATA_URI, sbusControlsCss } from './styles/controls.css.js';
+export { sbusPanelsCss } from './styles/panels.css.js';
+export { sbusPopoverCss } from './styles/popover.css.js';
+export { sbusTopbarCss } from './styles/topbar.css.js';
 export {
   StoreSubscriptionController,
   shallowEqual,
@@ -41,7 +41,7 @@ export {
   renderUndoIconSvg,
   renderWsmAppMarkSvg,
   renderWssAppMarkSvg,
-} from './icons/foh-icons.js';
+} from './icons/sbus-icons.js';
 export {
   closePopoverById,
   hasOpenPopover,
@@ -49,7 +49,7 @@ export {
   syncAnchoredPopoverToggle,
   toggleAnchoredPopover,
   type PopoverParentRootLike,
-} from './overlays/foh-popover.js';
+} from './overlays/sbus-popover.js';
 export {
   clampNum,
   numVal,
@@ -57,33 +57,25 @@ export {
   type CoordinateFieldSpec,
 } from './inspector/field-primitives.js';
 export {
-  CROSSOVER_TOPOLOGY_OPTIONS,
-  EQ_FILTER_TYPE_OPTIONS,
-  FohDspChainEditor,
-  renderDspChainEditor,
-  type DspChainEditorProps,
-  type DspChainEditorTestIds,
-} from './inspector/dsp-chain-editor.js';
-export {
-  FohEntityTree,
+  SbusEntityTree,
   renderEntityTreeSection,
   type EntityTreeRowItem,
   type EntityTreeSectionProps,
   type EntityTreeToggleConfig,
 } from './tree/entity-tree.js';
-export { FohModal } from './overlays/foh-modal.js';
-export { FohToast } from './overlays/foh-toast.js';
+export { SbusModal } from './overlays/sbus-modal.js';
+export { SbusToast } from './overlays/sbus-toast.js';
 export {
-  FOH_GITHUB_ISSUES_URL,
-  FOH_GITHUB_REPO_URL,
-  FOH_GITHUB_TUTORIALS_URL,
-  FohHelpModal,
+  SBUS_GITHUB_ISSUES_URL,
+  SBUS_GITHUB_REPO_URL,
+  SBUS_GITHUB_TUTORIALS_URL,
+  SbusHelpModal,
   renderGithubMarkSvg,
   resolveHelpCommitLink,
   type HelpCommitLink,
   type HelpResourceLink,
   type HelpShortcutItem,
-} from './overlays/foh-help-modal.js';
+} from './overlays/sbus-help-modal.js';
 export {
   dispatchKeyboardShortcut,
   isEditableShortcutTarget,

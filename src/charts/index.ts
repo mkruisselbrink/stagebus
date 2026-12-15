@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 
 /**
- * Public entrypoint for `@foh/charts` scene types, coordinate utilities, canvas/WebGL2
- * painters, and `<foh-chart-panel>` web components.
+ * Public entrypoint for `stagebus/charts` scene types, coordinate utilities, canvas/WebGL2
+ * painters, and `<sbus-chart-panel>` web components.
  */
 
 export {
@@ -68,8 +68,8 @@ export {
   getEqBandParams,
 } from './canvas-overlays.js';
 export {
-  FohChartPanel,
-  FohChartPanelBase,
-  fohChartPanelStyles,
+  SbusChartPanel,
+  SbusChartPanelBase,
+  sbusChartPanelStyles,
   paintChartScene,
-} from './foh-chart-panel.js';
+} from './sbus-chart-panel.js';

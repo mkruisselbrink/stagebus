@@ -3,7 +3,7 @@
 
 /**
  * Shared decorative SVG iconography (`aria-hidden="true"`, `currentColor` strokes) and
- * rounded-square browser app marks for `@foh/ui` application headers and toolbars.
+ * rounded-square browser app marks for `stagebus/ui` application headers and toolbars.
  */
 
 import { svg, type SVGTemplateResult } from 'lit';

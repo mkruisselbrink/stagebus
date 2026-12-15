@@ -88,17 +88,17 @@ describe('sw-core', () => {
 
   it('installs precache assets and prunes obsolete cache versions by prefix', async () => {
     const storage = new MockCacheStorage();
-    const active = buildCacheName('foh-precache-', 'v2');
-    await installPrecache(storage, 'foh-precache-old', ['/index.html']);
+    const active = buildCacheName('sbus-precache-', 'v2');
+    await installPrecache(storage, 'sbus-precache-old', ['/index.html']);
     await installPrecache(storage, active, ['/index.html', '/assets/app.js']);
     await storage.open('unrelated-cache');
 
-    expect(selectObsoleteCaches(await storage.keys(), active, 'foh-precache-')).toEqual([
-      'foh-precache-old',
+    expect(selectObsoleteCaches(await storage.keys(), active, 'sbus-precache-')).toEqual([
+      'sbus-precache-old',
     ]);
 
-    const deleted = await cleanupOldCaches(storage, active, 'foh-precache-');
-    expect(deleted).toEqual(['foh-precache-old']);
+    const deleted = await cleanupOldCaches(storage, active, 'sbus-precache-');
+    expect(deleted).toEqual(['sbus-precache-old']);
     expect(await storage.keys()).toEqual([active, 'unrelated-cache']);
   });
 
@@ -123,14 +123,14 @@ describe('sw-core', () => {
 
   it('serves cached /index.html with COOP/COEP headers for parameterized navigation URLs when offline', async () => {
     const storage = new MockCacheStorage();
-    await installPrecache(storage, 'foh-v1', ['/index.html']);
+    await installPrecache(storage, 'sbus-v1', ['/index.html']);
 
     const offlineFetch = vi.fn().mockRejectedValue(new Error('Network offline'));
     const navReq = new Request('https://soundtools.example/?layout=3&plots=magnitude,phase', {
       headers: { Accept: 'text/html' },
     });
 
-    const res = await handleServiceWorkerFetch(navReq, storage, 'foh-v1', offlineFetch);
+    const res = await handleServiceWorkerFetch(navReq, storage, 'sbus-v1', offlineFetch);
     expect(res.status).toBe(200);
     expect(res.headers.get('Cross-Origin-Opener-Policy')).toBe('same-origin');
     expect(res.headers.get('Cross-Origin-Embedder-Policy')).toBe('require-corp');
@@ -139,21 +139,21 @@ describe('sw-core', () => {
 
   it('serves static assets Network-First when online and falls back to cache when offline', async () => {
     const storage = new MockCacheStorage();
-    await installPrecache(storage, 'foh-v1', ['/assets/precached.js']);
+    await installPrecache(storage, 'sbus-v1', ['/assets/precached.js']);
 
     const netFetch = vi.fn().mockImplementation(async (req: Request) => {
       return new Response(`network:${new URL(req.url).pathname}`, { status: 200 });
     });
 
     const onlineReq = new Request('https://soundtools.example/assets/worker.js');
-    const onlineRes = await handleServiceWorkerFetch(onlineReq, storage, 'foh-v1', netFetch);
+    const onlineRes = await handleServiceWorkerFetch(onlineReq, storage, 'sbus-v1', netFetch);
     expect(await onlineRes.text()).toBe('network:/assets/worker.js');
 
     const offlineFetch = vi.fn().mockRejectedValue(new Error('Offline'));
     const cachedRuntimeRes = await handleServiceWorkerFetch(
       onlineReq,
       storage,
-      'foh-v1',
+      'sbus-v1',
       offlineFetch,
     );
     expect(await cachedRuntimeRes.text()).toBe('network:/assets/worker.js');
@@ -161,7 +161,7 @@ describe('sw-core', () => {
     const cachedPrecacheRes = await handleServiceWorkerFetch(
       new Request('https://soundtools.example/assets/precached.js'),
       storage,
-      'foh-v1',
+      'sbus-v1',
       offlineFetch,
     );
     expect(await cachedPrecacheRes.text()).toBe('precached:/assets/precached.js');

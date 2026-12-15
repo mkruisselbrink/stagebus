@@ -1,13 +1,42 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
-export const CROSS_ORIGIN_ISOLATION_HEADERS = {
+/**
+ * Vite plugin and Service Worker script builder (`stagebus/pwa/vite`) supporting
+ * offline precaching and opt-in Cross-Origin Isolation (`COOP`/`COEP`/`CORP`).
+ */
+
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { Plugin } from 'vite';
+
+/** HTTP response headers enabling `SharedArrayBuffer` (`crossOriginIsolated === true`). */
+export const CROSS_ORIGIN_ISOLATION_HEADERS: Readonly<Record<string, string>> = {
   'Cross-Origin-Opener-Policy': 'same-origin',
   'Cross-Origin-Embedder-Policy': 'require-corp',
   'Cross-Origin-Resource-Policy': 'same-origin',
 };
 
-export function computeShortHash(items) {
+/** Options configuring `sbusPwaPlugin` precaching and cross-origin isolation. */
+export interface SbusPwaPluginOptions {
+  readonly cachePrefix: string;
+  readonly cacheVersion?: string;
+  readonly staticPaths?: readonly string[];
+  /**
+   * Inject `COOP`/`COEP`/`CORP` headers in Vite dev/preview middleware and the generated
+   * Service Worker. Defaults to `true` (required for `SharedArrayBuffer` apps such as
+   * `WebSoundMeter` and `WebSpeakerSim`); set `false` for apps without `SharedArrayBuffer`.
+   */
+  readonly crossOriginIsolation?: boolean;
+}
+
+/** Options for `buildServiceWorkerScript`. */
+export interface BuildServiceWorkerScriptOptions {
+  /** Whether the generated Service Worker attaches `COOP`/`COEP`/`CORP` headers. Defaults to `true`. */
+  readonly crossOriginIsolation?: boolean;
+}
+
+/** Computes a deterministic 10-hex-character hash over a list of asset paths. */
+export function computeShortHash(items: readonly string[]): string {
   let h1 = 0x811c9dc5;
   let h2 = 0x01000193;
   const joined = items.join('|');
@@ -21,13 +50,16 @@ export function computeShortHash(items) {
   return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0').slice(0, 2);
 }
 
-export function buildServiceWorkerScript(cachePrefix, cacheName, precacheUrls) {
-  return `// Auto-generated WebSoundTools Offline Service Worker
-const CACHE_PREFIX = ${JSON.stringify(cachePrefix)};
-const CACHE_NAME = ${JSON.stringify(cacheName)};
-const PRECACHE_URLS = ${JSON.stringify(precacheUrls)};
-
-function withCrossOriginIsolationHeaders(response) {
+/** Generates a self-contained Network-First offline Service Worker script string. */
+export function buildServiceWorkerScript(
+  cachePrefix: string,
+  cacheName: string,
+  precacheUrls: readonly string[],
+  options: BuildServiceWorkerScriptOptions = {},
+): string {
+  const crossOriginIsolation = options.crossOriginIsolation ?? true;
+  const wrapResponseHelper = crossOriginIsolation
+    ? `function wrapResponse(response) {
   if (!response || response.status === 0 || response.type === 'opaque') {
     return response;
   }
@@ -51,7 +83,17 @@ function withCrossOriginIsolationHeaders(response) {
     statusText: response.statusText,
     headers,
   });
-}
+}`
+    : `function wrapResponse(response) {
+  return response;
+}`;
+
+  return `// Auto-generated StageBus Offline Service Worker
+const CACHE_PREFIX = ${JSON.stringify(cachePrefix)};
+const CACHE_NAME = ${JSON.stringify(cacheName)};
+const PRECACHE_URLS = ${JSON.stringify(precacheUrls)};
+
+${wrapResponseHelper}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -97,7 +139,7 @@ self.addEventListener('fetch', (event) => {
           const networkResponse = await fetch(request);
           if (networkResponse && networkResponse.ok) {
             await cache.put('/index.html', networkResponse.clone());
-            return withCrossOriginIsolationHeaders(networkResponse);
+            return wrapResponse(networkResponse);
           }
         } catch {
           // Offline fallback
@@ -108,7 +150,7 @@ self.addEventListener('fetch', (event) => {
           (await cache.match('/')) ||
           (await cache.match(request));
         if (cachedHtml) {
-          return withCrossOriginIsolationHeaders(cachedHtml);
+          return wrapResponse(cachedHtml);
         }
         return new Response('Offline and application shell not cached.', {
           status: 503,
@@ -120,7 +162,7 @@ self.addEventListener('fetch', (event) => {
         const networkResponse = await fetch(request);
         if (networkResponse && networkResponse.ok) {
           await cache.put(request, networkResponse.clone());
-          return withCrossOriginIsolationHeaders(networkResponse);
+          return wrapResponse(networkResponse);
         }
       } catch {
         // Offline fallback
@@ -128,7 +170,7 @@ self.addEventListener('fetch', (event) => {
 
       const cachedAsset = await cache.match(request);
       if (cachedAsset) {
-        return withCrossOriginIsolationHeaders(cachedAsset);
+        return wrapResponse(cachedAsset);
       }
 
       return new Response('Offline and asset not in cache.', {
@@ -141,36 +183,56 @@ self.addEventListener('fetch', (event) => {
 `;
 }
 
-const DEFAULT_STATIC_PATHS = ['/index.html', '/manifest.webmanifest', '/icons/icon.svg'];
+const DEFAULT_STATIC_PATHS: readonly string[] = [
+  '/index.html',
+  '/manifest.webmanifest',
+  '/icons/icon.svg',
+];
 
-export function fohPwaPlugin(options) {
-  const { cachePrefix, cacheVersion = 'v1', staticPaths = DEFAULT_STATIC_PATHS } = options;
+/**
+ * Vite plugin serving `/sw.js` in dev/preview, emitting a hashed precaching `sw.js` on build,
+ * and optionally injecting `COOP`/`COEP`/`CORP` headers.
+ */
+export function sbusPwaPlugin(options: SbusPwaPluginOptions): Plugin {
+  const {
+    cachePrefix,
+    cacheVersion = 'v1',
+    staticPaths = DEFAULT_STATIC_PATHS,
+    crossOriginIsolation = true,
+  } = options;
   const devPrecache = ['/', ...staticPaths];
   const devCacheName = `${cachePrefix}${cacheVersion}-dev`;
 
-  function handleSwRequest(req, res, next) {
-    const reqUrl = req && req.url;
+  function handleMiddleware(req: IncomingMessage, res: ServerResponse, next: () => void): void {
+    if (crossOriginIsolation) {
+      for (const [k, v] of Object.entries(CROSS_ORIGIN_ISOLATION_HEADERS)) {
+        res.setHeader(k, v);
+      }
+    }
+    const reqUrl = req?.url;
     if (reqUrl && reqUrl.split('?')[0] === '/sw.js') {
       res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
       res.setHeader('Cache-Control', 'no-cache');
-      res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-      res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
-      res.end(buildServiceWorkerScript(cachePrefix, devCacheName, devPrecache));
+      res.end(
+        buildServiceWorkerScript(cachePrefix, devCacheName, devPrecache, {
+          crossOriginIsolation,
+        }),
+      );
       return;
     }
     next();
   }
 
   return {
-    name: 'foh-offline-sw-plugin',
+    name: 'sbus-offline-sw-plugin',
     configureServer(server) {
-      server.middlewares.use(handleSwRequest);
+      server.middlewares.use(handleMiddleware);
     },
     configurePreviewServer(server) {
-      server.middlewares.use(handleSwRequest);
+      server.middlewares.use(handleMiddleware);
     },
     generateBundle(_outputOptions, bundle) {
-      const urls = new Set(['./']);
+      const urls = new Set<string>(['./']);
       for (const p of staticPaths) {
         urls.add(p.startsWith('/') ? `.${p}` : p);
       }
@@ -184,7 +246,9 @@ export function fohPwaPlugin(options) {
       this.emitFile({
         type: 'asset',
         fileName: 'sw.js',
-        source: buildServiceWorkerScript(cachePrefix, cacheName, Array.from(urls)),
+        source: buildServiceWorkerScript(cachePrefix, cacheName, Array.from(urls), {
+          crossOriginIsolation,
+        }),
       });
     },
   };

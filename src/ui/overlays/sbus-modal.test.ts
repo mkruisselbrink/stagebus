@@ -2,18 +2,18 @@
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it } from 'vitest';
-import { FohModal } from './foh-modal.js';
-import { FohToast } from './foh-toast.js';
+import { SbusModal } from './sbus-modal.js';
+import { SbusToast } from './sbus-toast.js';
 
-describe('foh-modal & foh-toast', () => {
-  it('defines FohModal and FohToast with dark color-scheme and native <dialog> / popover styles', () => {
-    const modalCss = FohModal.styles.map((s) => s.toString()).join('\n');
+describe('sbus-modal & sbus-toast', () => {
+  it('defines SbusModal and SbusToast with dark color-scheme and native <dialog> / popover styles', () => {
+    const modalCss = SbusModal.styles.map((s) => s.toString()).join('\n');
     expect(modalCss).toContain('color-scheme: dark');
     expect(modalCss).toContain('dialog[open]');
     expect(modalCss).toContain('overscroll-behavior: contain');
     expect(modalCss).toContain('dialog::backdrop');
 
-    const toastCss = FohToast.styles.map((s) => s.toString()).join('\n');
+    const toastCss = SbusToast.styles.map((s) => s.toString()).join('\n');
     expect(toastCss).toContain(':popover-open');
     expect(toastCss).toContain('focus-visible');
   });

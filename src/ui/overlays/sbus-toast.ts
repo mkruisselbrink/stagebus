@@ -1,26 +1,26 @@
 // Copyright (C) 2026 WebSoundTools Contributors
 // SPDX-License-Identifier: MIT
 
-/** Shared `<foh-toast>` top-layer notification banner component. */
+/** Shared `<sbus-toast>` top-layer notification banner component. */
 
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import { fohControlsCss } from '../styles/controls.css.js';
-import { fohTokensCss } from '../styles/tokens.css.js';
+import { sbusControlsCss } from '../styles/controls.css.js';
+import { sbusTokensCss } from '../styles/tokens.css.js';
 
-@customElement('foh-toast')
+@customElement('sbus-toast')
 /**
  * Top-layer non-modal status toast (`popover="manual"`) with polite live announcement
  * and a keyboard-focusable dismiss button.
  */
-export class FohToast extends LitElement {
+export class SbusToast extends LitElement {
   static styles = [
-    fohTokensCss,
-    fohControlsCss,
+    sbusTokensCss,
+    sbusControlsCss,
     css`
       :host {
         position: fixed;
-        inset: auto var(--foh-toast-right, 356px) 14px auto;
+        inset: auto var(--sbus-toast-right, 356px) 14px auto;
         margin: 0;
         padding: 0;
         border: 0;
@@ -37,11 +37,11 @@ export class FohToast extends LitElement {
         align-items: center;
         gap: 8px;
         max-width: min(440px, calc(100vw - 28px));
-        background: var(--_foh-bg-header, #0f172a);
-        border: 1px solid var(--_foh-accent-bright, #38bdf8);
-        color: var(--_foh-text-primary, #f8fafc);
+        background: var(--_sbus-bg-header, #0f172a);
+        border: 1px solid var(--_sbus-accent-bright, #38bdf8);
+        color: var(--_sbus-text-primary, #f8fafc);
         padding: 6px 10px 6px 12px;
-        border-radius: var(--_foh-radius-md, 6px);
+        border-radius: var(--_sbus-radius-md, 6px);
         font-size: 11.5px;
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
       }
@@ -49,8 +49,8 @@ export class FohToast extends LitElement {
       .dismiss-btn {
         background: transparent;
         border: 1px solid transparent;
-        border-radius: var(--_foh-radius-sm, 4px);
-        color: var(--_foh-text-muted, #94a3b8);
+        border-radius: var(--_sbus-radius-sm, 4px);
+        color: var(--_sbus-text-muted, #94a3b8);
         font: inherit;
         font-size: 12px;
         line-height: 1;
@@ -61,7 +61,7 @@ export class FohToast extends LitElement {
       @media (hover: hover) {
         .dismiss-btn:hover {
           color: #ffffff;
-          border-color: var(--_foh-border-strong, #334155);
+          border-color: var(--_sbus-border-strong, #334155);
         }
       }
     `,
@@ -131,6 +131,6 @@ export class FohToast extends LitElement {
 
 declare global {
   interface HTMLElementTagNameMap {
-    'foh-toast': FohToast;
+    'sbus-toast': SbusToast;
   }
 }

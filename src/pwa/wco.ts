@@ -4,7 +4,7 @@
 /**
  * Reactive Desktop PWA Window Controls Overlay (`window-controls-overlay`) observer.
  *
- * Zero-DOM-dependency structural interfaces keep `@foh/pwa/client` safe in Node and Web Workers
+ * Zero-DOM-dependency structural interfaces keep `stagebus/pwa/client` safe in Node and Web Workers
  * while tracking live titlebar geometry changes (`geometrychange` + `display-mode` media query).
  */
 

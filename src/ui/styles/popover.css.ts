@@ -10,11 +10,11 @@ import { css } from 'lit';
  * JS fixed-viewport fallback on desktop, bottom-sheet presentation on narrow handheld viewports (`< 680 px`),
  * and iOS Safari zoom-safe (`16 px`) coarse-pointer form controls.
  */
-export const fohPopoverCss = css`
-  .foh-popover {
-    background: var(--_foh-bg-header, #0f172a);
-    color: var(--_foh-text-primary, #f8fafc);
-    border: 1px solid var(--_foh-border-strong, #334155);
+export const sbusPopoverCss = css`
+  .sbus-popover {
+    background: var(--_sbus-bg-header, #0f172a);
+    color: var(--_sbus-text-primary, #f8fafc);
+    border: 1px solid var(--_sbus-border-strong, #334155);
     border-radius: 7px;
     padding: 10px 12px;
     min-inline-size: 240px;
@@ -25,7 +25,7 @@ export const fohPopoverCss = css`
 
   @media (min-width: 680px) {
     @supports (position-area: block-end) {
-      .foh-popover {
+      .sbus-popover {
         inset: auto;
         margin: 0;
         margin-block: 5px;
@@ -38,7 +38,7 @@ export const fohPopoverCss = css`
     }
 
     @supports not (position-area: block-end) {
-      .foh-popover {
+      .sbus-popover {
         position: fixed;
         inset: auto;
         margin: 0;
@@ -48,7 +48,7 @@ export const fohPopoverCss = css`
 
   /* Bottom-sheet popover presentation on narrow handheld viewports (< 680px) */
   @media (max-width: 679px) {
-    .foh-popover {
+    .sbus-popover {
       position: fixed;
       inset: auto max(8px, env(safe-area-inset-left, 0px))
         max(10px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-right, 0px));
@@ -63,73 +63,73 @@ export const fohPopoverCss = css`
       font-size: 13px;
     }
 
-    .foh-popover::backdrop {
+    .sbus-popover::backdrop {
       background: rgba(2, 6, 23, 0.58);
     }
 
     @media (display-mode: standalone) and (pointer: coarse) {
-      .foh-popover {
+      .sbus-popover {
         inset-block-end: max(24px, env(safe-area-inset-bottom, 0px));
       }
     }
   }
 
-  .foh-popover-title {
+  .sbus-popover-title {
     font-size: 10px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: var(--_foh-text-muted, #94a3b8);
+    color: var(--_sbus-text-muted, #94a3b8);
     margin-bottom: 8px;
   }
 
-  .foh-popover-grid {
+  .sbus-popover-grid {
     display: flex;
     flex-direction: column;
     gap: 8px;
   }
 
-  .foh-popover-row {
+  .sbus-popover-row {
     display: flex;
     flex-direction: column;
     gap: 3px;
   }
 
-  .foh-popover-row > label,
-  .foh-popover-label {
+  .sbus-popover-row > label,
+  .sbus-popover-label {
     font-size: 10.5px;
-    color: var(--_foh-text-secondary, #cbd5e1);
+    color: var(--_sbus-text-secondary, #cbd5e1);
     font-weight: 500;
   }
 
-  .foh-popover-row select,
-  .foh-popover-row input[type='number'],
-  .foh-popover-row input[type='text'] {
+  .sbus-popover-row select,
+  .sbus-popover-row input[type='number'],
+  .sbus-popover-row input[type='text'] {
     inline-size: 100%;
-    background-color: var(--_foh-bg-input, #090d16);
-    color: var(--_foh-text-primary, #f8fafc);
-    border: 1px solid var(--_foh-border-strong, #334155);
+    background-color: var(--_sbus-bg-input, #090d16);
+    color: var(--_sbus-text-primary, #f8fafc);
+    border: 1px solid var(--_sbus-border-strong, #334155);
     border-radius: 4px;
     padding: 4px 8px;
     font-size: 11.5px;
   }
 
-  .foh-popover-row select {
+  .sbus-popover-row select {
     padding-inline-end: 26px;
   }
 
-  .foh-popover-actions {
+  .sbus-popover-actions {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 6px;
     padding-top: 8px;
-    border-top: 1px solid var(--_foh-border-subtle, #1e293b);
+    border-top: 1px solid var(--_sbus-border-subtle, #1e293b);
   }
 
   @media (pointer: coarse) {
-    .foh-popover-row select,
-    .foh-popover-row input[type='number'],
-    .foh-popover-row input[type='text'] {
+    .sbus-popover-row select,
+    .sbus-popover-row input[type='number'],
+    .sbus-popover-row input[type='text'] {
       min-block-size: 38px;
       padding: 6px 10px;
     }
@@ -137,9 +137,9 @@ export const fohPopoverCss = css`
 
   /* Prevent iOS/iPadOS Safari auto-zoom when focusing form controls on touch screens */
   @media (pointer: coarse) and (max-width: 1024px) {
-    .foh-popover-row select,
-    .foh-popover-row input[type='number'],
-    .foh-popover-row input[type='text'] {
+    .sbus-popover-row select,
+    .sbus-popover-row input[type='number'],
+    .sbus-popover-row input[type='text'] {
       font-size: 16px;
     }
   }

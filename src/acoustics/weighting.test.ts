@@ -1,7 +1,7 @@
 // Copyright (C) 2026 WebSoundTools Contributors
 // SPDX-License-Identifier: MIT
 
-import { evaluateBiquadCascadeResponse } from '@foh/dsp';
+import { evaluateBiquadCascadeResponse } from '../dsp/index.js';
 import { describe, expect, it } from 'vitest';
 import {
   computeAWeightingDb,

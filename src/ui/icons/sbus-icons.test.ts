@@ -17,9 +17,9 @@ import {
   renderUndoIconSvg,
   renderWsmAppMarkSvg,
   renderWssAppMarkSvg,
-} from './foh-icons.js';
+} from './sbus-icons.js';
 
-describe('foh-icons SVG templates', () => {
+describe('sbus-icons SVG templates', () => {
   it('marks all decorative icons aria-hidden="true" and avoids circular brand dots', () => {
     const all = [
       renderWsmAppMarkSvg(),

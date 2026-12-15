@@ -79,12 +79,12 @@ export interface ShellWindowControllerOptions {
   readonly onMediaQueryChange?: (matches: boolean) => void;
   /**
    * Optional Window Controls Overlay observer factory (e.g. `observeWindowControlsOverlay`
-   * from `@foh/pwa/client`), keeping `@foh/ui` decoupled from `@foh/pwa`.
+   * from `stagebus/pwa/client`), keeping `stagebus/ui` decoupled from `stagebus/pwa`.
    */
   readonly observeWco?: (onChange: (state: boolean | WcoTitlebarGeometry) => void) => () => void;
   /**
    * Optional staged Service Worker update observer (e.g. `observeServiceWorkerUpdate`
-   * from `@foh/pwa/client`).
+   * from `stagebus/pwa/client`).
    */
   readonly observeSwUpdate?: (onReady: (applyUpdate: () => void) => void) => () => void;
   /**

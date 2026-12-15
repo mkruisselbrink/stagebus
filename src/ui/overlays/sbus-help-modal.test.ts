@@ -3,25 +3,25 @@
 
 import { describe, expect, it } from 'vitest';
 import {
-  FOH_GITHUB_ISSUES_URL,
-  FOH_GITHUB_REPO_URL,
-  FOH_GITHUB_TUTORIALS_URL,
-  FohHelpModal,
+  SBUS_GITHUB_ISSUES_URL,
+  SBUS_GITHUB_REPO_URL,
+  SBUS_GITHUB_TUTORIALS_URL,
+  SbusHelpModal,
   renderGithubMarkSvg,
   resolveHelpCommitLink,
-} from './foh-help-modal.js';
+} from './sbus-help-modal.js';
 
-describe('foh-help-modal', () => {
-  it('exposes canonical GitHub repository, issues, and tutorials URLs and registers FohHelpModal', () => {
-    expect(FOH_GITHUB_REPO_URL).toBe('https://github.com/mkruisselbrink/WebSoundTools');
-    expect(FOH_GITHUB_ISSUES_URL).toBe('https://github.com/mkruisselbrink/WebSoundTools/issues');
-    expect(FOH_GITHUB_TUTORIALS_URL).toContain('/docs/tutorials/README.md');
+describe('sbus-help-modal', () => {
+  it('exposes canonical GitHub repository, issues, and tutorials URLs and registers SbusHelpModal', () => {
+    expect(SBUS_GITHUB_REPO_URL).toBe('https://github.com/mkruisselbrink/WebSoundTools');
+    expect(SBUS_GITHUB_ISSUES_URL).toBe('https://github.com/mkruisselbrink/WebSoundTools/issues');
+    expect(SBUS_GITHUB_TUTORIALS_URL).toContain('/docs/tutorials/README.md');
 
-    const modal = new FohHelpModal();
+    const modal = new SbusHelpModal();
     expect(modal.open).toBe(false);
     expect(modal.dialogTestId).toBe('help-modal');
 
-    const stylesText = FohHelpModal.styles.map((s) => s.toString()).join('\n');
+    const stylesText = SbusHelpModal.styles.map((s) => s.toString()).join('\n');
     expect(stylesText).toContain('.resource-card');
     expect(stylesText).toContain('.shortcut-table');
     expect(stylesText).toContain('.commit-link');

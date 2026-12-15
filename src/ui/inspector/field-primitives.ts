@@ -35,7 +35,7 @@ export interface CoordinateFieldSpec {
 
 /** Renders a 2- or 3-column grid of labeled numeric coordinate inputs. */
 export function renderCoordinateGrid(fields: readonly CoordinateFieldSpec[]): TemplateResult {
-  const gridClass = fields.length <= 2 ? 'foh-xy-grid' : 'foh-xyz-grid';
+  const gridClass = fields.length <= 2 ? 'sbus-xy-grid' : 'sbus-xyz-grid';
   return html`
     <div class=${gridClass}>
       ${fields.map((field, idx) => {
@@ -46,7 +46,7 @@ export function renderCoordinateGrid(fields: readonly CoordinateFieldSpec[]): Te
         const fieldName =
           field.testId ?? `coord-${field.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${idx}`;
         return html`
-          <label class="foh-mini-field">
+          <label class="sbus-mini-field">
             <span>${field.label}</span>
             <input
               type="number"

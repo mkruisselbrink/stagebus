@@ -1,0 +1,16 @@
+// Copyright (C) 2026 StageBus Contributors
+// SPDX-License-Identifier: MIT
+
+/**
+ * Audio-specific Lit UI components (`stagebus/audio-ui`) that depend on
+ * `stagebus/dsp` or `stagebus/contracts`, keeping `stagebus/ui` domain-agnostic.
+ */
+
+export {
+  CROSSOVER_TOPOLOGY_OPTIONS,
+  EQ_FILTER_TYPE_OPTIONS,
+  SbusDspChainEditor,
+  renderDspChainEditor,
+  type DspChainEditorProps,
+  type DspChainEditorTestIds,
+} from './sbus-dsp-chain-editor.js';

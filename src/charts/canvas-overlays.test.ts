@@ -1,7 +1,7 @@
 // Copyright (C) 2026 WebSoundTools Contributors
 // SPDX-License-Identifier: MIT
 
-import type { BiquadSpec } from '@foh/dsp';
+import type { BiquadSpec } from '../dsp/index.js';
 import { describe, expect, it, vi } from 'vitest';
 import {
   computeAdjustedEqQ,

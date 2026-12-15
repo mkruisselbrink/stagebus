@@ -7,7 +7,7 @@
  *  2. Pre-warped Bilinear Transform digital IIR biquad cascades (`createWeightingBiquadCoeffs`)
  */
 
-import { BiquadCoefficients } from '@foh/dsp';
+import { BiquadCoefficients } from '../dsp/index.js';
 
 /** IEC 61672-1 frequency weighting curve identifier (`Z`, `A`, or `C`). */
 export type WeightingCurve = 'Z' | 'A' | 'C';

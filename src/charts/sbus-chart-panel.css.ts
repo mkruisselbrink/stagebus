@@ -2,28 +2,28 @@
 // SPDX-License-Identifier: MIT
 
 /**
- * Shadow DOM CSS styles for `@foh/charts` chart panel custom elements.
+ * Shadow DOM CSS styles for `stagebus/charts` chart panel custom elements.
  */
 
-import { FOH_SELECT_CHEVRON_DATA_URI } from '@foh/ui';
+import { SBUS_SELECT_CHEVRON_DATA_URI } from '../ui/index.js';
 import { css, unsafeCSS } from 'lit';
 
 /**
- * Shared Shadow DOM stylesheet for `FohChartPanelBase` subclasses (`<foh-chart-panel>`,
+ * Shared Shadow DOM stylesheet for `SbusChartPanelBase` subclasses (`<sbus-chart-panel>`,
  * `<chart-panel>`, `<wss-chart-panel>`), locking `.chart-header` to a single `32 px` row
  * (`38 px` on coarse touch pointers) and layering the WebGL2 and 2D overlay canvases.
  */
-export const fohChartPanelStyles = css`
+export const sbusChartPanelStyles = css`
   :host {
     color-scheme: dark;
-    accent-color: var(--foh-accent-bright, #38bdf8);
+    accent-color: var(--sbus-accent-bright, #38bdf8);
     display: flex;
     flex-direction: column;
     width: 100%;
     height: 100%;
     min-height: 150px;
-    background: var(--foh-bg-canvas, #090d16);
-    border: 1px solid var(--foh-border, #1e293b);
+    background: var(--sbus-bg-canvas, #090d16);
+    border: 1px solid var(--sbus-border, #1e293b);
     border-radius: 6px;
     overflow: hidden;
     position: relative;
@@ -31,7 +31,7 @@ export const fohChartPanelStyles = css`
   }
 
   :where(button, select, input, [tabindex]):focus-visible {
-    outline: 2px solid var(--foh-accent-bright, #38bdf8);
+    outline: 2px solid var(--sbus-accent-bright, #38bdf8);
     outline-offset: 2px;
   }
 
@@ -43,10 +43,10 @@ export const fohChartPanelStyles = css`
     height: 32px;
     min-height: 32px;
     padding: 0 10px;
-    background: var(--foh-bg-elevated, #0f172a);
-    border-bottom: 1px solid var(--foh-border, #1e293b);
+    background: var(--sbus-bg-elevated, #0f172a);
+    border-bottom: 1px solid var(--sbus-border, #1e293b);
     font-size: 11.5px;
-    color: var(--foh-text-primary, #e2e8f0);
+    color: var(--sbus-text-primary, #e2e8f0);
     flex-wrap: nowrap;
     overflow-x: auto;
     overflow-y: hidden;
@@ -74,9 +74,9 @@ export const fohChartPanelStyles = css`
     overflow-x: auto;
     white-space: nowrap;
     scrollbar-width: none;
-    font-family: var(--foh-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    font-family: var(--sbus-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
     font-size: 10.5px;
-    color: var(--foh-text-secondary, #cbd5e1);
+    color: var(--sbus-text-secondary, #cbd5e1);
   }
 
   .header-center::-webkit-scrollbar {
@@ -86,9 +86,9 @@ export const fohChartPanelStyles = css`
   select,
   button {
     font: inherit;
-    background-color: var(--foh-bg-surface, #162033);
-    color: var(--foh-text-primary, #f8fafc);
-    border: 1px solid var(--foh-border-strong, #334155);
+    background-color: var(--sbus-bg-surface, #162033);
+    color: var(--sbus-text-primary, #f8fafc);
+    border: 1px solid var(--sbus-border-strong, #334155);
     border-radius: 4px;
     padding: 2px 7px;
     font-size: 11px;
@@ -99,7 +99,7 @@ export const fohChartPanelStyles = css`
   select {
     -webkit-appearance: none;
     appearance: none;
-    background-image: url('${unsafeCSS(FOH_SELECT_CHEVRON_DATA_URI)}');
+    background-image: url('${unsafeCSS(SBUS_SELECT_CHEVRON_DATA_URI)}');
     background-repeat: no-repeat;
     background-position: right 7px center;
     background-size: 10px 6px;
@@ -108,14 +108,14 @@ export const fohChartPanelStyles = css`
 
   select option,
   select optgroup {
-    background-color: var(--foh-bg-elevated, #0f172a);
-    color: var(--foh-text-primary, #f8fafc);
+    background-color: var(--sbus-bg-elevated, #0f172a);
+    color: var(--sbus-text-primary, #f8fafc);
   }
 
   @media (hover: hover) {
     select:hover,
     button:hover {
-      border-color: var(--foh-accent, #38bdf8);
+      border-color: var(--sbus-accent, #38bdf8);
     }
   }
 
@@ -157,7 +157,7 @@ export const fohChartPanelStyles = css`
   }
 
   .label-muted {
-    color: var(--foh-text-muted, #94a3b8);
+    color: var(--sbus-text-muted, #94a3b8);
     font-size: 11px;
   }
 
@@ -182,7 +182,7 @@ export const fohChartPanelStyles = css`
     width: 100%;
     height: 100%;
     min-height: 120px;
-    background: var(--foh-bg-canvas, #090d16);
+    background: var(--sbus-bg-canvas, #090d16);
     user-select: none;
     touch-action: none;
   }

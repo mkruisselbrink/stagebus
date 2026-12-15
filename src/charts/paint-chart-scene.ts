@@ -5,7 +5,7 @@
  * Dual-canvas scene compositor pairing WebGL2 trace rendering with 2D Canvas grid and overlays.
  */
 
-import type { DualCanvasDimensions } from '@foh/canvas';
+import type { DualCanvasDimensions } from '../canvas/index.js';
 import {
   drawCanvasTrace,
   drawChartGridAndAxes,

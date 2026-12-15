@@ -2,27 +2,27 @@
 // SPDX-License-Identifier: MIT
 
 /**
- * Shared `<foh-help-modal>` component displaying documentation links, keyboard shortcuts,
+ * Shared `<sbus-help-modal>` component displaying documentation links, keyboard shortcuts,
  * build commit metadata, and offline PWA update controls.
  */
 
 import { LitElement, css, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import { fohControlsCss } from '../styles/controls.css.js';
-import { fohTokensCss } from '../styles/tokens.css.js';
-import './foh-modal.js';
+import { sbusControlsCss } from '../styles/controls.css.js';
+import { sbusTokensCss } from '../styles/tokens.css.js';
+import './sbus-modal.js';
 
 /** Base GitHub repository URL for WebSoundTools. */
-export const FOH_GITHUB_REPO_URL = 'https://github.com/mkruisselbrink/WebSoundTools';
+export const SBUS_GITHUB_REPO_URL = 'https://github.com/mkruisselbrink/WebSoundTools';
 
 /** GitHub issue tracker URL for reporting WebSoundTools bugs and feature requests. */
-export const FOH_GITHUB_ISSUES_URL = 'https://github.com/mkruisselbrink/WebSoundTools/issues';
+export const SBUS_GITHUB_ISSUES_URL = 'https://github.com/mkruisselbrink/WebSoundTools/issues';
 
 /** GitHub URL for the WebSoundTools tutorial index. */
-export const FOH_GITHUB_TUTORIALS_URL =
+export const SBUS_GITHUB_TUTORIALS_URL =
   'https://github.com/mkruisselbrink/WebSoundTools/blob/main/docs/tutorials/README.md';
 
-/** Documentation or external resource link card entry rendered in `FohHelpModal`. */
+/** Documentation or external resource link card entry rendered in `SbusHelpModal`. */
 export interface HelpResourceLink {
   readonly title: string;
   readonly description: string;
@@ -30,7 +30,7 @@ export interface HelpResourceLink {
   readonly testId?: string;
 }
 
-/** Keyboard shortcut table row entry rendered in `FohHelpModal`. */
+/** Keyboard shortcut table row entry rendered in `SbusHelpModal`. */
 export interface HelpShortcutItem {
   readonly keys: string;
   readonly action: string;
@@ -62,7 +62,7 @@ const DEFAULT_BUILD_COMMIT_SHA: string =
  */
 export function resolveHelpCommitLink(
   rawSha: string | undefined,
-  repoUrl: string = FOH_GITHUB_REPO_URL,
+  repoUrl: string = SBUS_GITHUB_REPO_URL,
 ): HelpCommitLink | null {
   const normalized = (rawSha ?? '').trim().toLowerCase();
   if (!/^[0-9a-f]{7,40}$/.test(normalized)) {
@@ -101,15 +101,15 @@ export function renderGithubMarkSvg(): TemplateResult {
   `;
 }
 
-@customElement('foh-help-modal')
+@customElement('sbus-help-modal')
 /**
  * Shared Help, Documentation, Issue Reporting, Source Code & Keyboard Shortcuts modal
- * built on `<foh-modal>` (`<dialog>` + `.showModal()`).
+ * built on `<sbus-modal>` (`<dialog>` + `.showModal()`).
  */
-export class FohHelpModal extends LitElement {
+export class SbusHelpModal extends LitElement {
   static styles = [
-    fohTokensCss,
-    fohControlsCss,
+    sbusTokensCss,
+    sbusControlsCss,
     css`
       *,
       *::before,
@@ -119,7 +119,7 @@ export class FohHelpModal extends LitElement {
 
       .summary {
         margin: 0 0 12px;
-        color: var(--_foh-text-secondary, #cbd5e1);
+        color: var(--_sbus-text-secondary, #cbd5e1);
         line-height: 1.45;
       }
 
@@ -131,10 +131,10 @@ export class FohHelpModal extends LitElement {
         margin-bottom: 12px;
         padding: 8px 11px;
         background: rgba(2, 132, 199, 0.16);
-        border: 1px solid var(--_foh-accent-bright, #38bdf8);
-        border-radius: var(--_foh-radius-md, 6px);
+        border: 1px solid var(--_sbus-accent-bright, #38bdf8);
+        border-radius: var(--_sbus-radius-md, 6px);
         font-size: 11.5px;
-        color: var(--_foh-text-primary, #f8fafc);
+        color: var(--_sbus-text-primary, #f8fafc);
       }
 
       .section-heading {
@@ -143,7 +143,7 @@ export class FohHelpModal extends LitElement {
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.04em;
-        color: var(--_foh-text-muted, #94a3b8);
+        color: var(--_sbus-text-muted, #94a3b8);
       }
 
       .resource-grid {
@@ -173,17 +173,17 @@ export class FohHelpModal extends LitElement {
         width: 100%;
         gap: 4px;
         padding: 9px 11px;
-        background: var(--_foh-bg-input, #090d16);
-        border: 1px solid var(--_foh-border-subtle, #1e293b);
-        border-radius: var(--_foh-radius-md, 6px);
-        color: var(--_foh-text-primary, #f8fafc);
+        background: var(--_sbus-bg-input, #090d16);
+        border: 1px solid var(--_sbus-border-subtle, #1e293b);
+        border-radius: var(--_sbus-radius-md, 6px);
+        color: var(--_sbus-text-primary, #f8fafc);
         text-decoration: none;
         min-block-size: 24px;
       }
 
       @media (hover: hover) {
         .resource-card:hover {
-          border-color: var(--_foh-accent-bright, #38bdf8);
+          border-color: var(--_sbus-accent-bright, #38bdf8);
           background: #0f172a;
         }
       }
@@ -195,12 +195,12 @@ export class FohHelpModal extends LitElement {
         gap: 6px;
         font-weight: 600;
         font-size: 12px;
-        color: var(--_foh-accent-bright, #38bdf8);
+        color: var(--_sbus-accent-bright, #38bdf8);
       }
 
       .resource-desc {
         font-size: 11px;
-        color: var(--_foh-text-muted, #94a3b8);
+        color: var(--_sbus-text-muted, #94a3b8);
         line-height: 1.35;
       }
 
@@ -215,13 +215,13 @@ export class FohHelpModal extends LitElement {
       .shortcut-table td {
         padding: 5px 6px;
         text-align: left;
-        border-bottom: 1px solid var(--_foh-border-subtle, #1e293b);
+        border-bottom: 1px solid var(--_sbus-border-subtle, #1e293b);
       }
 
       .shortcut-table th {
         font-size: 10.5px;
         font-weight: 600;
-        color: var(--_foh-text-muted, #94a3b8);
+        color: var(--_sbus-text-muted, #94a3b8);
       }
 
       .shortcut-table td:first-child {
@@ -233,19 +233,19 @@ export class FohHelpModal extends LitElement {
       kbd {
         display: inline-block;
         padding: 1px 5px;
-        font-family: var(--_foh-font-mono, ui-monospace, monospace);
+        font-family: var(--_sbus-font-mono, ui-monospace, monospace);
         font-size: 10.5px;
-        color: var(--_foh-text-primary, #f8fafc);
-        background: var(--_foh-bg-elevated, #162033);
-        border: 1px solid var(--_foh-border-strong, #334155);
+        color: var(--_sbus-text-primary, #f8fafc);
+        background: var(--_sbus-bg-elevated, #162033);
+        border: 1px solid var(--_sbus-border-strong, #334155);
         border-radius: 3px;
       }
 
       .legal-footer {
         padding-top: 8px;
-        border-top: 1px solid var(--_foh-border-subtle, #1e293b);
+        border-top: 1px solid var(--_sbus-border-subtle, #1e293b);
         font-size: 10.5px;
-        color: var(--_foh-text-muted, #94a3b8);
+        color: var(--_sbus-text-muted, #94a3b8);
         line-height: 1.45;
       }
 
@@ -263,17 +263,17 @@ export class FohHelpModal extends LitElement {
         gap: 5px;
         min-block-size: 24px;
         padding: 2px 7px;
-        background: var(--_foh-bg-input, #090d16);
-        border: 1px solid var(--_foh-border-subtle, #1e293b);
-        border-radius: var(--_foh-radius-sm, 4px);
-        color: var(--_foh-accent-bright, #38bdf8);
+        background: var(--_sbus-bg-input, #090d16);
+        border: 1px solid var(--_sbus-border-subtle, #1e293b);
+        border-radius: var(--_sbus-radius-sm, 4px);
+        color: var(--_sbus-accent-bright, #38bdf8);
         text-decoration: none;
         font-size: 11px;
       }
 
       @media (hover: hover) {
         .commit-link:hover {
-          border-color: var(--_foh-accent-bright, #38bdf8);
+          border-color: var(--_sbus-accent-bright, #38bdf8);
           background: #0f172a;
         }
       }
@@ -299,7 +299,7 @@ export class FohHelpModal extends LitElement {
   public attribution = '';
 
   @property({ type: String })
-  public repoUrl = FOH_GITHUB_REPO_URL;
+  public repoUrl = SBUS_GITHUB_REPO_URL;
 
   @property({ type: String })
   public commitSha = DEFAULT_BUILD_COMMIT_SHA;
@@ -316,7 +316,7 @@ export class FohHelpModal extends LitElement {
   protected render() {
     const commitLink = resolveHelpCommitLink(this.commitSha, this.repoUrl);
     return html`
-      <foh-modal
+      <sbus-modal
         .open=${this.open}
         .modalTitle=${`${this.appName} — Help, Shortcuts & Open Source`}
         maxWidth="620px"
@@ -331,7 +331,7 @@ export class FohHelpModal extends LitElement {
                   <span>A newer offline version of ${this.appName} has been downloaded.</span>
                   <button
                     type="button"
-                    class="foh-btn foh-btn-primary"
+                    class="sbus-btn sbus-btn-primary"
                     data-testid="btn-apply-app-update"
                     @click=${() =>
                       this.dispatchEvent(
@@ -381,7 +381,7 @@ export class FohHelpModal extends LitElement {
             ? html`
                 <h3 class="section-heading">Keyboard Shortcuts</h3>
                 <table class="shortcut-table">
-                  <caption class="foh-sr-only">
+                  <caption class="sbus-sr-only">
                     ${this.appName} keyboard shortcuts
                   </caption>
                   <thead>
@@ -425,7 +425,7 @@ export class FohHelpModal extends LitElement {
                     >
                       ${renderGithubMarkSvg()}
                       <span>Commit <code>${commitLink.shortSha}</code></span>
-                      <span class="foh-sr-only">on GitHub</span>
+                      <span class="sbus-sr-only">on GitHub</span>
                       <span aria-hidden="true">↗</span>
                     </a>
                   </div>
@@ -433,13 +433,13 @@ export class FohHelpModal extends LitElement {
               : nothing
           }
         </footer>
-      </foh-modal>
+      </sbus-modal>
     `;
   }
 }
 
 declare global {
   interface HTMLElementTagNameMap {
-    'foh-help-modal': FohHelpModal;
+    'sbus-help-modal': SbusHelpModal;
   }
 }

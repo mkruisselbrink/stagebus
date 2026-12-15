@@ -50,7 +50,7 @@ describe('entity-tree', () => {
     });
     const rowTemplates = tpl.values[2] as TemplateResult[];
     expect(rowTemplates).toHaveLength(2);
-    expect(rowTemplates[0].strings.join('')).toContain('foh-tree-row-select');
+    expect(rowTemplates[0].strings.join('')).toContain('sbus-tree-row-select');
     expect(rowTemplates[0].strings.join('')).toContain('aria-pressed=');
   });
 });
