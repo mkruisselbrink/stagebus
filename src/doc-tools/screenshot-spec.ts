@@ -1,19 +1,28 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 /**
- * Parses and validates `<!-- screenshot ... -->` YAML metadata blocks embedded
- * directly above `![alt](relPath)` images in documentation Markdown files.
+ * Parses and validates hybrid `<!-- screenshot ... -->` YAML metadata blocks
+ * embedded above `![alt](relPath)` images in documentation Markdown files.
+ *
+ * Supports both declarative mode (`url`, `setup`, `steps`) and imperative
+ * multi-scene session mode (`scene`).
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 
-export type ScreenshotAppId = 'wsm' | 'wss' | 'wmd';
-export type AnnotationTone = 'accent' | 'warn' | 'danger';
+/** Color scheme used when capturing a documentation screenshot and its overlays. */
+export type ScreenshotTheme = 'light' | 'dark';
+
+/** Visual tone for highlight boxes, leader lines, and callout badges. */
+export type AnnotationTone = 'accent' | 'ok' | 'warn' | 'danger';
+
+/** Preferred side of the target bounding box where a callout pill is placed. */
 export type AnnotationPlacement = 'top' | 'bottom' | 'left' | 'right';
 
+/** Uniform or per-side crop padding (in CSS pixels) around `[data-doc-region]` bounds. */
 export type ScreenshotPadding =
   | number
   | {
@@ -23,46 +32,132 @@ export type ScreenshotPadding =
       readonly left?: number;
     };
 
+/** Browser viewport dimensions and touch capability for a screenshot capture. */
+export interface ScreenshotViewportSpec {
+  readonly width: number;
+  readonly height: number;
+  readonly touch: boolean;
+}
+
+/** Single declarative interaction step executed prior to capturing a screenshot. */
+export type ScreenshotStepSpec =
+  | { readonly kind: 'click'; readonly testid: string; readonly nth?: number }
+  | {
+      readonly kind: 'fill';
+      readonly testid: string;
+      readonly value: string;
+      readonly nth?: number;
+    }
+  | {
+      readonly kind: 'select';
+      readonly testid: string;
+      readonly value: string;
+      readonly nth?: number;
+    }
+  | { readonly kind: 'press'; readonly key: string }
+  | {
+      readonly kind: 'custom';
+      readonly name: string;
+      readonly args?: Readonly<Record<string, unknown>>;
+    };
+
+/** Visual callout highlight and badge attached to a DOM target or test ID. */
 export interface ScreenshotAnnotationSpec {
   readonly badge?: number | string;
-  readonly target: string;
+  readonly testid?: string;
+  readonly target?: string;
   readonly nth?: number;
-  /** Optional normalized `[x, y, width, height]` (`0..1`) sub-region inside `target` (e.g. a canvas feature). */
+  /** Optional normalized `[x, y, width, height]` (`0..1`) sub-box inside the target element. */
   readonly subbox?: readonly [number, number, number, number];
+  /** Optional `[dx, dy]` pixel nudge applied to the callout pill (leader line connects automatically). */
+  readonly offset?: readonly [number, number];
   readonly label?: string;
   readonly placement?: AnnotationPlacement;
   readonly tone?: AnnotationTone;
   readonly highlightPadding?: number;
 }
 
-export interface ScreenshotViewportSpec {
-  readonly width: number;
-  readonly height: number;
-  readonly touch?: boolean;
-}
-
+/** Validated documentation screenshot specification extracted from a Markdown file. */
 export interface MarkdownScreenshotSpec {
-  readonly app: ScreenshotAppId;
-  readonly scene: string;
-  readonly description: string;
-  readonly imageRelPath: string;
-  readonly outputAbsPath: string;
-  readonly sourceMarkdownPath: string;
+  readonly id: string;
+  readonly app?: string;
+  readonly scene?: string;
+  readonly description?: string;
+  readonly url?: string;
+  readonly theme?: ScreenshotTheme;
   readonly viewport: ScreenshotViewportSpec;
   readonly regions?: readonly string[];
   readonly padding?: ScreenshotPadding;
+  readonly pwaCopy?: string;
+  readonly setup?: string;
+  readonly steps: readonly ScreenshotStepSpec[];
   readonly annotations: readonly ScreenshotAnnotationSpec[];
+  readonly imageRelPath: string;
+  readonly outputAbsPath: string;
+  readonly sourceMarkdownPath: string;
 }
 
-const VALID_APPS = new Set<string>(['wsm', 'wss', 'wmd']);
-const VALID_TONES = new Set<string>(['accent', 'warn', 'danger']);
+/** Options controlling directory traversal for {@link parseAllMarkdownScreenshotSpecs}. */
+export interface ParseAllScreenshotSpecsOptions {
+  /** Optional repository-relative subdirectories to scan instead of scanning the entire repo root. */
+  readonly includeDirs?: readonly string[];
+  /** Directory names skipped during recursive traversal. */
+  readonly ignoreDirs?: readonly string[];
+}
+
+/** Maximum number of declarative interaction steps allowed per screenshot spec. */
+export const MAX_SCREENSHOT_STEPS = 12;
+
+const VALID_TONES = new Set<string>(['accent', 'ok', 'warn', 'danger']);
 const VALID_PLACEMENTS = new Set<string>(['top', 'bottom', 'left', 'right']);
+const VALID_THEMES = new Set<string>(['light', 'dark']);
+
+const ALLOWED_SPEC_KEYS = new Set<string>([
+  'id',
+  'app',
+  'scene',
+  'description',
+  'url',
+  'theme',
+  'viewport',
+  'region',
+  'regions',
+  'padding',
+  'pwaCopy',
+  'setup',
+  'steps',
+  'annotations',
+  'image',
+]);
+
+const ALLOWED_ANNOTATION_KEYS = new Set<string>([
+  'badge',
+  'testid',
+  'target',
+  'nth',
+  'subbox',
+  'offset',
+  'label',
+  'placement',
+  'tone',
+  'highlightPadding',
+]);
 
 const DEFAULT_VIEWPORT: ScreenshotViewportSpec = {
   width: 1440,
   height: 900,
   touch: false,
 };
+
+const DEFAULT_IGNORE_DIRS = new Set<string>([
+  'node_modules',
+  'dist',
+  '.git',
+  'test-results',
+  'playwright-report',
+  '.vite',
+  'coverage',
+]);
 
 function maskFencedCodeBlocks(markdown: string): string {
   const withoutFenced = markdown.replace(
@@ -72,6 +167,33 @@ function maskFencedCodeBlocks(markdown: string): string {
   return withoutFenced.replace(/`[^`\n]+`/g, (span) => ' '.repeat(span.length));
 }
 
+function assertKnownKeys(
+  obj: Record<string, unknown>,
+  allowed: ReadonlySet<string>,
+  ctx: string,
+): void {
+  for (const key of Object.keys(obj)) {
+    if (!allowed.has(key)) {
+      throw new Error(`${ctx}: unknown key "${key}"`);
+    }
+  }
+}
+
+function parseNonEmptyString(val: unknown, field: string, ctx: string): string {
+  if (typeof val !== 'string' || val.trim().length === 0) {
+    throw new Error(`${ctx}: "${field}" must be a non-empty string`);
+  }
+  return val.trim();
+}
+
+function parseOptionalNth(val: unknown, ctx: string): number | undefined {
+  if (val === undefined) return undefined;
+  if (typeof val !== 'number' || !Number.isInteger(val) || val < 0) {
+    throw new Error(`${ctx}: "nth" must be a non-negative integer`);
+  }
+  return val;
+}
+
 function validatePadding(raw: unknown, ctx: string): ScreenshotPadding | undefined {
   if (raw === undefined) return undefined;
   if (typeof raw === 'number' && Number.isFinite(raw) && raw >= 0) {
@@ -79,13 +201,10 @@ function validatePadding(raw: unknown, ctx: string): ScreenshotPadding | undefin
   }
   if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
     const obj = raw as Record<string, unknown>;
-    for (const key of Object.keys(obj)) {
-      if (!['top', 'right', 'bottom', 'left'].includes(key)) {
-        throw new Error(`${ctx}: invalid padding key "${key}"`);
-      }
-      const v = obj[key];
+    assertKnownKeys(obj, new Set(['top', 'right', 'bottom', 'left']), `${ctx} padding`);
+    for (const [k, v] of Object.entries(obj)) {
       if (v !== undefined && (typeof v !== 'number' || !Number.isFinite(v) || v < 0)) {
-        throw new Error(`${ctx}: padding.${key} must be a non-negative number`);
+        throw new Error(`${ctx}: padding.${k} must be a non-negative number`);
       }
     }
     return obj as ScreenshotPadding;
@@ -93,25 +212,103 @@ function validatePadding(raw: unknown, ctx: string): ScreenshotPadding | undefin
   throw new Error(`${ctx}: padding must be a non-negative number or {top,right,bottom,left}`);
 }
 
+function validateSteps(raw: unknown, ctx: string): readonly ScreenshotStepSpec[] {
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw)) {
+    throw new Error(`${ctx}: "steps" must be an array`);
+  }
+  if (raw.length > MAX_SCREENSHOT_STEPS) {
+    throw new Error(`${ctx}: "steps" exceeds limit of ${MAX_SCREENSHOT_STEPS} (${raw.length})`);
+  }
+
+  return raw.map((entry, idx): ScreenshotStepSpec => {
+    const stepCtx = `${ctx} steps[${idx}]`;
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      throw new Error(`${stepCtx}: expected a YAML mapping`);
+    }
+    const obj = entry as Record<string, unknown>;
+
+    if ('click' in obj) {
+      assertKnownKeys(obj, new Set(['click', 'nth']), stepCtx);
+      return {
+        kind: 'click',
+        testid: parseNonEmptyString(obj.click, 'click', stepCtx),
+        nth: parseOptionalNth(obj.nth, stepCtx),
+      };
+    }
+    if ('fill' in obj) {
+      assertKnownKeys(obj, new Set(['fill', 'value', 'nth']), stepCtx);
+      if (typeof obj.value !== 'string' && typeof obj.value !== 'number') {
+        throw new Error(`${stepCtx}: "fill" requires string or number "value"`);
+      }
+      return {
+        kind: 'fill',
+        testid: parseNonEmptyString(obj.fill, 'fill', stepCtx),
+        value: String(obj.value),
+        nth: parseOptionalNth(obj.nth, stepCtx),
+      };
+    }
+    if ('select' in obj) {
+      assertKnownKeys(obj, new Set(['select', 'value', 'nth']), stepCtx);
+      return {
+        kind: 'select',
+        testid: parseNonEmptyString(obj.select, 'select', stepCtx),
+        value: parseNonEmptyString(String(obj.value ?? ''), 'value', stepCtx),
+        nth: parseOptionalNth(obj.nth, stepCtx),
+      };
+    }
+    if ('press' in obj) {
+      assertKnownKeys(obj, new Set(['press']), stepCtx);
+      return {
+        kind: 'press',
+        key: parseNonEmptyString(obj.press, 'press', stepCtx),
+      };
+    }
+    if ('custom' in obj) {
+      assertKnownKeys(obj, new Set(['custom', 'args']), stepCtx);
+      let args: Readonly<Record<string, unknown>> | undefined;
+      if (obj.args !== undefined) {
+        if (!obj.args || typeof obj.args !== 'object' || Array.isArray(obj.args)) {
+          throw new Error(`${stepCtx}: "args" must be a YAML mapping`);
+        }
+        args = obj.args as Readonly<Record<string, unknown>>;
+      }
+      return {
+        kind: 'custom',
+        name: parseNonEmptyString(obj.custom, 'custom', stepCtx),
+        args,
+      };
+    }
+
+    throw new Error(
+      `${stepCtx}: step must specify one of "click", "fill", "select", "press", or "custom"`,
+    );
+  });
+}
+
 function validateAnnotations(raw: unknown, ctx: string): readonly ScreenshotAnnotationSpec[] {
   if (raw === undefined) return [];
   if (!Array.isArray(raw)) {
     throw new Error(`${ctx}: "annotations" must be an array`);
   }
-  return raw.map((entry, idx) => {
+  return raw.map((entry, idx): ScreenshotAnnotationSpec => {
     const itemCtx = `${ctx} annotations[${idx}]`;
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
-      throw new Error(`${itemCtx}: expected an object`);
+      throw new Error(`${itemCtx}: expected a YAML mapping`);
     }
     const obj = entry as Record<string, unknown>;
-    if (typeof obj.target !== 'string' || obj.target.trim().length === 0) {
-      throw new Error(`${itemCtx}: "target" must be a non-empty selector string`);
+    assertKnownKeys(obj, ALLOWED_ANNOTATION_KEYS, itemCtx);
+
+    const hasTestid = obj.testid !== undefined;
+    const hasTarget = obj.target !== undefined;
+    if (hasTestid === hasTarget) {
+      throw new Error(`${itemCtx}: specify exactly one of "testid" or "target"`);
     }
+    const testid = hasTestid ? parseNonEmptyString(obj.testid, 'testid', itemCtx) : undefined;
+    const target = hasTarget ? parseNonEmptyString(obj.target, 'target', itemCtx) : undefined;
+
     if (obj.badge !== undefined && typeof obj.badge !== 'number' && typeof obj.badge !== 'string') {
       throw new Error(`${itemCtx}: "badge" must be a number or string`);
-    }
-    if (obj.nth !== undefined && (!Number.isInteger(obj.nth) || Number(obj.nth) < 0)) {
-      throw new Error(`${itemCtx}: "nth" must be a non-negative integer`);
     }
     let subbox: readonly [number, number, number, number] | undefined;
     if (obj.subbox !== undefined) {
@@ -124,9 +321,19 @@ function validateAnnotations(raw: unknown, ctx: string): readonly ScreenshotAnno
       }
       subbox = [obj.subbox[0], obj.subbox[1], obj.subbox[2], obj.subbox[3]];
     }
-    if (obj.label !== undefined && (typeof obj.label !== 'string' || !obj.label.trim())) {
-      throw new Error(`${itemCtx}: "label" must be a non-empty string when provided`);
+    let offset: readonly [number, number] | undefined;
+    if (obj.offset !== undefined) {
+      if (
+        !Array.isArray(obj.offset) ||
+        obj.offset.length !== 2 ||
+        !obj.offset.every((n) => typeof n === 'number' && Number.isFinite(n))
+      ) {
+        throw new Error(`${itemCtx}: "offset" must be [dx, dy] finite numbers`);
+      }
+      offset = [obj.offset[0], obj.offset[1]];
     }
+    const label =
+      obj.label !== undefined ? parseNonEmptyString(obj.label, 'label', itemCtx) : undefined;
     if (obj.placement !== undefined && !VALID_PLACEMENTS.has(String(obj.placement))) {
       throw new Error(`${itemCtx}: invalid placement "${String(obj.placement)}"`);
     }
@@ -142,10 +349,12 @@ function validateAnnotations(raw: unknown, ctx: string): readonly ScreenshotAnno
 
     return {
       badge: obj.badge as number | string | undefined,
-      target: obj.target.trim(),
-      nth: obj.nth as number | undefined,
+      testid,
+      target,
+      nth: parseOptionalNth(obj.nth, itemCtx),
       subbox,
-      label: typeof obj.label === 'string' ? obj.label.trim() : undefined,
+      offset,
+      label,
       placement: obj.placement as AnnotationPlacement | undefined,
       tone: obj.tone as AnnotationTone | undefined,
       highlightPadding: obj.highlightPadding as number | undefined,
@@ -153,17 +362,25 @@ function validateAnnotations(raw: unknown, ctx: string): readonly ScreenshotAnno
   });
 }
 
-export function parseMarkdownScreenshotSpecsInFile(mdPath: string): MarkdownScreenshotSpec[] {
+/**
+ * Parses all `<!-- screenshot ... -->` YAML blocks from a raw Markdown string
+ * and resolves their paired image paths relative to `mdPath`.
+ */
+export function parseMarkdownScreenshotSpecsFromString(
+  rawMarkdown: string,
+  mdPath: string,
+  repoRoot?: string,
+): MarkdownScreenshotSpec[] {
   const absMdPath = path.resolve(mdPath);
-  const rawMarkdown = fs.readFileSync(absMdPath, 'utf8');
+  const displayMd = repoRoot ? path.relative(repoRoot, absMdPath) : absMdPath;
   const masked = maskFencedCodeBlocks(rawMarkdown);
 
-  const commentRe = /<!--\s*screenshot\b([\s\S]*?)-->/g;
+  const commentRe = /(<!--\s*screenshot\b)([\s\S]*?)-->/g;
   const matches: { readonly body: string; readonly start: number; readonly end: number }[] = [];
   let cm: RegExpExecArray | null;
   while ((cm = commentRe.exec(masked)) !== null) {
     matches.push({
-      body: rawMarkdown.slice(cm.index + cm[0].indexOf(cm[1]), cm.index + cm[0].length - 3),
+      body: rawMarkdown.slice(cm.index + cm[1].length, cm.index + cm[0].length - 3),
       start: cm.index,
       end: cm.index + cm[0].length,
     });
@@ -175,14 +392,14 @@ export function parseMarkdownScreenshotSpecsInFile(mdPath: string): MarkdownScre
   for (let i = 0; i < matches.length; i++) {
     const current = matches[i];
     const lineNo = rawMarkdown.slice(0, current.start).split('\n').length;
-    const ctx = `${absMdPath}:${lineNo}`;
+    const baseCtx = `${displayMd}:${lineNo}`;
 
     let parsed: unknown;
     try {
       parsed = parseYaml(current.body);
     } catch (err) {
       throw new Error(
-        `${ctx}: invalid YAML in <!-- screenshot --> block: ${
+        `${baseCtx}: invalid YAML in <!-- screenshot --> block: ${
           err instanceof Error ? err.message : String(err)
         }`,
         { cause: err },
@@ -190,48 +407,68 @@ export function parseMarkdownScreenshotSpecsInFile(mdPath: string): MarkdownScre
     }
 
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      throw new Error(`${ctx}: <!-- screenshot --> block must parse to a YAML mapping`);
+      throw new Error(`${baseCtx}: <!-- screenshot --> block must parse to a YAML mapping`);
     }
     const obj = parsed as Record<string, unknown>;
+    assertKnownKeys(obj, ALLOWED_SPEC_KEYS, baseCtx);
 
-    if (typeof obj.app !== 'string' || !VALID_APPS.has(obj.app)) {
-      throw new Error(`${ctx}: "app" must be "wsm", "wss", or "wmd"`);
-    }
-    if (typeof obj.scene !== 'string' || obj.scene.trim().length === 0) {
-      throw new Error(`${ctx}: "scene" must be a non-empty scene identifier`);
-    }
-    if (typeof obj.description !== 'string' || obj.description.trim().length < 12) {
-      throw new Error(`${ctx}: "description" must be a descriptive summary (>= 12 chars)`);
-    }
+    const scene =
+      obj.scene !== undefined ? parseNonEmptyString(obj.scene, 'scene', baseCtx) : undefined;
+    const id =
+      obj.id !== undefined
+        ? parseNonEmptyString(obj.id, 'id', baseCtx)
+        : scene !== undefined
+          ? scene
+          : (() => {
+              throw new Error(`${baseCtx}: specify "id" or "scene"`);
+            })();
 
-    let imageRelPath: string | undefined;
-    if (obj.image !== undefined) {
-      if (typeof obj.image !== 'string' || !obj.image.trim()) {
-        throw new Error(`${ctx}: "image" must be a non-empty relative path when provided`);
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) {
+      throw new Error(`${baseCtx}: "id" must be lowercase kebab-case (got "${id}")`);
+    }
+    const ctx = `${baseCtx} (${id})`;
+
+    const app = obj.app !== undefined ? parseNonEmptyString(obj.app, 'app', ctx) : undefined;
+    const description =
+      obj.description !== undefined
+        ? parseNonEmptyString(obj.description, 'description', ctx)
+        : undefined;
+    const url = obj.url !== undefined ? parseNonEmptyString(obj.url, 'url', ctx) : undefined;
+
+    let theme: ScreenshotTheme | undefined;
+    if (obj.theme !== undefined) {
+      const themeRaw = String(obj.theme);
+      if (!VALID_THEMES.has(themeRaw)) {
+        throw new Error(`${ctx}: "theme" must be "light" or "dark"`);
       }
-      imageRelPath = obj.image.trim();
-      // Verify the image is referenced in the Markdown file after this block
-      const tail = masked.slice(current.end);
-      if (!tail.includes(`(${imageRelPath})`) && !tail.includes(`(${imageRelPath} `)) {
-        throw new Error(
-          `${ctx}: declared image "${imageRelPath}" was not found in Markdown below block`,
-        );
-      }
-    } else {
-      const nextCommentStart = i + 1 < matches.length ? matches[i + 1].start : masked.length;
-      const between = masked.slice(current.end, nextCommentStart);
-      imageRe.lastIndex = 0;
-      const imgMatch = imageRe.exec(between);
-      if (!imgMatch) {
-        throw new Error(
-          `${ctx}: no ![alt](path) image found after <!-- screenshot --> block (specify "image:" if multiple blocks precede a table)`,
-        );
-      }
-      imageRelPath = imgMatch[1].trim();
+      theme = themeRaw as ScreenshotTheme;
     }
 
+    let viewport = DEFAULT_VIEWPORT;
+    if (obj.viewport !== undefined) {
+      if (!obj.viewport || typeof obj.viewport !== 'object' || Array.isArray(obj.viewport)) {
+        throw new Error(`${ctx}: "viewport" must be { width, height, touch? }`);
+      }
+      const vp = obj.viewport as Record<string, unknown>;
+      assertKnownKeys(vp, new Set(['width', 'height', 'touch']), `${ctx} viewport`);
+      if (
+        typeof vp.width !== 'number' ||
+        vp.width < 240 ||
+        typeof vp.height !== 'number' ||
+        vp.height < 240
+      ) {
+        throw new Error(`${ctx}: viewport width/height must be numbers >= 240`);
+      }
+      viewport = { width: vp.width, height: vp.height, touch: Boolean(vp.touch) };
+    }
+
+    if (obj.region !== undefined && obj.regions !== undefined) {
+      throw new Error(`${ctx}: specify either "region" or "regions", not both`);
+    }
     let regions: readonly string[] | undefined;
-    if (obj.regions !== undefined) {
+    if (obj.region !== undefined) {
+      regions = [parseNonEmptyString(obj.region, 'region', ctx)];
+    } else if (obj.regions !== undefined) {
       const rawList = typeof obj.regions === 'string' ? [obj.regions] : obj.regions;
       if (
         !Array.isArray(rawList) ||
@@ -243,45 +480,66 @@ export function parseMarkdownScreenshotSpecsInFile(mdPath: string): MarkdownScre
       regions = rawList.map((r) => String(r).trim());
     }
 
-    let viewport = DEFAULT_VIEWPORT;
-    if (obj.viewport !== undefined) {
-      if (!obj.viewport || typeof obj.viewport !== 'object' || Array.isArray(obj.viewport)) {
-        throw new Error(`${ctx}: "viewport" must be { width, height, touch? }`);
+    let imageRelPath: string;
+    if (obj.image !== undefined) {
+      imageRelPath = parseNonEmptyString(obj.image, 'image', ctx);
+      const tail = masked.slice(current.end);
+      if (!tail.includes(`(${imageRelPath})`) && !tail.includes(`(${imageRelPath} `)) {
+        throw new Error(`${ctx}: declared image "${imageRelPath}" not found below block`);
       }
-      const vp = obj.viewport as Record<string, unknown>;
-      if (
-        typeof vp.width !== 'number' ||
-        vp.width < 240 ||
-        typeof vp.height !== 'number' ||
-        vp.height < 240
-      ) {
-        throw new Error(`${ctx}: viewport width/height must be numbers >= 240`);
+    } else {
+      const nextStart = i + 1 < matches.length ? matches[i + 1].start : masked.length;
+      const between = masked.slice(current.end, nextStart);
+      imageRe.lastIndex = 0;
+      const imgMatch = imageRe.exec(between);
+      if (!imgMatch) {
+        throw new Error(
+          `${ctx}: no ![alt](path) image found after <!-- screenshot --> block (specify "image:" if multiple blocks precede a table)`,
+        );
       }
-      viewport = {
-        width: vp.width,
-        height: vp.height,
-        touch: Boolean(vp.touch),
-      };
+      imageRelPath = imgMatch[1].trim();
     }
 
     const cleanImageRel = imageRelPath.split('#')[0];
     const outputAbsPath = path.resolve(path.dirname(absMdPath), cleanImageRel);
 
     specs.push({
-      app: obj.app as ScreenshotAppId,
-      scene: obj.scene.trim(),
-      description: obj.description.trim(),
-      imageRelPath: cleanImageRel,
-      outputAbsPath,
-      sourceMarkdownPath: absMdPath,
+      id,
+      app,
+      scene,
+      description,
+      url,
+      theme,
       viewport,
       regions,
       padding: validatePadding(obj.padding, ctx),
+      pwaCopy:
+        obj.pwaCopy !== undefined ? parseNonEmptyString(obj.pwaCopy, 'pwaCopy', ctx) : undefined,
+      setup: obj.setup !== undefined ? parseNonEmptyString(obj.setup, 'setup', ctx) : undefined,
+      steps: validateSteps(obj.steps, ctx),
       annotations: validateAnnotations(obj.annotations, ctx),
+      imageRelPath: cleanImageRel,
+      outputAbsPath,
+      sourceMarkdownPath: absMdPath,
     });
   }
 
   return specs;
+}
+
+/**
+ * Reads a Markdown file from disk and parses all embedded `<!-- screenshot ... -->` specs.
+ */
+export function parseMarkdownScreenshotSpecsInFile(
+  mdPath: string,
+  repoRoot?: string,
+): MarkdownScreenshotSpec[] {
+  const absMdPath = path.resolve(mdPath);
+  return parseMarkdownScreenshotSpecsFromString(
+    fs.readFileSync(absMdPath, 'utf8'),
+    absMdPath,
+    repoRoot,
+  );
 }
 
 function collectMarkdownFiles(dir: string, ignoreDirs: ReadonlySet<string>): string[] {
@@ -299,37 +557,49 @@ function collectMarkdownFiles(dir: string, ignoreDirs: ReadonlySet<string>): str
   return out.sort();
 }
 
-export function parseAllMarkdownScreenshotSpecs(repoRoot: string): MarkdownScreenshotSpec[] {
-  const ignoreDirs = new Set([
-    'node_modules',
-    'dist',
-    '.git',
-    'test-results',
-    'playwright-report',
-    '.vite',
-  ]);
-  const mdFiles = collectMarkdownFiles(repoRoot, ignoreDirs);
-  const allSpecs: MarkdownScreenshotSpec[] = [];
+/**
+ * Recursively collects and validates all `<!-- screenshot ... -->` specs across a repository,
+ * enforcing unique `id` values and unique output PNG paths.
+ */
+export function parseAllMarkdownScreenshotSpecs(
+  repoRoot: string,
+  options?: ParseAllScreenshotSpecsOptions,
+): MarkdownScreenshotSpec[] {
+  const ignoreDirs = options?.ignoreDirs ? new Set(options.ignoreDirs) : DEFAULT_IGNORE_DIRS;
+  const searchRoots =
+    options?.includeDirs && options.includeDirs.length > 0
+      ? options.includeDirs.map((d) => path.resolve(repoRoot, d))
+      : [path.resolve(repoRoot)];
+
+  const mdFiles: string[] = [];
+  for (const root of searchRoots) {
+    mdFiles.push(...collectMarkdownFiles(root, ignoreDirs));
+  }
+
+  const specs: MarkdownScreenshotSpec[] = [];
+  const seenIds = new Map<string, string>();
   const seenOutputs = new Map<string, string>();
 
-  for (const mdFile of mdFiles) {
-    for (const spec of parseMarkdownScreenshotSpecsInFile(mdFile)) {
-      const prevSource = seenOutputs.get(spec.outputAbsPath);
-      if (prevSource) {
+  for (const mdPath of mdFiles) {
+    for (const spec of parseMarkdownScreenshotSpecsInFile(mdPath, repoRoot)) {
+      const prevIdMd = seenIds.get(spec.id);
+      if (prevIdMd) {
         throw new Error(
-          `Duplicate <!-- screenshot --> output "${path.relative(
-            repoRoot,
-            spec.outputAbsPath,
-          )}" in both ${path.relative(repoRoot, prevSource)} and ${path.relative(
-            repoRoot,
-            mdFile,
-          )}`,
+          `Duplicate screenshot id "${spec.id}" in ${path.relative(repoRoot, prevIdMd)} and ${path.relative(repoRoot, mdPath)}`,
         );
       }
-      seenOutputs.set(spec.outputAbsPath, mdFile);
-      allSpecs.push(spec);
+      seenIds.set(spec.id, mdPath);
+
+      const prevOutMd = seenOutputs.get(spec.outputAbsPath);
+      if (prevOutMd) {
+        throw new Error(
+          `Duplicate screenshot output "${path.relative(repoRoot, spec.outputAbsPath)}" in ${path.relative(repoRoot, prevOutMd)} and ${path.relative(repoRoot, mdPath)}`,
+        );
+      }
+      seenOutputs.set(spec.outputAbsPath, mdPath);
+      specs.push(spec);
     }
   }
 
-  return allSpecs;
+  return specs;
 }

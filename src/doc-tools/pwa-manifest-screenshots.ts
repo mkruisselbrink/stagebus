@@ -1,15 +1,16 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 /**
- * Downscales selected Retina (2880×1800) documentation screenshots into crisp 1440×900 PNGs
- * under `apps/<app>/public/screenshots/` for Web App Manifest Richer Install UI carousels.
+ * Downscales selected Retina (e.g. 2880×1800) documentation screenshots into crisp
+ * 1x PNGs (default 1440×900) for Web App Manifest Richer Install UI carousels.
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Browser } from '@playwright/test';
 
+/** Mapping from a Retina source screenshot to its downscaled PWA manifest filename. */
 export interface ManifestScreenshotSource {
   readonly sourceRelPath: string;
   readonly destFileName: string;
@@ -17,46 +18,20 @@ export interface ManifestScreenshotSource {
   readonly height?: number;
 }
 
-export const WSM_MANIFEST_SCREENSHOTS: readonly ManifestScreenshotSource[] = [
-  {
-    sourceRelPath: 'apps/WebSoundMeter/docs/images/01-tuning-workspace-overview.png',
-    destFileName: '01-pa-tuning-and-transfer-function.png',
-  },
-  {
-    sourceRelPath: 'apps/WebSoundMeter/docs/images/03-virtual-eq-and-crossovers.png',
-    destFileName: '02-virtual-eq-and-spatial-average.png',
-  },
-  {
-    sourceRelPath: 'apps/WebSoundMeter/docs/images/05-live-show-spl-and-feedback.png',
-    destFileName: '03-live-show-spl-and-feedback.png',
-  },
-  {
-    sourceRelPath: 'apps/WebSoundMeter/docs/images/07-mobile-show-handheld-deck.png',
-    destFileName: '04-mobile-live-show-deck.png',
-    width: 390,
-    height: 844,
-  },
-];
+/** Destination directory and list of screenshots to synchronize for a single PWA app. */
+export interface ManifestScreenshotGroup {
+  readonly outRelDir: string;
+  readonly entries: readonly ManifestScreenshotSource[];
+}
 
-export const WSS_MANIFEST_SCREENSHOTS: readonly ManifestScreenshotSource[] = [
-  {
-    sourceRelPath: 'apps/WebSpeakerSim/docs/images/01-workspace-overview.png',
-    destFileName: '01-plan-and-section-spl-prediction.png',
-  },
-  {
-    sourceRelPath: 'apps/WebSpeakerSim/docs/images/05-subs-cardioid-63hz.png',
-    destFileName: '02-cardioid-subwoofer-array-63hz.png',
-  },
-  {
-    sourceRelPath: 'apps/WebSpeakerSim/docs/images/06-virtual-mic-time-alignment.png',
-    destFileName: '03-virtual-mic-alignment-and-library.png',
-  },
-];
+const DEFAULT_TARGET_WIDTH = 1440;
+const DEFAULT_TARGET_HEIGHT = 900;
 
-const TARGET_WIDTH = 1440;
-const TARGET_HEIGHT = 900;
-
-async function writeDownscaledGroup(
+/**
+ * Downscales a group of Retina documentation PNGs into `outRelDir` using high-quality
+ * browser canvas resampling, replacing any existing `.png` files in that directory.
+ */
+export async function writeDownscaledManifestScreenshots(
   browser: Browser,
   repoRoot: string,
   outRelDir: string,
@@ -71,7 +46,7 @@ async function writeDownscaledGroup(
   }
 
   const context = await browser.newContext({
-    viewport: { width: TARGET_WIDTH, height: TARGET_HEIGHT },
+    viewport: { width: DEFAULT_TARGET_WIDTH, height: DEFAULT_TARGET_HEIGHT },
     deviceScaleFactor: 1,
   });
   const page = await context.newPage();
@@ -80,8 +55,8 @@ async function writeDownscaledGroup(
     for (const entry of entries) {
       const srcPath = path.join(repoRoot, entry.sourceRelPath);
       const b64 = fs.readFileSync(srcPath).toString('base64');
-      const targetW = entry.width ?? TARGET_WIDTH;
-      const targetH = entry.height ?? TARGET_HEIGHT;
+      const targetW = entry.width ?? DEFAULT_TARGET_WIDTH;
+      const targetH = entry.height ?? DEFAULT_TARGET_HEIGHT;
       const outB64 = await page.evaluate(
         async ({ dataUrl, w, h }) => {
           const img = new Image();
@@ -113,20 +88,15 @@ async function writeDownscaledGroup(
   }
 }
 
+/**
+ * Synchronizes one or more PWA manifest screenshot groups from Retina documentation captures.
+ */
 export async function syncPwaManifestScreenshots(
   browser: Browser,
   repoRoot: string,
+  groups: readonly ManifestScreenshotGroup[],
 ): Promise<void> {
-  await writeDownscaledGroup(
-    browser,
-    repoRoot,
-    'apps/WebSoundMeter/public/screenshots',
-    WSM_MANIFEST_SCREENSHOTS,
-  );
-  await writeDownscaledGroup(
-    browser,
-    repoRoot,
-    'apps/WebSpeakerSim/public/screenshots',
-    WSS_MANIFEST_SCREENSHOTS,
-  );
+  for (const group of groups) {
+    await writeDownscaledManifestScreenshots(browser, repoRoot, group.outRelDir, group.entries);
+  }
 }

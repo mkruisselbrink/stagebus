@@ -1,25 +1,41 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 /**
- * Shared Playwright Retina browser context factories and Markdown scene-spec
- * dispatcher for `npm run docs:screenshots` (imported safely without side effects).
+ * Shared Playwright Retina browser context factories and imperative Markdown scene-spec
+ * dispatcher for multi-scene stateful DSP/WebGL documentation sessions.
  */
 
+import path from 'node:path';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
-import { captureDocScreenshot } from './annotation-overlay.ts';
-import type { MarkdownScreenshotSpec } from './screenshot-spec.ts';
+import { captureDocScreenshot } from './annotation-overlay.js';
+import type { MarkdownScreenshotSpec } from './screenshot-spec.js';
 
+/** Active Playwright browser context and page configured for 2x Retina captures. */
 export interface RetinaSession {
   readonly context: BrowserContext;
   readonly page: Page;
 }
 
+/** Options configuring {@link createSceneCapturer}. */
+export interface SceneCapturerOptions {
+  /** Optional callback invoked before measuring bounding boxes and after scrolling elements. */
+  readonly waitForUiSettled?: (page: Page) => Promise<void>;
+  /** Optional root directory used to resolve relative `spec.pwaCopy` paths. */
+  readonly pwaCopyBaseDir?: string;
+}
+
+/** Imperative scene-capture dispatcher returned by {@link createSceneCapturer}. */
 export interface SceneCapturer {
+  /** Captures the screenshot matching `sceneId` against `page` and records it as captured. */
   capture(sceneId: string, page: Page): Promise<void>;
+  /** Throws if any registered `scene:` spec was not captured during the session. */
   assertAllCaptured(): void;
 }
 
+/**
+ * Creates a 2x Retina desktop Playwright browser context and page with downloads enabled.
+ */
 export async function createRetinaPage(
   browser: Browser,
   width: number = 1440,
@@ -35,6 +51,10 @@ export async function createRetinaPage(
   return { context, page };
 }
 
+/**
+ * Creates a 2x Retina touch/mobile Playwright browser context and page with a stubbed
+ * `navigator.wakeLock` API so live-show/handheld views initialize cleanly in headless Chromium.
+ */
 export async function createTouchRetinaPage(
   browser: Browser,
   width: number,
@@ -65,9 +85,17 @@ export async function createTouchRetinaPage(
   return { context, page };
 }
 
-export function createSceneCapturer(specs: readonly MarkdownScreenshotSpec[]): SceneCapturer {
+/**
+ * Indexes all imperative `scene:` entries from `specs` and returns a {@link SceneCapturer}
+ * that validates viewport dimensions, renders annotations, and verifies complete coverage.
+ */
+export function createSceneCapturer(
+  specs: readonly MarkdownScreenshotSpec[],
+  options?: SceneCapturerOptions,
+): SceneCapturer {
   const byScene = new Map<string, MarkdownScreenshotSpec>();
   for (const spec of specs) {
+    if (!spec.scene) continue;
     if (byScene.has(spec.scene)) {
       throw new Error(`Duplicate scene id "${spec.scene}" in Markdown screenshot specs`);
     }
@@ -89,7 +117,16 @@ export function createSceneCapturer(specs: readonly MarkdownScreenshotSpec[]): S
           `Scene "${sceneId}" expected viewport ${spec.viewport.width}x${spec.viewport.height}, got ${vp.width}x${vp.height}`,
         );
       }
-      await captureDocScreenshot(page, spec);
+      const cleanPwaCopyAbsPath =
+        spec.pwaCopy && options?.pwaCopyBaseDir
+          ? path.resolve(options.pwaCopyBaseDir, spec.pwaCopy)
+          : undefined;
+      await captureDocScreenshot(page, spec, {
+        waitForUiSettled: options?.waitForUiSettled
+          ? () => options.waitForUiSettled!(page)
+          : undefined,
+        cleanPwaCopyAbsPath,
+      });
       captured.add(sceneId);
     },
 
