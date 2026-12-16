@@ -32,9 +32,32 @@ export interface ServiceWorkerContainerLike {
 
 /** Options configuring offline Service Worker registration and staged update callbacks. */
 export interface RegisterServiceWorkerOptions {
+  /** Optional deployment base URL (e.g. `import.meta.env.BASE_URL` or `'/TwinEntry/'`) used to derive default `scriptUrl` and `scope`. */
+  readonly baseUrl?: string;
   readonly scriptUrl?: string;
   readonly scope?: string;
   readonly onUpdateWaiting?: (applyUpdate: () => void) => void;
+}
+
+/** Resolved Service Worker script URL and registration scope for a deployment base path. */
+export interface ResolvedServiceWorkerPaths {
+  readonly scriptUrl: string;
+  readonly scope: string;
+}
+
+/**
+ * Resolves the Service Worker `scriptUrl` (`<base>sw.js`) and `scope` (`<base>`)
+ * for an optional deployment `baseUrl` (defaulting to `'/'`).
+ */
+export function resolveServiceWorkerPaths(baseUrl?: string): ResolvedServiceWorkerPaths {
+  const trimmed = (baseUrl ?? '/').trim();
+  if (!trimmed || trimmed === '/' || trimmed === './') {
+    return { scriptUrl: '/sw.js', scope: '/' };
+  }
+  const withoutDot = trimmed.startsWith('./') ? trimmed.slice(1) : trimmed;
+  const withLeading = withoutDot.startsWith('/') ? withoutDot : `/${withoutDot}`;
+  const scope = withLeading.endsWith('/') ? withLeading : `${withLeading}/`;
+  return { scriptUrl: `${scope}sw.js`, scope };
 }
 
 /** Callback invoked with an `applyUpdate` trigger when a new Service Worker is waiting. */
@@ -186,8 +209,9 @@ export async function registerOfflineServiceWorker(
     typeof scriptUrlOrOptions === 'string'
       ? { scriptUrl: scriptUrlOrOptions, scope: scopeArg }
       : scriptUrlOrOptions;
-  const scriptUrl = opts.scriptUrl ?? '/sw.js';
-  const scope = opts.scope ?? '/';
+  const resolved = resolveServiceWorkerPaths(opts.baseUrl);
+  const scriptUrl = opts.scriptUrl ?? resolved.scriptUrl;
+  const scope = opts.scope ?? resolved.scope;
 
   try {
     const reg = (await swContainer.register(scriptUrl, { scope })) as

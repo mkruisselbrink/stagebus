@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 /**
- * Browser-safe text file download helper (`downloadTextFile`).
+ * Browser-safe text and binary file download helpers (`downloadTextFile`, `downloadBinaryFile`).
  */
 
 interface AnchorElementLike {
@@ -26,7 +26,10 @@ interface UrlStaticsLike {
   readonly revokeObjectURL?: (url: string) => void;
 }
 
-type BlobCtorLike = new (parts: readonly string[], options?: { readonly type?: string }) => unknown;
+type BlobCtorLike = new (
+  parts: readonly (string | Uint8Array)[],
+  options?: { readonly type?: string },
+) => unknown;
 
 interface BrowserDownloadGlobals {
   readonly document?: DocumentLike;
@@ -34,15 +37,10 @@ interface BrowserDownloadGlobals {
   readonly Blob?: BlobCtorLike;
 }
 
-/**
- * Triggers a browser file download for a UTF-8 text payload.
- * Safely no-ops when invoked in non-browser runtimes (e.g., Node.js or SSR)
- * where `document`, `Blob`, or `URL.createObjectURL` are unavailable.
- */
-export function downloadTextFile(
-  content: string,
+function triggerBrowserBlobDownload(
+  part: string | Uint8Array,
   filename: string,
-  mimeType = 'text/plain;charset=utf-8',
+  mimeType: string,
 ): void {
   const env = globalThis as unknown as BrowserDownloadGlobals;
   if (
@@ -54,7 +52,7 @@ export function downloadTextFile(
     return;
   }
 
-  const blob = new env.Blob([content], { type: mimeType });
+  const blob = new env.Blob([part], { type: mimeType });
   const objectUrl = env.URL.createObjectURL(blob);
   const anchor = env.document.createElement('a');
   anchor.href = objectUrl;
@@ -75,4 +73,30 @@ export function downloadTextFile(
     }
     env.URL.revokeObjectURL?.(objectUrl);
   }
+}
+
+/**
+ * Triggers a browser file download for a UTF-8 text payload.
+ * Safely no-ops when invoked in non-browser runtimes (e.g., Node.js or SSR)
+ * where `document`, `Blob`, or `URL.createObjectURL` are unavailable.
+ */
+export function downloadTextFile(
+  content: string,
+  filename: string,
+  mimeType = 'text/plain;charset=utf-8',
+): void {
+  triggerBrowserBlobDownload(content, filename, mimeType);
+}
+
+/**
+ * Triggers a browser file download for a binary (`Uint8Array`) payload.
+ * Safely no-ops when invoked in non-browser runtimes where `document`, `Blob`,
+ * or `URL.createObjectURL` are unavailable.
+ */
+export function downloadBinaryFile(
+  bytes: Uint8Array,
+  filename: string,
+  mimeType = 'application/octet-stream',
+): void {
+  triggerBrowserBlobDownload(bytes, filename, mimeType);
 }

@@ -33,6 +33,11 @@ export interface DocsIntegrityOptions {
   readonly manifestPath?: string;
   /** Optional base directory (relative to `rootDir` or absolute) for resolving manifest asset paths. Defaults to `<rootDir>/public`. */
   readonly publicDir?: string;
+  /**
+   * When `true`, also validates `#heading` anchor fragments in same-file and relative `.md` links
+   * against GitHub-style slugified Markdown headings. Defaults to `false`.
+   */
+  readonly validateAnchors?: boolean;
 }
 
 const DEFAULT_IGNORE_DIRS = ['node_modules', 'dist', '.git', 'coverage'] as const;
@@ -82,6 +87,53 @@ function isWithinDir(targetPath: string, baseDir: string): boolean {
   return targetPath === baseDir || targetPath.startsWith(baseDir + path.sep);
 }
 
+function slugifyGithubHeading(headingText: string): string {
+  const cleaned = headingText
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/[*_~]/g, '')
+    .trim()
+    .toLowerCase();
+  return cleaned.replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s+/g, '-');
+}
+
+function extractMarkdownHeadingSlugs(rawMarkdown: string): Set<string> {
+  const withoutFences = rawMarkdown
+    .replace(/^(?:`{3,}|~{3,})[^\n]*\n[\s\S]*?^(?:`{3,}|~{3,})\s*$/gm, '')
+    .replace(/<!--[\s\S]*?-->/g, '');
+  const slugs = new Set<string>();
+  const counts = new Map<string, number>();
+
+  for (const line of withoutFences.split(/\r?\n/)) {
+    const m = /^#{1,6}\s+(.+?)(?:\s+#+)?\s*$/.exec(line);
+    if (!m) continue;
+    const base = slugifyGithubHeading(m[1]!);
+    if (!base) continue;
+    const prev = counts.get(base) ?? 0;
+    counts.set(base, prev + 1);
+    slugs.add(prev === 0 ? base : `${base}-${prev}`);
+  }
+  return slugs;
+}
+
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] as const;
+
+function readPngDimensions(
+  buf: Buffer,
+): { readonly width: number; readonly height: number } | null {
+  if (buf.length < 24) return null;
+  for (let i = 0; i < PNG_SIGNATURE.length; i++) {
+    if (buf[i] !== PNG_SIGNATURE[i]) return null;
+  }
+  if (buf.toString('ascii', 12, 16) !== 'IHDR') {
+    return null;
+  }
+  const width = buf.readUInt32BE(16);
+  const height = buf.readUInt32BE(20);
+  if (width === 0 || height === 0) return null;
+  return { width, height };
+}
+
 /**
  * Validates relative Markdown links/images and optional PWA manifest assets under `options.rootDir`.
  * Returns an empty array when all discovered links and assets resolve cleanly.
@@ -112,6 +164,16 @@ export function validateDocsIntegrity(options: DocsIntegrityOptions): DocsIntegr
   const issues: DocsIntegrityIssue[] = [];
   const sortedFiles = Array.from(discovered).sort();
   const linkRe = /!?\[[^\]]*\]\(([^)]+)\)/g;
+  const headingCache = new Map<string, Set<string>>();
+
+  const getHeadings = (absMdPath: string): Set<string> => {
+    let cached = headingCache.get(absMdPath);
+    if (!cached) {
+      cached = extractMarkdownHeadingSlugs(fs.readFileSync(absMdPath, 'utf8'));
+      headingCache.set(absMdPath, cached);
+    }
+    return cached;
+  };
 
   for (const file of sortedFiles) {
     const relFile = path.relative(rootDir, file);
@@ -119,12 +181,29 @@ export function validateDocsIntegrity(options: DocsIntegrityOptions): DocsIntegr
 
     for (const match of cleaned.matchAll(linkRe)) {
       const rawTarget = extractLinkTarget(match[1]);
-      if (!rawTarget || /^(https?:|mailto:|tel:|data:|javascript:|#)/i.test(rawTarget)) {
+      if (!rawTarget || /^(https?:|mailto:|tel:|data:|javascript:)/i.test(rawTarget)) {
         continue;
       }
 
-      const stripped = rawTarget.split('#')[0].split('?')[0];
-      if (!stripped) continue;
+      const hashIdx = rawTarget.indexOf('#');
+      const fragment = hashIdx !== -1 ? safeDecodeUri(rawTarget.slice(hashIdx + 1)).trim() : '';
+      const beforeHash = hashIdx !== -1 ? rawTarget.slice(0, hashIdx) : rawTarget;
+      const stripped = beforeHash.split('?')[0];
+
+      if (!stripped) {
+        if (options.validateAnchors && fragment) {
+          const headings = getHeadings(file);
+          if (!headings.has(fragment.toLowerCase())) {
+            issues.push({
+              kind: 'markdown-link',
+              source: relFile,
+              target: rawTarget,
+              message: `${relFile} -> ${rawTarget} anchor "#${fragment}" not found`,
+            });
+          }
+        }
+        continue;
+      }
 
       const decoded = safeDecodeUri(stripped);
       const resolved = path.resolve(path.dirname(file), decoded);
@@ -143,6 +222,16 @@ export function validateDocsIntegrity(options: DocsIntegrityOptions): DocsIntegr
           target: rawTarget,
           message: `${relFile} -> ${rawTarget} does not exist`,
         });
+      } else if (options.validateAnchors && fragment && resolved.endsWith('.md')) {
+        const headings = getHeadings(resolved);
+        if (!headings.has(fragment.toLowerCase())) {
+          issues.push({
+            kind: 'markdown-link',
+            source: relFile,
+            target: rawTarget,
+            message: `${relFile} -> ${rawTarget} anchor "#${fragment}" not found in ${path.relative(rootDir, resolved)}`,
+          });
+        }
       }
     }
   }
@@ -211,6 +300,12 @@ export interface ValidateDocImagesOptions {
   readonly minImages?: number;
   /** Minimum byte size for each referenced image file (default `1000`). */
   readonly minBytes?: number;
+  /** When `true` (or when `minWidth`/`minHeight` is set), validates PNG magic signature and `IHDR` chunk. */
+  readonly validatePngHeader?: boolean;
+  /** Optional minimum PNG pixel width (implies PNG `IHDR` validation for `.png` files). */
+  readonly minWidth?: number;
+  /** Optional minimum PNG pixel height (implies PNG `IHDR` validation for `.png` files). */
+  readonly minHeight?: number;
 }
 
 /**
@@ -243,6 +338,29 @@ export function validateDocImagesAcrossFiles(options: ValidateDocImagesOptions):
       } else if (fs.statSync(full).size < minBytes) {
         issues.push(`Empty or truncated image file in ${label}: ${rel}`);
       } else {
+        const shouldCheckPng =
+          Boolean(
+            options.validatePngHeader ||
+            options.minWidth !== undefined ||
+            options.minHeight !== undefined,
+          ) && full.toLowerCase().endsWith('.png');
+        if (shouldCheckPng) {
+          const dims = readPngDimensions(fs.readFileSync(full));
+          if (!dims) {
+            issues.push(`Invalid PNG header/IHDR in ${label}: ${rel}`);
+          } else {
+            if (options.minWidth !== undefined && dims.width < options.minWidth) {
+              issues.push(
+                `PNG width too small in ${label}: ${rel} (${dims.width}px < ${options.minWidth}px)`,
+              );
+            }
+            if (options.minHeight !== undefined && dims.height < options.minHeight) {
+              issues.push(
+                `PNG height too small in ${label}: ${rel} (${dims.height}px < ${options.minHeight}px)`,
+              );
+            }
+          }
+        }
         referenced.add(path.basename(full));
       }
     }

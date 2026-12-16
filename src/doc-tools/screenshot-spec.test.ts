@@ -197,6 +197,14 @@ describe('screenshot-spec (hybrid declarative + imperative parser)', () => {
       ),
     ).toThrow(/unknown key "book"/);
 
+    const withExtra = parseMarkdownScreenshotSpecsFromString(
+      ['<!-- screenshot', 'id: with-extra', 'book: demo', '-->', '![Shot](./a.png)'].join('\n'),
+      mdPath,
+      undefined,
+      { extraKeys: ['book'] },
+    );
+    expect(withExtra[0]?.extra).toEqual({ book: 'demo' });
+
     expect(() =>
       parseMarkdownScreenshotSpecsFromString(
         [

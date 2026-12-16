@@ -8,6 +8,7 @@ import {
   registerOfflineServiceWorker,
   requestPersistentStorage,
   resetStagedServiceWorkerUpdateForTests,
+  resolveServiceWorkerPaths,
   subscribeOnlineStatus,
 } from './register-sw.js';
 
@@ -99,5 +100,24 @@ describe('registerOfflineServiceWorker', () => {
   it('re-exports ScreenWakeLockController from stagebus/pwa/client', () => {
     const ctrl = new ScreenWakeLockController({ wakeLock: null, doc: null });
     expect(ctrl.isSupported).toBe(false);
+  });
+
+  it('resolves Service Worker scriptUrl and scope from baseUrl', async () => {
+    expect(resolveServiceWorkerPaths()).toEqual({ scriptUrl: '/sw.js', scope: '/' });
+    expect(resolveServiceWorkerPaths('./')).toEqual({ scriptUrl: '/sw.js', scope: '/' });
+    expect(resolveServiceWorkerPaths('/TwinEntry/')).toEqual({
+      scriptUrl: '/TwinEntry/sw.js',
+      scope: '/TwinEntry/',
+    });
+    expect(resolveServiceWorkerPaths('sub/app')).toEqual({
+      scriptUrl: '/sub/app/sw.js',
+      scope: '/sub/app/',
+    });
+
+    const registerSpy = vi.fn().mockResolvedValue({});
+    expect(
+      await registerOfflineServiceWorker({ register: registerSpy }, { baseUrl: '/TwinEntry/' }),
+    ).toBe(true);
+    expect(registerSpy).toHaveBeenCalledWith('/TwinEntry/sw.js', { scope: '/TwinEntry/' });
   });
 });

@@ -95,10 +95,18 @@ export interface MarkdownScreenshotSpec {
   readonly imageRelPath: string;
   readonly outputAbsPath: string;
   readonly sourceMarkdownPath: string;
+  /** Optional allowlisted app-specific YAML keys passed through when `extraKeys` is configured. */
+  readonly extra?: Readonly<Record<string, unknown>>;
+}
+
+/** Options controlling parsing of individual Markdown screenshot specs. */
+export interface ParseScreenshotSpecOptions {
+  /** Additional top-level YAML keys explicitly allowlisted and surfaced under `spec.extra`. */
+  readonly extraKeys?: readonly string[];
 }
 
 /** Options controlling directory traversal for {@link parseAllMarkdownScreenshotSpecs}. */
-export interface ParseAllScreenshotSpecsOptions {
+export interface ParseAllScreenshotSpecsOptions extends ParseScreenshotSpecOptions {
   /** Optional repository-relative subdirectories to scan instead of scanning the entire repo root. */
   readonly includeDirs?: readonly string[];
   /** Directory names skipped during recursive traversal. */
@@ -370,6 +378,7 @@ export function parseMarkdownScreenshotSpecsFromString(
   rawMarkdown: string,
   mdPath: string,
   repoRoot?: string,
+  options?: ParseScreenshotSpecOptions,
 ): MarkdownScreenshotSpec[] {
   const absMdPath = path.resolve(mdPath);
   const displayMd = repoRoot ? path.relative(repoRoot, absMdPath) : absMdPath;
@@ -410,7 +419,12 @@ export function parseMarkdownScreenshotSpecsFromString(
       throw new Error(`${baseCtx}: <!-- screenshot --> block must parse to a YAML mapping`);
     }
     const obj = parsed as Record<string, unknown>;
-    assertKnownKeys(obj, ALLOWED_SPEC_KEYS, baseCtx);
+    const extraKeySet =
+      options?.extraKeys && options.extraKeys.length > 0 ? new Set(options.extraKeys) : null;
+    const allowedKeys = extraKeySet
+      ? new Set([...ALLOWED_SPEC_KEYS, ...extraKeySet])
+      : ALLOWED_SPEC_KEYS;
+    assertKnownKeys(obj, allowedKeys, baseCtx);
 
     const scene =
       obj.scene !== undefined ? parseNonEmptyString(obj.scene, 'scene', baseCtx) : undefined;
@@ -503,6 +517,16 @@ export function parseMarkdownScreenshotSpecsFromString(
     const cleanImageRel = imageRelPath.split('#')[0];
     const outputAbsPath = path.resolve(path.dirname(absMdPath), cleanImageRel);
 
+    let extra: Record<string, unknown> | undefined;
+    if (extraKeySet) {
+      for (const extraKey of extraKeySet) {
+        if (!ALLOWED_SPEC_KEYS.has(extraKey) && obj[extraKey] !== undefined) {
+          extra ??= {};
+          extra[extraKey] = obj[extraKey];
+        }
+      }
+    }
+
     specs.push({
       id,
       app,
@@ -521,6 +545,7 @@ export function parseMarkdownScreenshotSpecsFromString(
       imageRelPath: cleanImageRel,
       outputAbsPath,
       sourceMarkdownPath: absMdPath,
+      ...(extra !== undefined ? { extra } : {}),
     });
   }
 
@@ -533,12 +558,14 @@ export function parseMarkdownScreenshotSpecsFromString(
 export function parseMarkdownScreenshotSpecsInFile(
   mdPath: string,
   repoRoot?: string,
+  options?: ParseScreenshotSpecOptions,
 ): MarkdownScreenshotSpec[] {
   const absMdPath = path.resolve(mdPath);
   return parseMarkdownScreenshotSpecsFromString(
     fs.readFileSync(absMdPath, 'utf8'),
     absMdPath,
     repoRoot,
+    options,
   );
 }
 
@@ -581,7 +608,7 @@ export function parseAllMarkdownScreenshotSpecs(
   const seenOutputs = new Map<string, string>();
 
   for (const mdPath of mdFiles) {
-    for (const spec of parseMarkdownScreenshotSpecsInFile(mdPath, repoRoot)) {
+    for (const spec of parseMarkdownScreenshotSpecsInFile(mdPath, repoRoot, options)) {
       const prevIdMd = seenIds.get(spec.id);
       if (prevIdMd) {
         throw new Error(

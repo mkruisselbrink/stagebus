@@ -6,6 +6,7 @@
  * offline precaching and opt-in Cross-Origin Isolation (`COOP`/`COEP`/`CORP`).
  */
 
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
@@ -316,9 +317,67 @@ const DEFAULT_STATIC_PATHS: readonly string[] = [
   '/icons/icon.svg',
 ];
 
+function normalizeBasePath(base?: string): string {
+  const trimmed = (base ?? '/').trim();
+  if (!trimmed || trimmed === '/' || trimmed === './') {
+    return '/';
+  }
+  const withoutDot = trimmed.startsWith('./') ? trimmed.slice(1) : trimmed;
+  const withLeading = withoutDot.startsWith('/') ? withoutDot : `/${withoutDot}`;
+  return withLeading.endsWith('/') ? withLeading : `${withLeading}/`;
+}
+
+function prefixWithBase(base: string, assetPath: string): string {
+  const clean = assetPath.replace(/^\/+/, '');
+  return `${base}${clean}`;
+}
+
+function collectPublicDirFiles(dir: string, baseDir: string = dir): string[] {
+  if (!fs.existsSync(dir)) return [];
+  const results: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const abs = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...collectPublicDirFiles(abs, baseDir));
+    } else if (entry.isFile()) {
+      results.push(path.relative(baseDir, abs));
+    }
+  }
+  return results.sort();
+}
+
+function computeBundleAndPublicDigest(
+  bundle: Record<
+    string,
+    { readonly type?: string; readonly code?: string; readonly source?: string | Uint8Array }
+  >,
+  sortedFiles: readonly string[],
+  publicDir: string | null,
+): string {
+  const hash = crypto.createHash('sha256');
+  for (const fileName of sortedFiles) {
+    hash.update(`bundle:${fileName}\0`);
+    const entry = bundle[fileName];
+    if (entry?.code !== undefined) {
+      hash.update(entry.code);
+    } else if (entry?.source !== undefined) {
+      hash.update(entry.source);
+    }
+    hash.update('\0');
+  }
+  if (publicDir && fs.existsSync(publicDir)) {
+    for (const relPath of collectPublicDirFiles(publicDir)) {
+      hash.update(`public:${relPath}\0`);
+      hash.update(fs.readFileSync(path.join(publicDir, relPath)));
+      hash.update('\0');
+    }
+  }
+  return hash.digest('hex').slice(0, 10);
+}
+
 /**
- * Vite plugin serving `/sw.js` in dev/preview, emitting a hashed precaching `sw.js` on build,
- * and optionally injecting `COOP`/`COEP`/`CORP` headers.
+ * Vite plugin serving `<base>sw.js` (and `/sw.js`) in dev/preview, emitting a content-hashed
+ * precaching `sw.js` on build, and optionally injecting `COOP`/`COEP`/`CORP` headers.
  */
 export function sbusPwaPlugin(options: SbusPwaPluginOptions): Plugin {
   const {
@@ -336,8 +395,17 @@ export function sbusPwaPlugin(options: SbusPwaPluginOptions): Plugin {
     preserveCacheNames,
     offlineCacheRoutes,
   };
-  const devPrecache = ['/', ...staticPaths];
   const devCacheName = `${cachePrefix}${cacheVersion}-dev`;
+  let resolvedBase = '/';
+  let resolvedPublicDir: string | null = null;
+
+  function buildDevPrecache(): string[] {
+    const urls = new Set<string>([resolvedBase]);
+    for (const p of staticPaths) {
+      urls.add(prefixWithBase(resolvedBase, p));
+    }
+    return Array.from(urls);
+  }
 
   function handleMiddleware(req: IncomingMessage, res: ServerResponse, next: () => void): void {
     if (crossOriginIsolation) {
@@ -345,11 +413,11 @@ export function sbusPwaPlugin(options: SbusPwaPluginOptions): Plugin {
         res.setHeader(k, v);
       }
     }
-    const reqUrl = req?.url;
-    if (reqUrl && reqUrl.split('?')[0] === '/sw.js') {
+    const reqPath = req?.url?.split('?')[0];
+    if (reqPath === '/sw.js' || reqPath === `${resolvedBase}sw.js`) {
       res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
       res.setHeader('Cache-Control', 'no-cache');
-      res.end(buildServiceWorkerScript(cachePrefix, devCacheName, devPrecache, swOptions));
+      res.end(buildServiceWorkerScript(cachePrefix, devCacheName, buildDevPrecache(), swOptions));
       return;
     }
     next();
@@ -357,6 +425,10 @@ export function sbusPwaPlugin(options: SbusPwaPluginOptions): Plugin {
 
   return {
     name: 'sbus-offline-sw-plugin',
+    configResolved(config) {
+      resolvedBase = normalizeBasePath(config.base);
+      resolvedPublicDir = config.publicDir ? path.resolve(config.publicDir) : null;
+    },
     configureServer(server) {
       server.middlewares.use(handleMiddleware);
     },
@@ -374,7 +446,15 @@ export function sbusPwaPlugin(options: SbusPwaPluginOptions): Plugin {
         if (fileName.endsWith('.map')) continue;
         urls.add(`./${fileName}`);
       }
-      const cacheName = `${cachePrefix}${cacheVersion}-${computeShortHash(sortedFiles)}`;
+      const digest = computeBundleAndPublicDigest(
+        bundle as Record<
+          string,
+          { readonly type?: string; readonly code?: string; readonly source?: string | Uint8Array }
+        >,
+        sortedFiles,
+        resolvedPublicDir,
+      );
+      const cacheName = `${cachePrefix}${cacheVersion}-${digest}`;
       this.emitFile({
         type: 'asset',
         fileName: 'sw.js',

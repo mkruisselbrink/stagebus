@@ -8,17 +8,27 @@
 export { createId } from './id.js';
 export { slugify } from './slug.js';
 export { normalizeInstant } from './time.js';
-export { downloadTextFile } from './download.js';
+export { downloadBinaryFile, downloadTextFile } from './download.js';
 export {
+  openBinaryFileViaPicker,
   openTextFileViaPicker,
+  saveBinaryFileAs,
+  saveBinaryFileToHandle,
   saveTextFileAs,
   saveTextFileToHandle,
   supportsOpenTextFilePicker,
   supportsSaveTextFilePicker,
+  type BinaryFileHandleLike,
+  type BinaryFilePayloadLike,
+  type BinaryFilePickerWindowLike,
+  type BinaryFileWritableLike,
   type FilePickerAcceptType,
   type FilePickerWindowLike,
+  type OpenBinaryFileOptions,
   type OpenTextFileOptions,
+  type OpenedBinaryFile,
   type OpenedTextFile,
+  type SaveBinaryFileOptions,
   type SaveTextFileOptions,
   type TextFileHandleLike,
   type TextFilePayloadLike,

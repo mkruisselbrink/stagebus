@@ -4,8 +4,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { ConfigEnv, UserConfig } from 'vite';
-import { afterEach, describe, expect, it } from 'vitest';
+import type { ConfigEnv, ResolvedConfig, UserConfig } from 'vite';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   buildServiceWorkerScript,
   computeShortHash,
@@ -131,6 +131,68 @@ describe('vite-pwa-plugin', () => {
       expect('stagebus/ui'.replace(wildcard!.find as RegExp, wildcard!.replacement)).toBe(
         path.join(localSbusDir, 'src/ui/index.ts'),
       );
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
+
+  it('respects Vite config.base in middleware and hashes publicDir + bundle contents on build', () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sbus-pwa-base-'));
+    try {
+      const publicDir = path.join(tmpRoot, 'public');
+      fs.mkdirSync(publicDir, { recursive: true });
+      fs.writeFileSync(path.join(publicDir, 'manifest.webmanifest'), '{"name":"v1"}', 'utf8');
+
+      const plugin = sbusPwaPlugin({
+        cachePrefix: 'te-shell-',
+        cacheVersion: 'v1',
+        staticPaths: ['/index.html', '/manifest.webmanifest'],
+        crossOriginIsolation: false,
+      });
+
+      const configResolved = plugin.configResolved as (config: ResolvedConfig) => void;
+      configResolved({ base: '/TwinEntry/', publicDir } as ResolvedConfig);
+
+      // Verify dev middleware serves /TwinEntry/sw.js with base-prefixed precache URLs
+      const middlewares: Array<
+        (
+          req: { url?: string },
+          res: { setHeader: ReturnType<typeof vi.fn>; end: ReturnType<typeof vi.fn> },
+          next: () => void,
+        ) => void
+      > = [];
+      const configureServer = plugin.configureServer as (server: {
+        middlewares: { use: (fn: (typeof middlewares)[number]) => void };
+      }) => void;
+      configureServer({ middlewares: { use: (fn) => middlewares.push(fn) } });
+
+      const res = { setHeader: vi.fn(), end: vi.fn() };
+      const next = vi.fn();
+      middlewares[0]?.({ url: '/TwinEntry/sw.js' }, res, next);
+      expect(next).not.toHaveBeenCalled();
+      const swBody = String(res.end.mock.calls[0]?.[0] ?? '');
+      expect(swBody).toContain('"/TwinEntry/"');
+      expect(swBody).toContain('"/TwinEntry/index.html"');
+      expect(swBody).toContain('"/TwinEntry/manifest.webmanifest"');
+
+      // Verify generateBundle cache hash changes when publicDir file bytes change
+      const emitted: Array<{ source: string }> = [];
+      const generateBundle = plugin.generateBundle as (
+        this: { emitFile: (file: { source: string }) => void },
+        opts: unknown,
+        bundle: Record<string, { code?: string; source?: string }>,
+      ) => void;
+      const emitCtx = { emitFile: (f: { source: string }) => emitted.push(f) };
+      generateBundle.call(emitCtx, {}, { 'assets/app.js': { code: 'console.log(1);' } });
+      const firstScript = emitted[0]?.source ?? '';
+
+      fs.writeFileSync(path.join(publicDir, 'manifest.webmanifest'), '{"name":"v2"}', 'utf8');
+      generateBundle.call(emitCtx, {}, { 'assets/app.js': { code: 'console.log(1);' } });
+      const secondScript = emitted[1]?.source ?? '';
+
+      const extractCacheName = (src: string) => /const CACHE_NAME = "([^"]+)";/.exec(src)?.[1];
+      expect(extractCacheName(firstScript)).toBeTruthy();
+      expect(extractCacheName(firstScript)).not.toBe(extractCacheName(secondScript));
     } finally {
       fs.rmSync(tmpRoot, { recursive: true, force: true });
     }
