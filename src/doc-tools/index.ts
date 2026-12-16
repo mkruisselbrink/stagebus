@@ -20,10 +20,13 @@ export * from './e2e-helpers.js';
 export * from './session-helpers.js';
 export * from './pwa-manifest-screenshots.js';
 export * from './cuj-runner.js';
+export * from './cuj-docs.js';
 export * from './slice-screenshot.js';
 export {
+  validateDocImagesAcrossFiles,
   validateDocsIntegrity,
   type DocsIntegrityIssue,
   type DocsIntegrityOptions,
+  type ValidateDocImagesOptions,
 } from './docs-integrity.js';
 export type { E2eCoverageFixtureOptions } from './e2e-coverage-fixture.js';

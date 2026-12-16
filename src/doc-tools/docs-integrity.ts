@@ -198,3 +198,71 @@ export function validateDocsIntegrity(options: DocsIntegrityOptions): DocsIntegr
 
   return issues;
 }
+
+/** Options for {@link validateDocImagesAcrossFiles}. */
+export interface ValidateDocImagesOptions {
+  /** Repository root directory. */
+  readonly rootDir: string;
+  /** Relative or absolute Markdown file paths whose `![](...)` images are audited together. */
+  readonly docFiles: readonly string[];
+  /** Relative or absolute images directory audited for orphaned `.png` files. */
+  readonly imagesDir: string;
+  /** Optional minimum expected image reference count across `docFiles`. */
+  readonly minImages?: number;
+  /** Minimum byte size for each referenced image file (default `1000`). */
+  readonly minBytes?: number;
+}
+
+/**
+ * Validates that every Markdown image across `docFiles` exists, meets `minBytes`,
+ * and that no orphaned `.png` files remain in `imagesDir`.
+ * Returns an empty array when all checks pass.
+ */
+export function validateDocImagesAcrossFiles(options: ValidateDocImagesOptions): string[] {
+  const rootDir = path.resolve(options.rootDir);
+  const imagesDir = path.resolve(rootDir, options.imagesDir);
+  const minBytes = options.minBytes ?? 1000;
+  const issues: string[] = [];
+  const referenced = new Set<string>();
+  let totalMatches = 0;
+
+  for (const docRelOrAbs of options.docFiles) {
+    const docPath = path.resolve(rootDir, docRelOrAbs);
+    const label = path.relative(rootDir, docPath);
+    if (!fs.existsSync(docPath)) {
+      issues.push(`Missing documentation file: ${label}`);
+      continue;
+    }
+    const content = fs.readFileSync(docPath, 'utf8');
+    for (const m of content.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)) {
+      totalMatches += 1;
+      const rel = m[1]!;
+      const full = path.resolve(path.dirname(docPath), rel);
+      if (!fs.existsSync(full)) {
+        issues.push(`Missing documentation image in ${label}: ${rel}`);
+      } else if (fs.statSync(full).size < minBytes) {
+        issues.push(`Empty or truncated image file in ${label}: ${rel}`);
+      } else {
+        referenced.add(path.basename(full));
+      }
+    }
+  }
+
+  if (options.minImages !== undefined && totalMatches < options.minImages) {
+    issues.push(
+      `Expected at least ${options.minImages} image references across ${options.docFiles.length} doc(s), found ${totalMatches}.`,
+    );
+  }
+
+  if (fs.existsSync(imagesDir)) {
+    for (const png of fs.readdirSync(imagesDir).filter((f) => f.endsWith('.png'))) {
+      if (!referenced.has(png)) {
+        issues.push(
+          `Orphaned PNG in ${path.relative(rootDir, imagesDir)} not linked from docs: ${png}`,
+        );
+      }
+    }
+  }
+
+  return issues;
+}

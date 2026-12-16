@@ -10,6 +10,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
+import {
+  collectDeclaredCujShots,
+  writeCujDocs,
+  type CujDomainSuiteDoc,
+  type RenderCujDocsOptions,
+} from './cuj-docs.js';
 import type { ScreenshotTheme } from './screenshot-spec.js';
 
 /** Named viewport preset supported by {@link createCujRunner}. */
@@ -58,6 +64,18 @@ export interface CujRunnerOptions {
   readonly colorScheme?: ScreenshotTheme;
   /** When true (default), any uncaught browser `pageerror` fails the CUJ run immediately. */
   readonly failOnPageError?: boolean;
+  /**
+   * Optional co-located CUJ suite specs. When provided, every `snap(name)` / `snapFull(name)`
+   * call is validated against the declared shots (failing fast on undocumented screenshots).
+   */
+  readonly suites?: readonly CujDomainSuiteDoc[];
+  /**
+   * Optional directory where `README.md` and `<slug>.md` CUJ guides are written after a
+   * successful run (requires `suites` and `docsOptions`).
+   */
+  readonly docsDir?: string;
+  /** Rendering options used when `docsDir` and `suites` are provided. */
+  readonly docsOptions?: RenderCujDocsOptions;
 }
 
 /** Live CUJ session passed into {@link CujRunner.run}. */
@@ -109,6 +127,17 @@ export function createCujRunner(options: CujRunnerOptions): CujRunner {
   const vp = resolveViewport(options.viewport);
   const settleMs = options.settleMs ?? 240;
   const failOnPageError = options.failOnPageError ?? true;
+  const declaredShots = options.suites ? collectDeclaredCujShots(options.suites) : null;
+
+  const assertDeclaredShot = (name: string): void => {
+    if (!declaredShots) return;
+    const base = name.endsWith('.png') ? name.slice(0, -4) : name;
+    if (!declaredShots.has(base)) {
+      throw new Error(
+        `Undeclared CUJ screenshot "${base}" — declare it in the domain runner's CUJ_SUITE_DOC.`,
+      );
+    }
+  };
 
   return {
     async run<T>(fn: (session: CujSession) => Promise<T>): Promise<CujRunResult<T>> {
@@ -151,6 +180,7 @@ export function createCujRunner(options: CujRunnerOptions): CujRunner {
         let shotCount = 0;
 
         const snap = async (name: string): Promise<string> => {
+          assertDeclaredShot(name);
           if (settleMs > 0) await page.waitForTimeout(settleMs);
           const outPath = path.join(outDir, name.endsWith('.png') ? name : `${name}.png`);
           fs.mkdirSync(path.dirname(outPath), { recursive: true });
@@ -160,6 +190,7 @@ export function createCujRunner(options: CujRunnerOptions): CujRunner {
         };
 
         const snapFull = async (name: string): Promise<string> => {
+          assertDeclaredShot(name);
           if (settleMs > 0) await page.waitForTimeout(settleMs);
           const outPath = path.join(outDir, name.endsWith('.png') ? name : `${name}.png`);
           fs.mkdirSync(path.dirname(outPath), { recursive: true });
@@ -193,6 +224,10 @@ export function createCujRunner(options: CujRunnerOptions): CujRunner {
 
         if (failOnPageError && pageErrors.length > 0) {
           throw pageErrors[0];
+        }
+
+        if (options.suites && options.docsDir && options.docsOptions) {
+          writeCujDocs(options.suites, path.resolve(options.docsDir), options.docsOptions);
         }
 
         return { result, shotCount, outDir };
