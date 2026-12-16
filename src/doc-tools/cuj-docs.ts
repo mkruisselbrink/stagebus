@@ -85,10 +85,7 @@ export function collectDeclaredCujShots(suites: readonly CujDomainSuiteDoc[]): S
 /** Renders a single domain CUJ guide (`docs/cujs/<slug>.md`). */
 export function renderCujSuiteMarkdown(
   suite: CujDomainSuiteDoc,
-  options: Pick<
-    RenderCujDocsOptions,
-    'renderCommand' | 'imagesRelDir' | 'repoRootRelPrefix'
-  > = {},
+  options: Pick<RenderCujDocsOptions, 'renderCommand' | 'imagesRelDir' | 'repoRootRelPrefix'> = {},
 ): string {
   const renderCommand = options.renderCommand ?? DEFAULT_RENDER_COMMAND;
   const imagesRelDir = (options.imagesRelDir ?? 'images').replace(/\/+$/, '');
@@ -206,7 +203,11 @@ export function writeCujDocs(
   options: RenderCujDocsOptions,
 ): void {
   fs.mkdirSync(docsDir, { recursive: true });
-  fs.writeFileSync(path.join(docsDir, 'README.md'), renderCujIndexMarkdown(suites, options), 'utf8');
+  fs.writeFileSync(
+    path.join(docsDir, 'README.md'),
+    renderCujIndexMarkdown(suites, options),
+    'utf8',
+  );
   for (const suite of suites) {
     fs.writeFileSync(
       path.join(docsDir, `${suite.slug}.md`),
