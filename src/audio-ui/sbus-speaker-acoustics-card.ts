@@ -71,7 +71,18 @@ export function buildPolarPolygon(curve: PolarSliceCurve | undefined): string {
   return pts.join(' ');
 }
 
+const SYMMETRY_LABELS: Readonly<Record<string, string>> = {
+  quadrant: 'H/V Symmetric',
+  horizontal: 'H Symmetric',
+  vertical: 'V Symmetric',
+  axial: 'Axial Symmetric',
+  full: 'Full 360°',
+  none: 'Asymmetric',
+};
+
 function humanizeAcousticToken(token: string): string {
+  const mapped = SYMMETRY_LABELS[token.toLowerCase()];
+  if (mapped) return mapped;
   return token.replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
@@ -196,6 +207,10 @@ export class SbusSpeakerAcousticsCard extends LitElement {
   @property({ attribute: false })
   public summary: AcousticProfileSummary | null = null;
 
+  /** When true, hides the card header and metric badges (useful when embedded inside a catalog card that already displays them). */
+  @property({ type: Boolean })
+  public compact = false;
+
   protected render() {
     const s = this.summary;
     if (!s) return nothing;
@@ -206,27 +221,34 @@ export class SbusSpeakerAcousticsCard extends LitElement {
 
     return html`
       <div class="acoustics-card">
-        <div class="acoustics-header">
-          <div class="acoustics-title-row">
-            <strong class="acoustics-name">${s.name}</strong>
-            <span class="sbus-badge">${humanizeAcousticToken(s.category)}</span>
-            <span class="sbus-badge">${humanizeAcousticToken(s.symmetry)}</span>
-          </div>
-          <div class="acoustics-actions">
-            <slot name="actions"></slot>
-          </div>
-        </div>
+        ${
+          this.compact
+            ? nothing
+            : html`
+                <div class="acoustics-header">
+                  <div class="acoustics-title-row">
+                    <strong class="acoustics-name">${s.name}</strong>
+                    <span class="sbus-badge">${humanizeAcousticToken(s.category)}</span>
+                    <span class="sbus-badge">${humanizeAcousticToken(s.symmetry)}</span>
+                  </div>
+                  <div class="acoustics-actions">
+                    <slot name="actions"></slot>
+                  </div>
+                </div>
 
-        <div class="acoustics-metrics">
-          <span class="sbus-badge">Max SPL: ${s.maxContinuousSpl1mDb} dB</span>
-          <span class="sbus-badge">Sens: ${s.sensitivity1W1mDbSpl} dB</span>
-          <span class="sbus-badge">
-            Coverage: ${s.nominalDispersionDeg.horizontal}° × ${s.nominalDispersionDeg.vertical}°
-          </span>
-          <span class="sbus-badge">${s.passbandHz.low3dB}–${s.passbandHz.high3dB} Hz</span>
-        </div>
+                <div class="acoustics-metrics">
+                  <span class="sbus-badge">Max SPL: ${s.maxContinuousSpl1mDb} dB</span>
+                  <span class="sbus-badge">Sens: ${s.sensitivity1W1mDbSpl} dB</span>
+                  <span class="sbus-badge">
+                    Coverage: ${s.nominalDispersionDeg.horizontal}° ×
+                    ${s.nominalDispersionDeg.vertical}°
+                  </span>
+                  <span class="sbus-badge">${s.passbandHz.low3dB}–${s.passbandHz.high3dB} Hz</span>
+                </div>
+              `
+        }
 
-        <div class="acoustics-grid">
+        <div class="acoustics-grid" style=${this.compact ? 'margin-top:0' : ''}>
           <div class="plot-box">
             <p class="plot-title">On-Axis Frequency Response (20 Hz – 20 kHz, normalized dB)</p>
             <svg viewBox="0 0 280 140" role="img" aria-label="On-axis frequency response plot">

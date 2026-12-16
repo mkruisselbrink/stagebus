@@ -133,6 +133,8 @@ export interface InteractiveEqOverlay {
   readonly referenceZeroDbY: number;
   /** Optional index of the currently selected EQ band to highlight with an active ring. */
   readonly selectedBandIndex?: number;
+  /** Optional accent color for unselected EQ handles and reference line (defaults to `#10b981`). */
+  readonly accentColor?: string;
 }
 
 /** Single series readout line rendered inside the floating cursor HUD pill. */

@@ -33,6 +33,7 @@ function createMock2dContext(): CanvasRenderingContext2D {
     fill: vi.fn(),
     arc: vi.fn(),
     fillText: vi.fn(),
+    strokeText: vi.fn(),
     measureText: vi.fn(() => ({ width: 64 })),
     setLineDash: vi.fn(),
     save: vi.fn(),

@@ -65,8 +65,15 @@ describe('sbus-speaker-acoustics-card', () => {
     await card.updateComplete;
 
     expect(card.shadowRoot?.textContent).toContain('StageBus X12');
+    expect(card.shadowRoot?.textContent).toContain('H/V Symmetric');
     expect(card.shadowRoot?.textContent).toContain('131 dB');
     expect(card.shadowRoot?.querySelectorAll('svg').length).toBe(2);
     expect(card.shadowRoot?.querySelector('slot[name="actions"]')).not.toBeNull();
+
+    card.compact = true;
+    await card.updateComplete;
+    expect(card.shadowRoot?.querySelector('.acoustics-header')).toBeNull();
+    expect(card.shadowRoot?.querySelector('.acoustics-metrics')).toBeNull();
+    expect(card.shadowRoot?.querySelectorAll('svg').length).toBe(2);
   });
 });

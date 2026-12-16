@@ -52,7 +52,8 @@ export function drawChartGridAndAxes(
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
 
-  const unitSuffix = axis.yUnit === 'deg' || axis.yUnit === '°' ? '°' : '';
+  const unitSuffix =
+    axis.yUnit === 'deg' || axis.yUnit === '°' ? '°' : axis.yUnit === '%' ? '%' : '';
   const decimals = yStep < 1 ? 2 : 0;
 
   for (let yVal = firstY; yVal <= yMax + 1e-6; yVal += yStep) {
@@ -71,8 +72,28 @@ export function drawChartGridAndAxes(
     ctx.fillText(`${yVal.toFixed(decimals)}${unitSuffix}`, left - 6, py);
   }
 
-  ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
+  let lastXLabelRight = -Infinity;
+  const drawXTickLabel = (label: string, px: number, fillStyle: string): void => {
+    const measuredW = ctx.measureText(label).width;
+    let align: CanvasTextAlign = 'center';
+    let drawX = px;
+    let labelLeft = px - measuredW * 0.5;
+    if (labelLeft < left) {
+      align = 'left';
+      drawX = Math.max(left, px);
+      labelLeft = drawX;
+    } else if (px + measuredW * 0.5 > left + width) {
+      align = 'right';
+      drawX = Math.min(left + width, px);
+      labelLeft = drawX - measuredW;
+    }
+    if (labelLeft < lastXLabelRight + 6) return;
+    ctx.textAlign = align;
+    ctx.fillStyle = fillStyle;
+    ctx.fillText(label, drawX, top + height + 5);
+    lastXLabelRight = labelLeft + measuredW;
+  };
 
   if (axis.xScale === 'log') {
     for (const f of ISO_FREQUENCY_GRID_LINES) {
@@ -89,8 +110,7 @@ export function drawChartGridAndAxes(
       ctx.stroke();
 
       if (isMajor) {
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillText(formatFrequencyLabel(f), px, top + height + 5);
+        drawXTickLabel(formatFrequencyLabel(f), px, '#94a3b8');
       }
     }
   } else if (axis.xScale === 'relative-time') {
@@ -110,8 +130,7 @@ export function drawChartGridAndAxes(
       ctx.lineTo(px, top + height);
       ctx.stroke();
 
-      ctx.fillStyle = isZero ? '#f8fafc' : '#94a3b8';
-      ctx.fillText(formatRelativeTimeLabel(xVal), px, top + height + 5);
+      drawXTickLabel(formatRelativeTimeLabel(xVal), px, isZero ? '#f8fafc' : '#94a3b8');
     }
   } else {
     const xSpan = Math.max(1, xMax - xMin);
@@ -130,12 +149,11 @@ export function drawChartGridAndAxes(
       ctx.lineTo(px, top + height);
       ctx.stroke();
 
-      ctx.fillStyle = isZero ? '#f8fafc' : '#94a3b8';
       const label =
         axis.xUnit === 'dB'
-          ? `${Math.round(xVal)}${xVal === firstX ? 'dB' : ''}`
+          ? `${Math.round(xVal)}${xVal === firstX ? ' dB' : ''}`
           : `${Math.round(xVal * 10) / 10}${axis.xUnit}`;
-      ctx.fillText(label, px, top + height + 5);
+      drawXTickLabel(label, px, isZero ? '#f8fafc' : '#94a3b8');
     }
   }
 
@@ -387,11 +405,15 @@ export function drawThresholdGuide(
     ctx.stroke();
     ctx.setLineDash([]);
 
-    ctx.fillStyle = '#fbbf24';
     ctx.font = 'bold 9px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'bottom';
-    ctx.fillText(guide.warningLabel, left + 6, Math.max(top + 10, warnY - 3));
+    const warnTextY = Math.max(top + 13, warnY - 3);
+    const warnW = ctx.measureText(guide.warningLabel).width;
+    ctx.fillStyle = 'rgba(9, 13, 22, 0.86)';
+    ctx.fillRect(left + 4, warnTextY - 11, warnW + 6, 12);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillText(guide.warningLabel, left + 7, warnTextY);
     ctx.restore();
   }
 
@@ -404,11 +426,15 @@ export function drawThresholdGuide(
     ctx.lineTo(left + width, limitY);
     ctx.stroke();
 
-    ctx.fillStyle = '#f87171';
     ctx.font = 'bold 9px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'bottom';
-    ctx.fillText(guide.limitLabel, left + 6, Math.max(top + 10, limitY - 3));
+    const limitTextY = Math.max(top + 13, limitY - 3);
+    const limitW = ctx.measureText(guide.limitLabel).width;
+    ctx.fillStyle = 'rgba(9, 13, 22, 0.86)';
+    ctx.fillRect(left + 4, limitTextY - 11, limitW + 6, 12);
+    ctx.fillStyle = '#f87171';
+    ctx.fillText(guide.limitLabel, left + 7, limitTextY);
     ctx.restore();
   }
 }

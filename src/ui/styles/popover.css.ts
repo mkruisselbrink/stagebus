@@ -50,16 +50,17 @@ export const sbusPopoverCss = css`
   @media (max-width: 679px) {
     .sbus-popover {
       position: fixed;
-      inset: auto max(8px, env(safe-area-inset-left, 0px))
-        max(10px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-right, 0px));
+      inset: auto 0 0 0;
       inline-size: auto;
       min-inline-size: 0;
       max-inline-size: none;
-      max-block-size: min(78dvh, 520px);
+      max-block-size: min(82dvh, 540px);
       overflow-y: auto;
       margin: 0;
-      padding: 14px;
-      border-radius: 12px;
+      padding: 14px max(14px, env(safe-area-inset-right, 0px))
+        calc(14px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
+      border-radius: 14px 14px 0 0;
+      border-bottom: none;
       font-size: 13px;
     }
 
@@ -69,7 +70,7 @@ export const sbusPopoverCss = css`
 
     @media (display-mode: standalone) and (pointer: coarse) {
       .sbus-popover {
-        inset-block-end: max(24px, env(safe-area-inset-bottom, 0px));
+        padding-block-end: max(24px, env(safe-area-inset-bottom, 0px));
       }
     }
   }

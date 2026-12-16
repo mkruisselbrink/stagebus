@@ -54,11 +54,14 @@ export function drawEqHandles(
   const { xMin, xMax, yMin, yMax } = bounds;
   const refZeroY = overlay.referenceZeroDbY;
 
+  const accentColor = overlay.accentColor ?? '#10b981';
+
   if (Math.abs(refZeroY) > 1e-4) {
     const refPy = top + (1.0 - valueToNormY(refZeroY, yMin, yMax)) * height;
     if (refPy >= top && refPy <= top + height) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(16, 185, 129, 0.35)';
+      ctx.strokeStyle = accentColor;
+      ctx.globalAlpha = 0.38;
       ctx.lineWidth = 1;
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
@@ -69,6 +72,13 @@ export function drawEqHandles(
       ctx.restore();
     }
   }
+
+  const occupiedLabels: Array<{
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+  }> = [];
 
   overlay.bands.forEach((b, idx) => {
     if (b.enabled === false) return;
@@ -91,19 +101,52 @@ export function drawEqHandles(
       ctx.restore();
     }
 
-    ctx.fillStyle = isSelected ? '#38bdf8' : '#10b981';
-    ctx.strokeStyle = isSelected ? '#ffffff' : '#052e16';
+    ctx.fillStyle = isSelected ? '#38bdf8' : accentColor;
+    ctx.strokeStyle = isSelected ? '#ffffff' : '#090d16';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(px, py, isSelected ? 6.5 : 5.5, 0, 2 * Math.PI);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = isSelected ? '#ffffff' : '#e2e8f0';
+    const label = `B${idx + 1}`;
     ctx.font = isSelected ? 'bold 10px sans-serif' : 'bold 9px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
-    ctx.fillText(`B${idx + 1}`, px, py - (isSelected ? 11 : 8));
+    const labelW = ctx.measureText(label).width + 4;
+    const labelH = isSelected ? 12 : 11;
+    let labelY = py - (isSelected ? 11 : 8);
+    if (labelY - labelH < top + 2) {
+      labelY = py + (isSelected ? 19 : 16);
+    }
+
+    const labelLeft = px - labelW * 0.5;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const collides = occupiedLabels.some(
+        (r) =>
+          labelLeft < r.right + 2 &&
+          labelLeft + labelW > r.left - 2 &&
+          labelY - labelH < r.bottom + 1 &&
+          labelY > r.top - 1,
+      );
+      if (!collides) break;
+      labelY = attempt === 0 ? py + (isSelected ? 19 : 16) : labelY - (labelH + 2);
+    }
+    occupiedLabels.push({
+      left: labelLeft,
+      right: labelLeft + labelW,
+      top: labelY - labelH,
+      bottom: labelY,
+    });
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(9, 13, 22, 0.94)';
+    ctx.lineWidth = 3;
+    ctx.lineJoin = 'round';
+    ctx.strokeText?.(label, px, labelY);
+    ctx.fillStyle = isSelected ? '#ffffff' : '#f1f5f9';
+    ctx.fillText(label, px, labelY);
+    ctx.restore();
   });
 }
 
@@ -170,12 +213,16 @@ export function drawCalloutFlags(
     bottom: number;
   }> = [];
 
-  ctx.save();
+  const inRangeFlags: Array<{ readonly flag: CalloutFlag; readonly px: number }> = [];
   for (const flag of visibleFlags) {
     if (flag.x < xMin || flag.x > xMax) continue;
     const normX = valueToNormX(flag.x, xMin, xMax, isLogX);
-    const px = left + normX * width;
+    inRangeFlags.push({ flag, px: left + normX * width });
+  }
 
+  ctx.save();
+  // Pass 1: draw all vertical marker lines first so lines never slice across callout pills.
+  for (const { flag, px } of inRangeFlags) {
     ctx.globalAlpha = flag.opacity;
     ctx.strokeStyle = flag.accentColor;
     ctx.lineWidth = flag.state === 'feedback' ? 1.5 : 1.15;
@@ -191,6 +238,11 @@ export function drawCalloutFlags(
     ctx.lineTo(px, top + height);
     ctx.stroke();
     ctx.setLineDash([]);
+  }
+
+  // Pass 2: draw all callout pills on top of the vertical marker lines.
+  for (const { flag, px } of inRangeFlags) {
+    ctx.globalAlpha = flag.opacity;
 
     ctx.font = 'bold 10px ui-monospace, SFMono-Regular, Menlo, monospace';
     const w1 = ctx.measureText(flag.line1).width;

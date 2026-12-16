@@ -40,6 +40,21 @@ export const sbusControlsCss = css`
   input[type='number'] {
     font-family: var(--_sbus-font-mono, monospace);
     font-variant-numeric: tabular-nums;
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  select:disabled,
+  input[type='text']:disabled,
+  input[type='number']:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
 
   select {

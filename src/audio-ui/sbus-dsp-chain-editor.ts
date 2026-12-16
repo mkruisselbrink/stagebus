@@ -195,6 +195,7 @@ export function renderDspChainEditor(props: DspChainEditorProps): TemplateResult
             step="5"
             aria-label="HPF Frequency (Hz)"
             data-testid=${testIds?.hpfFrequency ?? 'sbus-hpf-freq'}
+            ?disabled=${dsp.highPass.topology === 'off'}
             .value=${String(dsp.highPass.frequencyHz)}
             @input=${(ev: Event) =>
               props.onPatchDsp(
@@ -245,6 +246,7 @@ export function renderDspChainEditor(props: DspChainEditorProps): TemplateResult
             step="5"
             aria-label="LPF Frequency (Hz)"
             data-testid=${testIds?.lpfFrequency ?? 'sbus-lpf-freq'}
+            ?disabled=${dsp.lowPass.topology === 'off'}
             .value=${String(dsp.lowPass.frequencyHz)}
             @input=${(ev: Event) =>
               props.onPatchDsp(
@@ -358,6 +360,9 @@ export function renderDspChainEditor(props: DspChainEditorProps): TemplateResult
                   max="18"
                   step="0.5"
                   aria-label="EQ Band ${idx + 1} Gain (dB)"
+                  ?disabled=${
+                    band.type !== 'peaking' && band.type !== 'lowshelf' && band.type !== 'highshelf'
+                  }
                   .value=${String(band.gainDb)}
                   @input=${(ev: Event) =>
                     props.onPatchEqBand(
