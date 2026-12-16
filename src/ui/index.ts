@@ -12,7 +12,11 @@ export { sbusPanelsCss } from './styles/panels.css.js';
 export { sbusPopoverCss } from './styles/popover.css.js';
 export { sbusTopbarCss } from './styles/topbar.css.js';
 export { sbusComboboxCss } from './controls/sbus-combobox.css.js';
-export { SbusComboboxBase, type ComboboxOption } from './controls/sbus-combobox.js';
+export {
+  SbusComboboxBase,
+  filterComboboxOptions,
+  type ComboboxOption,
+} from './controls/sbus-combobox.js';
 export {
   StoreSubscriptionController,
   shallowEqual,
@@ -65,7 +69,12 @@ export {
   type EntityTreeSectionProps,
   type EntityTreeToggleConfig,
 } from './tree/entity-tree.js';
-export { SbusModal, getTopOpenModal, type SbusToastVariant } from './overlays/sbus-modal.js';
+export {
+  SbusModal,
+  getTopOpenModal,
+  type SbusModalClosedBy,
+  type SbusToastVariant,
+} from './overlays/sbus-modal.js';
 export { SbusToast } from './overlays/sbus-toast.js';
 export {
   SbusConfirmDialog,
@@ -92,6 +101,7 @@ export {
   dispatchKeyboardShortcut,
   handleTablistKeydown,
   isEditableShortcutTarget,
+  isOpenModalDialogTarget,
   type ShortcutEventLike,
   type ShortcutRouterConfig,
   type TablistKeydownOptions,

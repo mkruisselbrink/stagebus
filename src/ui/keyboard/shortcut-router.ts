@@ -21,21 +21,45 @@ export interface ShortcutEventLike {
 
 /** Configuration mapping global keyboard actions and key bindings for `dispatchKeyboardShortcut`. */
 export interface ShortcutRouterConfig {
-  readonly onEscape?: () => void;
+  /**
+   * Handler for `Escape` outside open `<dialog>` modals.
+   * Return `false` to indicate the key was not handled (leaving default behavior intact).
+   */
+  readonly onEscape?: () => boolean | void;
   readonly onUndo?: () => void;
   readonly onRedo?: () => void;
   readonly onSave?: () => void;
   readonly bindings?: Readonly<Record<string, (() => void) | undefined>>;
+  /**
+   * Optional Cmd/Ctrl chord bindings outside editable controls and open `<dialog>` modals
+   * (e.g. `'k'` for `Cmd/Ctrl+K`, `'shift+f'` for `Cmd/Ctrl+Shift+F`).
+   */
+  readonly modBindings?: Readonly<Record<string, (() => void) | undefined>>;
 }
 
 const EDITABLE_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 
+function getEventPathCandidates(ev: ShortcutEventLike): readonly unknown[] {
+  const path = typeof ev.composedPath === 'function' ? ev.composedPath() : [];
+  return path.length > 0 ? path : ev.target ? [ev.target] : [];
+}
+
+/** Returns `true` when the keyboard event originates inside an open native `<dialog>` element. */
+export function isOpenModalDialogTarget(ev: ShortcutEventLike): boolean {
+  for (const node of getEventPathCandidates(ev)) {
+    if (node && typeof node === 'object') {
+      const el = node as { tagName?: string; open?: boolean };
+      if ((el.tagName ?? '').toUpperCase() === 'DIALOG' && Boolean(el.open)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 /** Returns `true` when the keyboard event originates from an editable control or Space-activatable button. */
 export function isEditableShortcutTarget(ev: ShortcutEventLike): boolean {
-  const path = typeof ev.composedPath === 'function' ? ev.composedPath() : [];
-  const candidates = path.length > 0 ? path : ev.target ? [ev.target] : [];
-
-  for (const node of candidates) {
+  for (const node of getEventPathCandidates(ev)) {
     if (node && typeof node === 'object') {
       const el = node as { tagName?: string; isContentEditable?: boolean };
       const tag = (el.tagName ?? '').toUpperCase();
@@ -64,10 +88,17 @@ export function dispatchKeyboardShortcut(
   const mod = Boolean(ev.metaKey || ev.ctrlKey);
   const alt = Boolean(ev.altKey);
   const shift = Boolean(ev.shiftKey);
+  const inModalDialog = isOpenModalDialogTarget(ev);
 
   if (key === 'Escape' && config.onEscape) {
+    if (inModalDialog) {
+      return false;
+    }
+    const handled = config.onEscape();
+    if (handled === false) {
+      return false;
+    }
     ev.preventDefault?.();
-    config.onEscape();
     return true;
   }
 
@@ -79,7 +110,7 @@ export function dispatchKeyboardShortcut(
 
   const inInput = isEditableShortcutTarget(ev);
 
-  if (mod && !alt && !inInput) {
+  if (mod && !alt && !inInput && !inModalDialog) {
     if (lower === 'z' && shift && config.onRedo) {
       ev.preventDefault?.();
       config.onRedo();
@@ -95,9 +126,19 @@ export function dispatchKeyboardShortcut(
       config.onRedo();
       return true;
     }
+    if (config.modBindings) {
+      const baseKey = ev.code === 'Space' || key === ' ' ? 'space' : lower;
+      const chordKey = shift ? `shift+${baseKey}` : baseKey;
+      const modHandler = config.modBindings[chordKey];
+      if (modHandler) {
+        ev.preventDefault?.();
+        modHandler();
+        return true;
+      }
+    }
   }
 
-  if (mod || alt || inInput || !config.bindings) {
+  if (mod || alt || inInput || inModalDialog || !config.bindings) {
     return false;
   }
 

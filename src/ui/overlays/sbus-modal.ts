@@ -14,6 +14,11 @@ export type SbusToastVariant = 'info' | 'success' | 'error';
 /** Stack of currently open `<sbus-modal>` instances so toasts render inside the topmost `<dialog>`. */
 const openModalStack: SbusModal[] = [];
 
+let nextModalTitleId = 0;
+
+/** Valid values for the native `<dialog closedby>` attribute. */
+export type SbusModalClosedBy = 'any' | 'closerequest' | 'none';
+
 /** Returns the topmost currently open `<sbus-modal>` instance, if any. */
 export function getTopOpenModal(): SbusModal | null {
   for (let i = openModalStack.length - 1; i >= 0; i--) {
@@ -166,6 +171,12 @@ export class SbusModal extends LitElement {
   public lightDismiss = true;
 
   @property({ type: String })
+  public closedBy?: SbusModalClosedBy;
+
+  @property({ type: Boolean, attribute: 'focus-first-field' })
+  public focusFirstField = false;
+
+  @property({ type: String })
   public dialogTestId = '';
 
   @property({ type: String })
@@ -186,6 +197,7 @@ export class SbusModal extends LitElement {
   @state()
   private inlineAnnouncedMsg = '';
 
+  private readonly titleId = `sbus-modal-title-${++nextModalTitleId}`;
   private pressedOutside = false;
   private inlineTimer: ReturnType<typeof setTimeout> | null = null;
   private inlineAnnounceRaf: number | null = null;
@@ -305,6 +317,9 @@ export class SbusModal extends LitElement {
       if (!dialog.open && typeof dialog.showModal === 'function') {
         dialog.showModal();
       }
+      if (this.focusFirstField) {
+        this.focusFirstSlottedField(dialog);
+      }
       this.pushToOpenStack();
     } else {
       this.removeFromOpenStack();
@@ -313,6 +328,49 @@ export class SbusModal extends LitElement {
         dialog.close();
       }
     }
+  }
+
+  private get effectiveClosedBy(): SbusModalClosedBy {
+    return this.closedBy ?? (this.lightDismiss ? 'any' : 'closerequest');
+  }
+
+  private focusFirstSlottedField(dialog: HTMLDialogElement): void {
+    const closeBtn = dialog.querySelector<HTMLButtonElement>('.head .sbus-btn');
+    const shadowActive = this.shadowRoot?.activeElement ?? null;
+    if (shadowActive && shadowActive !== closeBtn && shadowActive !== dialog) {
+      return;
+    }
+
+    const defaultSlot = dialog.querySelector<HTMLSlotElement>('.body > slot');
+    const assigned = defaultSlot?.assignedElements({ flatten: true }) ?? [];
+    const firstField = this.findFirstFocusableField(assigned);
+    firstField?.focus();
+  }
+
+  private findFirstFocusableField(elements: readonly Element[]): HTMLElement | null {
+    const autoSelector = '[autofocus]:not([disabled])';
+    for (const el of elements) {
+      if (el.matches(autoSelector) && el instanceof HTMLElement) {
+        return el;
+      }
+      const nested = el.querySelector<HTMLElement>(autoSelector);
+      if (nested) {
+        return nested;
+      }
+    }
+
+    const fieldSelector =
+      'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])';
+    for (const el of elements) {
+      if (el.matches(fieldSelector) && el instanceof HTMLElement) {
+        return el;
+      }
+      const nested = el.querySelector<HTMLElement>(fieldSelector);
+      if (nested) {
+        return nested;
+      }
+    }
+    return null;
   }
 
   private emitClose(): void {
@@ -342,7 +400,7 @@ export class SbusModal extends LitElement {
 
   private handlePointerDown = (ev: PointerEvent): void => {
     if (
-      !this.lightDismiss ||
+      this.effectiveClosedBy !== 'any' ||
       (typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype)
     ) {
       return;
@@ -353,7 +411,7 @@ export class SbusModal extends LitElement {
 
   private handlePointerUp = (ev: PointerEvent): void => {
     if (
-      !this.lightDismiss ||
+      this.effectiveClosedBy !== 'any' ||
       (typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype)
     ) {
       return;
@@ -377,8 +435,8 @@ export class SbusModal extends LitElement {
 
     return html`
       <dialog
-        closedby=${this.lightDismiss ? 'any' : 'closerequest'}
-        aria-labelledby="sbus-modal-title"
+        closedby=${this.effectiveClosedBy}
+        aria-labelledby=${this.titleId}
         data-testid=${this.dialogTestId || nothing}
         data-doc-region=${this.docRegion || nothing}
         style="--sbus-modal-max-width:${this.maxWidth}"
@@ -390,11 +448,11 @@ export class SbusModal extends LitElement {
           this.open
             ? html`
                 <div class="head">
-                  <h2 id="sbus-modal-title" class="head-title">${this.modalTitle}</h2>
+                  <h2 id=${this.titleId} class="head-title">${this.modalTitle}</h2>
                   <button
                     type="button"
                     class="sbus-btn"
-                    autofocus
+                    ?autofocus=${!this.focusFirstField}
                     data-testid=${this.closeButtonTestId || nothing}
                     @click=${() => this.requestModalClose()}
                   >

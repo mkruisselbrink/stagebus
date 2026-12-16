@@ -60,6 +60,55 @@ describe('sbus-modal & sbus-toast', () => {
     expect(getTopOpenModal()).toBeNull();
   });
 
+  it('supports explicit closedBy="none", unique per-instance heading IDs, and focusFirstField', async () => {
+    const modalA = document.createElement('sbus-modal') as SbusModal;
+    modalA.modalTitle = 'First Modal';
+    modalA.closedBy = 'none';
+    modalA.focusFirstField = true;
+
+    const form = document.createElement('form');
+    const hiddenInput = document.createElement('input');
+    hiddenInput.type = 'hidden';
+    const disabledInput = document.createElement('input');
+    disabledInput.disabled = true;
+    const targetInput = document.createElement('input');
+    targetInput.type = 'text';
+    targetInput.name = 'payee';
+    form.append(hiddenInput, disabledInput, targetInput);
+    modalA.appendChild(form);
+
+    const modalB = document.createElement('sbus-modal') as SbusModal;
+    modalB.modalTitle = 'Second Modal';
+
+    document.body.append(modalA, modalB);
+    await modalA.updateComplete;
+    await modalB.updateComplete;
+
+    const dialogA = modalA.shadowRoot?.querySelector('dialog');
+    const dialogB = modalB.shadowRoot?.querySelector('dialog');
+    expect(dialogA?.getAttribute('closedby')).toBe('none');
+    expect(dialogA?.getAttribute('aria-labelledby')).toBeTruthy();
+    expect(dialogA?.getAttribute('aria-labelledby')).not.toBe(
+      dialogB?.getAttribute('aria-labelledby'),
+    );
+
+    const focusSpy = vi.spyOn(targetInput, 'focus');
+    modalA.open = true;
+    await modalA.updateComplete;
+
+    const headingA = modalA.shadowRoot?.querySelector('h2.head-title');
+    expect(headingA?.id).toBe(dialogA?.getAttribute('aria-labelledby'));
+    const closeBtnA = modalA.shadowRoot?.querySelector<HTMLButtonElement>('.head .sbus-btn');
+    expect(closeBtnA?.hasAttribute('autofocus')).toBe(false);
+    expect(focusSpy).toHaveBeenCalledTimes(1);
+
+    // Default modal (focusFirstField = false) keeps autofocus on Close button.
+    modalB.open = true;
+    await modalB.updateComplete;
+    const closeBtnB = modalB.shadowRoot?.querySelector<HTMLButtonElement>('.head .sbus-btn');
+    expect(closeBtnB?.hasAttribute('autofocus')).toBe(true);
+  });
+
   it('supports toast variants, role="alert" for errors, durationMs auto-dismiss with hover pause, and ariaNotify', async () => {
     vi.useFakeTimers();
     const toast = document.createElement('sbus-toast') as SbusToast;

@@ -6,6 +6,7 @@ import {
   dispatchKeyboardShortcut,
   handleTablistKeydown,
   isEditableShortcutTarget,
+  isOpenModalDialogTarget,
 } from './shortcut-router.js';
 
 describe('shortcut-router', () => {
@@ -165,5 +166,90 @@ describe('shortcut-router', () => {
     expect(handleTablistKeydown({ key: 'Enter' }, { tabs, activeTab: 'overview', onSelect })).toBe(
       false,
     );
+  });
+
+  it('yields Escape, Undo/Redo, bindings, and modBindings when inside an open <dialog>', () => {
+    const onEscape = vi.fn();
+    const onUndo = vi.fn();
+    const onRedo = vi.fn();
+    const onMic = vi.fn();
+    const onSearch = vi.fn();
+    const preventDefault = vi.fn();
+
+    const cfg = {
+      onEscape,
+      onUndo,
+      onRedo,
+      bindings: { m: onMic },
+      modBindings: { k: onSearch },
+    };
+
+    const openDialogPath = () => [{ tagName: 'BUTTON' }, { tagName: 'DIALOG', open: true }];
+    expect(isOpenModalDialogTarget({ composedPath: openDialogPath })).toBe(true);
+    expect(
+      isOpenModalDialogTarget({ composedPath: () => [{ tagName: 'DIALOG', open: false }] }),
+    ).toBe(false);
+
+    expect(
+      dispatchKeyboardShortcut(
+        { key: 'Escape', composedPath: openDialogPath, preventDefault },
+        cfg,
+      ),
+    ).toBe(false);
+    expect(
+      dispatchKeyboardShortcut(
+        { key: 'z', metaKey: true, composedPath: openDialogPath, preventDefault },
+        cfg,
+      ),
+    ).toBe(false);
+    expect(
+      dispatchKeyboardShortcut(
+        { key: 'k', metaKey: true, composedPath: openDialogPath, preventDefault },
+        cfg,
+      ),
+    ).toBe(false);
+    expect(
+      dispatchKeyboardShortcut({ key: 'm', composedPath: openDialogPath, preventDefault }, cfg),
+    ).toBe(false);
+
+    expect(onEscape).not.toHaveBeenCalled();
+    expect(onUndo).not.toHaveBeenCalled();
+    expect(onSearch).not.toHaveBeenCalled();
+    expect(onMic).not.toHaveBeenCalled();
+    expect(preventDefault).not.toHaveBeenCalled();
+  });
+
+  it('does not preventDefault when onEscape explicitly returns false, and dispatches modBindings', () => {
+    const preventDefault = vi.fn();
+    expect(
+      dispatchKeyboardShortcut({ key: 'Escape', preventDefault }, { onEscape: () => false }),
+    ).toBe(false);
+    expect(preventDefault).not.toHaveBeenCalled();
+
+    const onCommandPalette = vi.fn();
+    const onGlobalFind = vi.fn();
+    const cfg = {
+      modBindings: {
+        k: onCommandPalette,
+        'shift+f': onGlobalFind,
+      },
+    };
+
+    expect(dispatchKeyboardShortcut({ key: 'k', metaKey: true, preventDefault }, cfg)).toBe(true);
+    expect(onCommandPalette).toHaveBeenCalledTimes(1);
+
+    expect(
+      dispatchKeyboardShortcut({ key: 'F', ctrlKey: true, shiftKey: true, preventDefault }, cfg),
+    ).toBe(true);
+    expect(onGlobalFind).toHaveBeenCalledTimes(1);
+
+    // Suppressed inside inputs
+    expect(
+      dispatchKeyboardShortcut(
+        { key: 'k', metaKey: true, target: { tagName: 'INPUT' }, preventDefault },
+        cfg,
+      ),
+    ).toBe(false);
+    expect(onCommandPalette).toHaveBeenCalledTimes(1);
   });
 });

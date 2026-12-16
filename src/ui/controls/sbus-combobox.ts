@@ -23,6 +23,72 @@ export interface ComboboxOption {
   readonly searchText?: string;
 }
 
+/**
+ * Filters and ranks combobox options using multi-token case-insensitive substring matching.
+ * Every whitespace-separated token must match across `label`, `sublabel`, `searchText`, or `id`.
+ * Exact, prefix, leaf-segment prefix, and word-prefix matches are ranked ahead of substring matches.
+ */
+export function filterComboboxOptions(
+  options: readonly ComboboxOption[],
+  query: string,
+): readonly ComboboxOption[] {
+  const normalized = query.trim().toLowerCase();
+  if (!normalized) return options;
+
+  const tokens = normalized.split(/\s+/).filter(Boolean);
+  if (tokens.length === 0) return options;
+
+  const ranked: Array<{
+    readonly option: ComboboxOption;
+    readonly rank: number;
+    readonly index: number;
+  }> = [];
+
+  for (let index = 0; index < options.length; index++) {
+    const option = options[index]!;
+    const label = option.label.toLowerCase();
+    const sublabel = option.sublabel?.toLowerCase() ?? '';
+    const searchText = option.searchText?.toLowerCase() ?? '';
+    const id = option.id.toLowerCase();
+
+    const matchesAll = tokens.every(
+      (tok) =>
+        label.includes(tok) ||
+        sublabel.includes(tok) ||
+        searchText.includes(tok) ||
+        id.includes(tok),
+    );
+    if (!matchesAll) continue;
+
+    const leafSegments = label
+      .split(/[:/]/)
+      .map((seg) => seg.trim())
+      .filter(Boolean);
+    const leaf = leafSegments.length > 0 ? leafSegments[leafSegments.length - 1]! : label;
+    const words = label.split(/[\s:/\-_]+/).filter(Boolean);
+
+    let rank = 6;
+    if (label === normalized) {
+      rank = 0;
+    } else if (leaf === normalized) {
+      rank = 1;
+    } else if (label.startsWith(normalized)) {
+      rank = 2;
+    } else if (leaf.startsWith(normalized)) {
+      rank = 3;
+    } else if (tokens.every((tok) => words.some((word) => word.startsWith(tok)))) {
+      rank = 4;
+    } else if (tokens.every((tok) => label.includes(tok))) {
+      rank = 5;
+    }
+
+    ranked.push({ option, rank, index });
+  }
+
+  ranked.sort((a, b) => a.rank - b.rank || a.index - b.index);
+  return ranked.map((entry) => entry.option);
+}
+
 /** Reusable single-control searchable selector base class extended by domain pickers. */
 export abstract class SbusComboboxBase extends LitElement {
   static styles = [sbusTokensCss, sbusControlsCss, sbusComboboxCss];
@@ -57,6 +123,15 @@ export abstract class SbusComboboxBase extends LitElement {
   @property({ type: String, attribute: 'create-prefix' })
   public createPrefix = 'Create';
 
+  @property({ type: String, attribute: 'input-test-id' })
+  public inputTestId = '';
+
+  @property({ type: String, attribute: 'option-test-id-prefix' })
+  public optionTestIdPrefix = '';
+
+  @property({ type: Boolean, attribute: 'commit-on-dismiss' })
+  public commitOnDismiss = false;
+
   @state()
   protected open = false;
 
@@ -70,12 +145,13 @@ export abstract class SbusComboboxBase extends LitElement {
   protected editingText = false;
 
   private suppressFocusOpen = false;
+  private hasNavigated = false;
 
   private readonly handleDocPointerDown = (e: PointerEvent): void => {
     if (!this.open) return;
     const path = e.composedPath();
     if (!path.includes(this)) {
-      this.closeDropdown();
+      this.dismissDropdown();
     }
   };
 
@@ -112,24 +188,36 @@ export abstract class SbusComboboxBase extends LitElement {
     return o.sublabel ? `${o.label} (${o.sublabel})` : o.label;
   }
 
+  /** Formats the inline create option label when `creatable` is enabled. */
+  protected formatCreateLabel(query: string): string {
+    return `${this.createPrefix} "${query}"`;
+  }
+
+  /** Focuses the combobox input without forcing the dropdown open unless `options.open` is `true`. */
+  public focusInput(options?: { readonly open?: boolean }): void {
+    const inp = this.renderRoot.querySelector<HTMLInputElement>('#sbus-combo-input');
+    if (!inp) return;
+    if (!options?.open) {
+      this.suppressFocusOpen = true;
+    }
+    inp.focus();
+    if (options?.open && !this.open) {
+      this.openDropdown();
+    }
+  }
+
   /** Returns the options matching the current search query. */
   protected getFilteredOptions(): readonly ComboboxOption[] {
     const all = this.getOptions();
-    const q = this.editingText ? this.query.trim().toLowerCase() : '';
-    if (!q) return all;
-    return all.filter(
-      (o) =>
-        o.label.toLowerCase().includes(q) ||
-        (o.sublabel?.toLowerCase().includes(q) ?? false) ||
-        (o.searchText?.toLowerCase().includes(q) ?? false) ||
-        o.id.toLowerCase().includes(q),
-    );
+    if (!this.editingText) return all;
+    return filterComboboxOptions(all, this.query);
   }
 
   protected openDropdown(): void {
     if (this.disabled) return;
     this.open = true;
     this.activeIndex = 0;
+    this.hasNavigated = false;
     void this.updateComplete.then(() => {
       if (!this.open) return;
       const box = this.renderRoot.querySelector<HTMLElement>('.sbus-combo-listbox');
@@ -149,6 +237,7 @@ export abstract class SbusComboboxBase extends LitElement {
     if (!this.open && !this.editingText) return;
     this.open = false;
     this.editingText = false;
+    this.hasNavigated = false;
     this.query = '';
     const box = this.renderRoot.querySelector<HTMLElement>('.sbus-combo-listbox');
     if (box && typeof box.hidePopover === 'function') {
@@ -227,6 +316,38 @@ export abstract class SbusComboboxBase extends LitElement {
     );
   }
 
+  private commitActiveSelection(): boolean {
+    const all = this.getOptions();
+    const filtered = this.getFilteredOptions();
+    const showEmpty = this.shouldShowEmptyOption();
+    const createQuery = this.shouldShowCreateOption(all);
+    const createIdx = filtered.length + (showEmpty ? 1 : 0);
+
+    if (showEmpty && this.activeIndex === 0) {
+      this.selectValue('');
+      return true;
+    }
+    if (createQuery && this.activeIndex === createIdx) {
+      this.emitCreate(createQuery);
+      return true;
+    }
+    const opt = filtered[showEmpty ? this.activeIndex - 1 : this.activeIndex];
+    if (opt) {
+      this.selectValue(opt.id);
+      return true;
+    }
+    return false;
+  }
+
+  private dismissDropdown(): void {
+    if (this.commitOnDismiss && (this.editingText || this.hasNavigated)) {
+      if (this.commitActiveSelection()) {
+        return;
+      }
+    }
+    this.closeDropdown();
+  }
+
   private handleKeyDown(e: KeyboardEvent): void {
     const all = this.getOptions();
     const filtered = this.getFilteredOptions();
@@ -238,6 +359,7 @@ export abstract class SbusComboboxBase extends LitElement {
       e.preventDefault();
       if (!this.open) this.openDropdown();
       else if (total > 0) {
+        this.hasNavigated = true;
         this.activeIndex = (this.activeIndex + 1) % total;
         this.scrollActiveIntoView();
       }
@@ -245,26 +367,22 @@ export abstract class SbusComboboxBase extends LitElement {
       e.preventDefault();
       if (!this.open) this.openDropdown();
       else if (total > 0) {
+        this.hasNavigated = true;
         this.activeIndex = (this.activeIndex - 1 + total) % total;
         this.scrollActiveIntoView();
       }
     } else if (e.key === 'Enter' && this.open) {
-      e.preventDefault();
-      const createIdx = filtered.length + (showEmpty ? 1 : 0);
-      if (showEmpty && this.activeIndex === 0) {
-        this.selectValue('');
-      } else if (createQuery && this.activeIndex === createIdx) {
-        this.emitCreate(createQuery);
-      } else {
-        const opt = filtered[showEmpty ? this.activeIndex - 1 : this.activeIndex];
-        if (opt) this.selectValue(opt.id);
+      if (e.isComposing || e.keyCode === 229) {
+        return;
       }
+      e.preventDefault();
+      this.commitActiveSelection();
     } else if (e.key === 'Escape' && this.open) {
       e.preventDefault();
       e.stopPropagation();
       this.closeDropdown();
     } else if (e.key === 'Tab') {
-      this.closeDropdown();
+      this.dismissDropdown();
     }
   }
 
@@ -299,6 +417,8 @@ export abstract class SbusComboboxBase extends LitElement {
             type="text"
             role="combobox"
             autocomplete="off"
+            data-testid=${this.inputTestId || nothing}
+            data-selected-id=${this.value || ''}
             aria-label=${this.label || this.accessibleLabel || this.placeholder}
             aria-autocomplete="list"
             aria-expanded=${this.open ? 'true' : 'false'}
@@ -334,6 +454,17 @@ export abstract class SbusComboboxBase extends LitElement {
               this.activeIndex = 0;
               if (!this.open) this.openDropdown();
               else this.positionListbox();
+            }}
+            @blur=${(e: FocusEvent) => {
+              if (!this.open) return;
+              const nextTarget = e.relatedTarget as Node | null;
+              if (
+                nextTarget &&
+                (this.contains(nextTarget) || this.shadowRoot?.contains(nextTarget))
+              ) {
+                return;
+              }
+              this.dismissDropdown();
             }}
             @keydown=${this.handleKeyDown}
           />
@@ -431,6 +562,9 @@ export abstract class SbusComboboxBase extends LitElement {
                         id="sbus-combo-opt-${optionIdx}"
                         role="option"
                         class="sbus-combo-option ${this.activeIndex === optionIdx ? 'active' : ''}"
+                        data-testid=${
+                          this.optionTestIdPrefix ? `${this.optionTestIdPrefix}-${o.id}` : nothing
+                        }
                         aria-selected=${o.id === this.value ? 'true' : 'false'}
                         @mousedown=${(e: MouseEvent) => {
                           if (e.button !== 0) return;
@@ -462,7 +596,7 @@ export abstract class SbusComboboxBase extends LitElement {
                             this.emitCreate(createQuery);
                           }}
                         >
-                          <span>+ ${this.createPrefix} "${createQuery}"</span>
+                          <span>+ ${this.formatCreateLabel(createQuery)}</span>
                         </div>`
                       : nothing
                   }
