@@ -94,7 +94,7 @@ function slugifyGithubHeading(headingText: string): string {
     .replace(/[*_~]/g, '')
     .trim()
     .toLowerCase();
-  return cleaned.replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s+/g, '-');
+  return cleaned.replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/ /g, '-');
 }
 
 function extractMarkdownHeadingSlugs(rawMarkdown: string): Set<string> {

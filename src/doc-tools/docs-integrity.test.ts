@@ -173,8 +173,9 @@ describe('validateDocsIntegrity', () => {
         path.join(rootDir, 'README.md'),
         [
           '# App Overview',
-          'Jump to [Setup](#setup-guide), [Broken](#no-such-section), or [Guide](./docs/guide.md#getting-started) and [Bad Guide](./docs/guide.md#missing-anchor).',
+          'Jump to [Setup](#setup-guide), [Budgets](#budgets--budget-vs-actual), [Broken](#no-such-section), or [Guide](./docs/guide.md#getting-started) and [Bad Guide](./docs/guide.md#missing-anchor).',
           '## Setup Guide',
+          '## Budgets & Budget-vs-Actual',
         ].join('\n'),
       );
       writeFile(
