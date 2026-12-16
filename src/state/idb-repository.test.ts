@@ -1,8 +1,15 @@
 // Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
-import { afterEach, describe, expect, it } from 'vitest';
-import { IdbRepository, type IdbRepositoryOptions } from './idb-repository.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  IdbRepository,
+  InMemorySnapshotRepository,
+  StoragePersistenceError,
+  type IdbFactoryLike,
+  type IdbRepositoryOptions,
+  type SnapshotRepository,
+} from './idb-repository.js';
 
 interface MockStoreSchema {
   readonly keyPath: string | null;
@@ -223,5 +230,239 @@ describe('IdbRepository', () => {
     expect(await repo.getAllKeys('projects')).toEqual([]);
     expect(await repo.getAllKeys('kv')).toEqual([]);
     expect(await repo.getAllKeys('bundles')).toEqual([]);
+  });
+
+  it('detects quota errors in StoragePersistenceError and preserves cause', () => {
+    const domQuota = new DOMException('Disk full', 'QuotaExceededError');
+    const err1 = new StoragePersistenceError('Write failed', { cause: domQuota });
+    expect(err1.isQuotaExceeded).toBe(true);
+    expect(err1.cause).toBe(domQuota);
+
+    const ffQuota = Object.assign(new Error('Storage limit'), {
+      name: 'NS_ERROR_DOM_QUOTA_REACHED',
+    });
+    expect(new StoragePersistenceError('Write failed', { cause: ffQuota }).isQuotaExceeded).toBe(
+      true,
+    );
+
+    const msgQuota = new Error('Exceeded storage QUOTA limit');
+    expect(new StoragePersistenceError('Write failed', { cause: msgQuota }).isQuotaExceeded).toBe(
+      true,
+    );
+
+    const generic = new Error('Permission denied');
+    expect(new StoragePersistenceError('Write failed', { cause: generic }).isQuotaExceeded).toBe(
+      false,
+    );
+  });
+
+  it('provides standalone InMemorySnapshotRepository implementing SnapshotRepository', async () => {
+    const repo: SnapshotRepository = new InMemorySnapshotRepository({
+      stores: ['docs', { name: 'kv', keyPath: null }],
+    });
+    expect(repo.isUsingMemoryFallback).toBe(true);
+
+    await repo.put('docs', { id: 'd1', name: 'Ledger' });
+    await repo.put('kv', { version: 2 }, 'meta');
+    expect(await repo.get('docs', 'd1')).toEqual({ id: 'd1', name: 'Ledger' });
+    expect(await repo.get('kv', 'meta')).toEqual({ version: 2 });
+    expect(await repo.getAll('docs')).toEqual([{ id: 'd1', name: 'Ledger' }]);
+
+    await repo.delete('docs', 'd1');
+    expect(await repo.getAll('docs')).toEqual([]);
+
+    await repo.clear('kv');
+    expect(await repo.get('kv', 'meta')).toBeUndefined();
+  });
+
+  it('supports injectable indexedDbFactory, migrate hook, and isUsingMemoryFallback', async () => {
+    const { factory } = createMockIndexedDb();
+    const migrate = vi.fn((db: { createObjectStore: (name: string) => void }) => {
+      db.createObjectStore('migrated_extra');
+    });
+
+    const nullFactoryRepo = new IdbRepository({
+      dbName: 'null-factory',
+      dbVersion: 1,
+      storeNames: ['items'],
+      indexedDbFactory: null,
+    });
+    expect(nullFactoryRepo.isUsingMemoryFallback).toBe(true);
+    await nullFactoryRepo.put('items', { id: '1' });
+    expect(await nullFactoryRepo.get('items', '1')).toEqual({ id: '1' });
+
+    const repo = new IdbRepository({
+      dbName: 'injected-idb',
+      dbVersion: 2,
+      storeNames: ['items'],
+      indexedDbFactory: factory as unknown as IdbFactoryLike,
+      migrate,
+    });
+    await repo.put('items', { id: 'x', ok: true });
+    expect(repo.isUsingMemoryFallback).toBe(false);
+    expect(migrate).toHaveBeenCalledTimes(1);
+    expect(migrate).toHaveBeenCalledWith(expect.anything(), 0, 2);
+  });
+
+  it('rejects with StoragePersistenceError in fallbackMode: "error" when unavailable or open fails', async () => {
+    const errors: StoragePersistenceError[] = [];
+    const unavailableRepo = new IdbRepository({
+      dbName: 'strict-unavailable',
+      dbVersion: 1,
+      storeNames: ['items'],
+      fallbackMode: 'error',
+      indexedDbFactory: null,
+      onError: (err) => errors.push(err),
+    });
+    expect(unavailableRepo.isUsingMemoryFallback).toBe(false);
+    await expect(unavailableRepo.put('items', { id: '1' })).rejects.toBeInstanceOf(
+      StoragePersistenceError,
+    );
+    expect(errors).toHaveLength(1);
+
+    const failingFactory: IdbFactoryLike = {
+      open: () => {
+        const req: {
+          error?: unknown;
+          onerror?: (() => void) | null;
+        } = {};
+        queueMicrotask(() => {
+          req.error = new DOMException('Open denied', 'SecurityError');
+          req.onerror?.();
+        });
+        return req as unknown as IDBOpenDBRequest;
+      },
+    };
+    const openFailRepo = new IdbRepository({
+      dbName: 'strict-open-fail',
+      dbVersion: 1,
+      storeNames: ['items'],
+      fallbackMode: 'error',
+      indexedDbFactory: failingFactory,
+    });
+    await expect(openFailRepo.get('items', '1')).rejects.toThrow(/Open denied/);
+  });
+
+  it('handles req.onblocked, invokes onBlocked, and resets cached promise for retries', async () => {
+    const { factory: workingFactory } = createMockIndexedDb();
+    let attempts = 0;
+    const blockingFactory: IdbFactoryLike = {
+      open: (name, version) => {
+        attempts += 1;
+        if (attempts === 1) {
+          const req: { onblocked?: (() => void) | null } = {};
+          queueMicrotask(() => req.onblocked?.());
+          return req as unknown as IDBOpenDBRequest;
+        }
+        return (workingFactory as unknown as IdbFactoryLike).open(name, version);
+      },
+    };
+
+    const onBlocked = vi.fn();
+    const onError = vi.fn();
+    const repo = new IdbRepository({
+      dbName: 'blocked-db',
+      dbVersion: 1,
+      storeNames: ['items'],
+      fallbackMode: 'error',
+      indexedDbFactory: blockingFactory,
+      onBlocked,
+      onError,
+    });
+
+    await expect(repo.put('items', { id: '1' })).rejects.toBeInstanceOf(StoragePersistenceError);
+    expect(onBlocked).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledTimes(1);
+
+    // Cached promise was cleared on block, so next call retries and succeeds.
+    await repo.put('items', { id: '1', ok: true });
+    expect(await repo.get('items', '1')).toEqual({ id: '1', ok: true });
+  });
+
+  it('handles tx.onabort on read and write transactions without hanging and propagates QuotaExceededError when strict', async () => {
+    const quotaError = new DOMException('Quota exceeded', 'QuotaExceededError');
+    const abortingFactory: IdbFactoryLike = {
+      open: () => {
+        const mockDb = {
+          objectStoreNames: { contains: () => true },
+          createObjectStore: () => {},
+          close: () => {},
+          transaction: (_stores: string | string[], mode: string) => {
+            const tx: {
+              error?: unknown;
+              oncomplete?: (() => void) | null;
+              onerror?: (() => void) | null;
+              onabort?: (() => void) | null;
+              commit: () => void;
+              objectStore: () => unknown;
+            } = {
+              error: quotaError,
+              commit: () => {
+                queueMicrotask(() => {
+                  tx.onabort?.();
+                });
+              },
+              objectStore: () => ({
+                put: () => {},
+                delete: () => {},
+                clear: () => {},
+                get: () => {
+                  const req = {};
+                  if (mode === 'readonly') {
+                    queueMicrotask(() => {
+                      tx.onabort?.();
+                    });
+                  }
+                  return req;
+                },
+                getAll: () => {
+                  const req = {};
+                  if (mode === 'readonly') {
+                    queueMicrotask(() => {
+                      tx.onabort?.();
+                    });
+                  }
+                  return req;
+                },
+              }),
+            };
+            return tx;
+          },
+        };
+        const req: { result: typeof mockDb; onsuccess?: (() => void) | null } = { result: mockDb };
+        queueMicrotask(() => req.onsuccess?.());
+        return req as unknown as IDBOpenDBRequest;
+      },
+    };
+
+    const reported: StoragePersistenceError[] = [];
+    const strictRepo = new IdbRepository({
+      dbName: 'abort-strict',
+      dbVersion: 1,
+      storeNames: ['items'],
+      indexedDbFactory: abortingFactory,
+      strictErrors: true,
+      onError: (err) => reported.push(err),
+    });
+
+    await expect(strictRepo.put('items', { id: '1' })).rejects.toSatisfy(
+      (err: unknown) => err instanceof StoragePersistenceError && err.isQuotaExceeded,
+    );
+    await expect(strictRepo.get('items', '1')).rejects.toBeInstanceOf(StoragePersistenceError);
+    expect(reported).toHaveLength(2);
+    expect(reported[0]?.isQuotaExceeded).toBe(true);
+
+    // Non-strict repo still reports via onError and resolves instead of hanging.
+    const lenientReported: StoragePersistenceError[] = [];
+    const lenientRepo = new IdbRepository({
+      dbName: 'abort-lenient',
+      dbVersion: 1,
+      storeNames: ['items'],
+      indexedDbFactory: abortingFactory,
+      onError: (err) => lenientReported.push(err),
+    });
+    await expect(lenientRepo.put('items', { id: '1' })).resolves.toBeUndefined();
+    await expect(lenientRepo.getAll('items')).resolves.toEqual([]);
+    expect(lenientReported).toHaveLength(2);
   });
 });
