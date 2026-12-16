@@ -2,23 +2,14 @@
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it } from 'vitest';
-import {
-  SBUS_GITHUB_ISSUES_URL,
-  SBUS_GITHUB_REPO_URL,
-  SBUS_GITHUB_TUTORIALS_URL,
-  SbusHelpModal,
-  renderGithubMarkSvg,
-  resolveHelpCommitLink,
-} from './sbus-help-modal.js';
+import { SbusHelpModal, renderGithubMarkSvg, resolveHelpCommitLink } from './sbus-help-modal.js';
 
 describe('sbus-help-modal', () => {
-  it('exposes canonical GitHub repository, issues, and tutorials URLs and registers SbusHelpModal', () => {
-    expect(SBUS_GITHUB_REPO_URL).toBe('https://github.com/mkruisselbrink/WebSoundTools');
-    expect(SBUS_GITHUB_ISSUES_URL).toBe('https://github.com/mkruisselbrink/WebSoundTools/issues');
-    expect(SBUS_GITHUB_TUTORIALS_URL).toContain('/docs/tutorials/README.md');
-
+  it('registers SbusHelpModal with repo-agnostic defaults and required styles', () => {
     const modal = new SbusHelpModal();
     expect(modal.open).toBe(false);
+    expect(modal.repoUrl).toBe('');
+    expect(modal.footerNote).toBe('');
     expect(modal.dialogTestId).toBe('help-modal');
 
     const stylesText = SbusHelpModal.styles.map((s) => s.toString()).join('\n');
@@ -31,19 +22,24 @@ describe('sbus-help-modal', () => {
     expect(svgTpl.strings.join('')).toContain('aria-hidden="true"');
   });
 
-  it('resolves deployed hexadecimal git commit SHAs to GitHub commit links and omits empty/invalid values', () => {
-    expect(resolveHelpCommitLink(undefined)).toBeNull();
-    expect(resolveHelpCommitLink('')).toBeNull();
-    expect(resolveHelpCommitLink('   ')).toBeNull();
-    expect(resolveHelpCommitLink('not-a-sha!')).toBeNull();
-    expect(resolveHelpCommitLink('123456')).toBeNull();
+  it('resolves deployed hexadecimal git commit SHAs against the supplied repoUrl and omits empty/invalid values', () => {
+    const repoUrl = 'https://github.com/mkruisselbrink/WebSoundMeter';
+    expect(resolveHelpCommitLink(undefined, repoUrl)).toBeNull();
+    expect(resolveHelpCommitLink('', repoUrl)).toBeNull();
+    expect(resolveHelpCommitLink('   ', repoUrl)).toBeNull();
+    expect(resolveHelpCommitLink('not-a-sha!', repoUrl)).toBeNull();
+    expect(resolveHelpCommitLink('123456', repoUrl)).toBeNull();
 
     const fullSha = 'DF48C8B1A2B3C4D5E6F708192A3B4C5D6E7F8091';
-    const resolved = resolveHelpCommitLink(fullSha);
+    expect(resolveHelpCommitLink(fullSha, undefined)).toBeNull();
+    expect(resolveHelpCommitLink(fullSha, '')).toBeNull();
+    expect(resolveHelpCommitLink(fullSha, '   ')).toBeNull();
+
+    const resolved = resolveHelpCommitLink(fullSha, `${repoUrl}/`);
     expect(resolved).toEqual({
       sha: fullSha.toLowerCase(),
       shortSha: 'df48c8b1',
-      href: `https://github.com/mkruisselbrink/WebSoundTools/commit/${fullSha.toLowerCase()}`,
+      href: `${repoUrl}/commit/${fullSha.toLowerCase()}`,
     });
   });
 });

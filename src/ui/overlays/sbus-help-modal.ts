@@ -12,16 +12,6 @@ import { sbusControlsCss } from '../styles/controls.css.js';
 import { sbusTokensCss } from '../styles/tokens.css.js';
 import './sbus-modal.js';
 
-/** Base GitHub repository URL for WebSoundTools. */
-export const SBUS_GITHUB_REPO_URL = 'https://github.com/mkruisselbrink/WebSoundTools';
-
-/** GitHub issue tracker URL for reporting WebSoundTools bugs and feature requests. */
-export const SBUS_GITHUB_ISSUES_URL = 'https://github.com/mkruisselbrink/WebSoundTools/issues';
-
-/** GitHub URL for the WebSoundTools tutorial index. */
-export const SBUS_GITHUB_TUTORIALS_URL =
-  'https://github.com/mkruisselbrink/WebSoundTools/blob/main/docs/tutorials/README.md';
-
 /** Documentation or external resource link card entry rendered in `SbusHelpModal`. */
 export interface HelpResourceLink {
   readonly title: string;
@@ -57,18 +47,22 @@ const DEFAULT_BUILD_COMMIT_SHA: string =
   (typeof import.meta.env !== 'undefined' && import.meta.env.VITE_GIT_COMMIT_SHA) || '';
 
 /**
- * Resolves a validated hexadecimal git commit SHA into a display short hash and GitHub commit URL.
- * Returns `null` when unset (e.g. local development builds) or malformed.
+ * Resolves a validated hexadecimal git commit SHA and repository URL into a display short hash
+ * and GitHub commit URL. Returns `null` when either input is unset (e.g. local development builds)
+ * or malformed.
  */
 export function resolveHelpCommitLink(
   rawSha: string | undefined,
-  repoUrl: string = SBUS_GITHUB_REPO_URL,
+  repoUrl: string | undefined,
 ): HelpCommitLink | null {
   const normalized = (rawSha ?? '').trim().toLowerCase();
   if (!/^[0-9a-f]{7,40}$/.test(normalized)) {
     return null;
   }
-  const base = repoUrl.replace(/\/+$/, '');
+  const base = (repoUrl ?? '').trim().replace(/\/+$/, '');
+  if (!base) {
+    return null;
+  }
   return {
     sha: normalized,
     shortSha: normalized.slice(0, 8),
@@ -130,8 +124,8 @@ export class SbusHelpModal extends LitElement {
         gap: 10px;
         margin-bottom: 12px;
         padding: 8px 11px;
-        background: rgba(2, 132, 199, 0.16);
-        border: 1px solid var(--_sbus-accent-bright, #38bdf8);
+        background: var(--_sbus-info-bg, rgba(2, 132, 199, 0.16));
+        border: 1px solid var(--_sbus-info, var(--_sbus-accent-bright, #38bdf8));
         border-radius: var(--_sbus-radius-md, 6px);
         font-size: 11.5px;
         color: var(--_sbus-text-primary, #f8fafc);
@@ -296,10 +290,13 @@ export class SbusHelpModal extends LitElement {
   public shortcuts: readonly HelpShortcutItem[] = [];
 
   @property({ type: String })
+  public footerNote = '';
+
+  @property({ type: String })
   public attribution = '';
 
   @property({ type: String })
-  public repoUrl = SBUS_GITHUB_REPO_URL;
+  public repoUrl = '';
 
   @property({ type: String })
   public commitSha = DEFAULT_BUILD_COMMIT_SHA;
@@ -407,9 +404,8 @@ export class SbusHelpModal extends LitElement {
 
         <footer class="legal-footer">
           <div>
-            Runs 100% locally in your browser — audio, measurements, and venue projects never leave
-            your device. Free &amp; open-source software licensed under
-            <code>MIT</code>.${this.attribution ? ` ${this.attribution}` : ''}
+            ${this.footerNote ? `${this.footerNote} ` : ''}Free &amp; open-source software licensed
+            under <code>MIT</code>.${this.attribution ? ` ${this.attribution}` : ''}
           </div>
           ${
             commitLink

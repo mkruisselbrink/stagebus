@@ -81,9 +81,6 @@ export {
   type StatusBannerTone,
 } from './overlays/sbus-status-banner.js';
 export {
-  SBUS_GITHUB_ISSUES_URL,
-  SBUS_GITHUB_REPO_URL,
-  SBUS_GITHUB_TUTORIALS_URL,
   SbusHelpModal,
   renderGithubMarkSvg,
   resolveHelpCommitLink,
