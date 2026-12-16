@@ -5,14 +5,14 @@ description: >-
   screenshots across SoundTools suite apps (StageManifest, WebSoundMeter,
   WebSpeakerSim, WebMixDesk, ScoreBinder, MeetingCam, ScoreSync) using
   stagebus/doc-tools (createCujRunner + slice-screenshot) and briefing
-  fresh-context visual review subagents.
+  fresh-context visual, ergonomics, and workflow review subagents.
 ---
 
-# CUJ Visual Review Protocol (SoundTools Suite)
+# CUJ Visual, Ergonomics & Workflow Review Protocol (SoundTools Suite)
 
 Follow this procedure whenever capturing or updating CUJ screenshots (`docs/cujs/images/*.png` or app-specific screenshot directories) or delegating a visual/UX review to a fresh-context subagent in any SoundTools suite app (`StageManifest`, `WebSoundMeter`, `WebSpeakerSim`, `WebMixDesk`, `ScoreBinder`, `MeetingCam`, `ScoreSync`).
 
-This protocol prevents five recurring review blind spots: full-page downscaling, reading code too early and rationalizing defects, leading sign-off prompts, happy-path-only fixtures, and dismissing visual craft flaws as minor nits.
+This protocol prevents six recurring review blind spots: full-page downscaling, reading code too early and rationalizing defects, leading sign-off prompts, happy-path-only fixtures, tunnel-visioning on pixels while missing higher-level workflow/ergonomics friction, and silently dismissing minor issues without looping in the user.
 
 ## Step 1 — Capture with `createCujRunner` & Generate 1:1 Review Slices
 
@@ -64,7 +64,8 @@ Do **not** read `.ts`, `.js`, or `.css` / `.css.ts` source files until the visua
 
 1. Open the full screenshots and 1:1 zoomed slices with `read_file`.
 2. Evaluate every screen strictly as a **first-time user with zero knowledge of the implementation**.
-3. Apply the full **Visual Craft & Micro-Geometry Checklist** below, scanning explicitly for:
+3. Apply the full **Visual Craft, Micro-Geometry & Ergonomics Checklist** below, scanning explicitly for:
+   - **High-level workflow & user ergonomics:** Stepping through the CUJ sequence in order, does the end-to-end flow make intuitive sense? Are primary actions obvious, defaults sensible, cognitive load controlled, and grouping aligned with how an operator thinks (not internal DB/code structure)?
    - Column vertical axes & alignment zig-zags
    - Form control internals (numeric spin-button offset, `<select>` chevron collision, uniform control heights, border noise)
    - Canvas, chart, meter, and video/PDF surface clarity (axis tick overlap, clipped legends, legible readouts, safe-area margins)
@@ -72,8 +73,8 @@ Do **not** read `.ts`, `.js`, or `.css` / `.css.ts` source files until the visua
    - Redundant pills/subtitles repeating the control immediately above or beside them
    - Right-edge clipping, mid-word truncation, and awkward 2-line wrapping
    - Dark/light mode contrast, mobile (`390×844`) ergonomics, print (`@media print`), and modal usability
-4. Write down every visual oddity, ambiguity, or rough edge **before** touching source code.
-5. **Only after locking the visual findings** may you inspect source files to identify root causes, check ARIA/keyboard semantics, or verify edge cases. Never retroactively excuse a visual defect because "the CSS sets a narrow `min-width` intentionally."
+4. Write down every visual oddity, ergonomic friction point, workflow coherence concern, or rough edge **before** touching source code.
+5. **Only after locking the visual & ergonomic findings** may you inspect source files to identify root causes, check ARIA/keyboard semantics, or verify edge cases. Never retroactively excuse a visual or UX defect because "the CSS/code was written that way intentionally."
 
 ## Step 3 — Audit CUJ Fixture Realism
 
@@ -96,27 +97,29 @@ When delegating to fresh-context `research` subagents, avoid confirmation bias:
 ### Reusable Subagent Prompt Template
 
 ```text
-You are conducting an independent, fresh-context visual and UX audit of <feature/milestone> in `<repo-path>` (<app-name>).
+You are conducting an independent, fresh-context visual, ergonomics, and workflow audit of <feature/milestone> in `<repo-path>` (<app-name>).
 
-First, read the CUJ Visual Review Protocol (`stagebus/skills/cuj-visual-review/SKILL.md` or the app's local copy).
+First, read the CUJ Visual, Ergonomics & Workflow Review Protocol (`stagebus/skills/cuj-visual-review/SKILL.md` or the app's local copy).
 
-PHASE 1 (PIXELS FIRST — DO NOT READ ANY `.ts`, `.js`, OR `.css` SOURCE FILES YET):
-Inspect these full-page screenshots and 1:1 zoomed slices via `read_file`:
+PHASE 1 (PIXELS & FLOW FIRST — DO NOT READ ANY `.ts`, `.js`, OR `.css` SOURCE FILES YET):
+Inspect these full-page screenshots (in journey order) and 1:1 zoomed slices via `read_file`:
 - <list full PNGs>
 - <list zoomed slice PNGs from <scratch-dir>/review-crops/>
 
-Examine every pixel strictly as a first-time user with zero context on how this UI was built. Record every place where anything looks weird, misaligned, zig-zagged, off-center, unexplained, redundant, clipped, cramped, boxy, low-contrast, or ambiguous. Also note any common real-world states missing from these screenshots.
+Examine every screen strictly as a first-time user with zero context on how this UI was built:
+1. Visual craft & micro-geometry: record every place where anything looks weird, misaligned, zig-zagged, off-center, unexplained, redundant, clipped, cramped, boxy, low-contrast, or ambiguous.
+2. User ergonomics & high-level flow: stepping through the journey from start to finish, evaluate whether the workflow makes intuitive sense, whether primary actions/next steps are obvious, whether grouping and labels match a real user's mental model (rather than internal data structures), and whether there is unnecessary friction, dead-ends, or cognitive overload. Also note any common real-world states missing from these screenshots.
 
 PHASE 2 (SOURCE & A11Y CORRELATION — ONLY AFTER PHASE 1 NOTES ARE COMPLETE):
-Inspect the relevant view/CSS/CUJ files to map Phase 1 findings to exact lines, verify keyboard/ARIA/offline/print behavior, and check for hidden defects. Never dismiss a Phase 1 visual flaw just because the CSS was written that way intentionally.
+Inspect the relevant view/CSS/CUJ files to map Phase 1 findings to exact lines, verify keyboard/ARIA/offline/print behavior, and check for hidden defects. Never dismiss a Phase 1 visual or ergonomic flaw just because the CSS or component was written that way intentionally.
 
-Classify every finding strictly as MUST-FIX (Major), MODERATE, or MINOR per the severity rubric in the skill, with exact screenshot/file references and concrete fixes. End with:
+Classify every finding strictly as MUST-FIX (Major), MODERATE, or MINOR per the severity rubric in the skill, with exact screenshot/file references and concrete fixes. Include all MINOR findings and ergonomic suggestions explicitly — do not omit or dismiss them. End with:
 `VERDICT: SIGN-OFF (ZERO MUST-FIX CONCERNS)` or `VERDICT: BLOCKED (<N> MUST-FIX CONCERNS)`.
 ```
 
 ## Step 5 — Severity Calibration
 
-Do not downgrade genuine user-facing visual flaws into ignorable `MINOR` nits just because the feature "technically works":
+Do not downgrade genuine user-facing visual or ergonomic flaws into ignorable `MINOR` nits just because the feature "technically works":
 
 - **MUST-FIX (Major):**
   - Any horizontal/vertical clipping of buttons, actions, values, chart labels, or primary text at `1440px` desktop or `390px` mobile.
@@ -125,12 +128,30 @@ Do not downgrade genuine user-facing visual flaws into ignorable `MINOR` nits ju
   - Mid-word truncation of key domain fields while sibling columns have surplus whitespace, or controls colliding with `<select>` chevrons.
   - Redundant badges/pills/subtitles that repeat the exact value of the control immediately above them in edit mode.
   - Broken contrast in light or dark mode, overlapping toasts/modals/popovers, unreadable meter/chart scales, broken ARIA/keyboard navigation, or missing critical CUJ coverage states.
-- **MODERATE:** Visual density or polish issues that noticeably degrade scannability or rhythm (uneven row heights, overly heavy uniform borders, awkward 2-line wrapping of short chips, inconsistent control heights across a row).
-- **MINOR:** Small spacing tweaks, copy refinements, or nice-to-have enhancements that do not impair clarity or visual alignment.
+  - High-level workflow dead-ends, misleading/contradictory CTAs, destructive actions lacking clear safeguards, or flows where a first-time user cannot tell how to complete the primary task.
+- **MODERATE:** Visual density, polish, or ergonomic friction issues that noticeably degrade scannability, rhythm, or task efficiency (uneven row heights, overly heavy uniform borders, awkward 2-line wrapping of short chips, inconsistent control heights across a row, awkward multi-step detours, unintuitive grouping, or clunky defaults).
+- **MINOR:** Small spacing tweaks, copy refinements, subtle ergonomic polish, or nice-to-have workflow enhancements that do not block clarity, correctness, or visual alignment.
 
-## Visual Craft & Micro-Geometry Checklist
+## Step 6 — Triage & User Check-In on `MINOR` Findings
 
-Use this checklist during **Phase 1 (Pixels-First, Code-Blind)** inspection of every full screenshot and 1:1 zoomed slice.
+**Never silently dismiss `MINOR` findings or subjective ergonomic/workflow suggestions.**
+
+1. Fix all **MUST-FIX (Major)** and clear **MODERATE** issues in the review loop and re-verify with a fresh-context pass until `VERDICT: SIGN-OFF (ZERO MUST-FIX CONCERNS)`.
+2. For remaining **`MINOR` findings** (and any higher-level ergonomic/workflow trade-offs where multiple valid designs exist):
+   - If a minor item is tiny, unambiguous, and clearly better, feel free to fix it directly.
+   - Otherwise, **do not outright dismiss or drop it**. Present a concise, numbered summary of the remaining `MINOR` findings and ergonomic observations to the user (with the screenshot/screen name, 1-line description of the issue, and proposed fix) and ask which ones they want addressed now vs. deferred/skipped.
+
+## Visual Craft, Micro-Geometry & Ergonomics Checklist
+
+Use this checklist during **Phase 1 (Pixels & Flow First, Code-Blind)** inspection of every full screenshot and 1:1 zoomed slice.
+
+### 0. High-Level Workflow Coherence & User Ergonomics
+
+- [ ] **End-to-end journey logic:** Reading the CUJ screenshots in sequence, does the progression from entry → action → confirmation/result feel natural and predictable? Are there any confusing jumps, dead-ends, or "what do I click next?" moments?
+- [ ] **Information architecture & mental model:** Are controls, tabs, sections, and modals organized around how a real operator thinks about the job (rather than mirroring internal database tables or implementation details)?
+- [ ] **Task friction & sensible defaults:** Does the common 80% case take the minimum sensible number of clicks? Are primary actions visually prominent and positioned near the user's focus, with destructive actions clearly separated and safely guarded?
+- [ ] **Cognitive load & progressive disclosure:** Does each screen present the right amount of information at once—neither overwhelming the user with advanced/secondary controls nor hiding essential context behind extra clicks?
+- [ ] **Copy & domain clarity:** Are button labels, empty states, warnings, and headings written in plain, action-oriented domain language that immediately explains the consequence of clicking?
 
 ### 1. Column Axes & Spatial Alignment
 
