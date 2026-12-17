@@ -5,7 +5,7 @@ import js from '@eslint/js';
 import prettierConfig from 'eslint-config-prettier';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
-import sbusEslintPlugin from './src/eslint/index.ts';
+import sbusEslintPlugin from './dist/eslint/index.js';
 
 const AUDIO_SUBPATH_PATTERNS = [
   '../contracts',
@@ -64,6 +64,7 @@ export default tseslint.config(
       '@typescript-eslint/no-explicit-any': 'warn',
       '@typescript-eslint/no-non-null-assertion': 'off',
       'sbus/no-host-context': 'error',
+      'sbus/valid-custom-element-bindings': 'error',
     },
   },
 

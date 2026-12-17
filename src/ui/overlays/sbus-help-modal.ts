@@ -99,6 +99,8 @@ export function renderGithubMarkSvg(): TemplateResult {
 /**
  * Shared Help, Documentation, Issue Reporting, Source Code & Keyboard Shortcuts modal
  * built on `<sbus-modal>` (`<dialog>` + `.showModal()`).
+ *
+ * @fires close-modal - Bubbled from the inner `<sbus-modal>` when dismissed.
  */
 export class SbusHelpModal extends LitElement {
   static styles = [

@@ -6,9 +6,27 @@
  * - `sbus/spdx-header`: compact SPDX license header (configurable `license`, default `'MIT'`)
  * - `sbus/no-host-context`: disallow `:host-context()` in Shadow DOM CSS templates
  * - `sbus/require-doc-comments`: brief JSDoc on every source file, class, and exported declaration
+ * - `sbus/valid-custom-element-bindings`: validate Lit `html` custom element tags, attributes, `.prop`s, `@event`s, and `slot`s
  */
 
 import type { ESLint, Linter, Rule } from 'eslint';
+import {
+  validCustomElementBindingsRule,
+  type ValidCustomElementBindingsOptions,
+} from './valid-custom-element-bindings.js';
+
+export {
+  buildCustomElementsManifest,
+  extractElementsFromSource,
+  type CustomElementPropertySchema,
+  type CustomElementSchema,
+  type CustomElementsManifest,
+} from './custom-element-extractor.js';
+export {
+  clearCustomElementManifestCache,
+  validCustomElementBindingsRule,
+  type ValidCustomElementBindingsOptions,
+} from './valid-custom-element-bindings.js';
 
 /** Options for the `sbus/spdx-header` ESLint rule. */
 export interface SpdxHeaderRuleOptions {
@@ -53,6 +71,11 @@ export interface SbusEslintConfigOptions {
   readonly extraIgnores?: readonly string[];
   /** Additional repository-specific ESLint flat config entries inserted before `prettierConfig`. */
   readonly extraConfigs?: readonly Linter.Config[];
+  /**
+   * Options for `sbus/valid-custom-element-bindings` (enabled as `'error'` by default).
+   * Pass `{ enabled: false }` to disable.
+   */
+  readonly customElementLint?: ValidCustomElementBindingsOptions & { readonly enabled?: boolean };
 }
 
 const spdxHeaderRule: Rule.RuleModule = {
@@ -204,12 +227,13 @@ const requireDocCommentsRule: Rule.RuleModule = {
   },
 };
 
-/** ESLint plugin exporting `sbus/spdx-header`, `sbus/no-host-context`, and `sbus/require-doc-comments`. */
+/** ESLint plugin exporting `sbus/spdx-header`, `sbus/no-host-context`, `sbus/require-doc-comments`, and `sbus/valid-custom-element-bindings`. */
 export const sbusEslintPlugin: ESLint.Plugin = {
   rules: {
     'spdx-header': spdxHeaderRule,
     'no-host-context': noHostContextRule,
     'require-doc-comments': requireDocCommentsRule,
+    'valid-custom-element-bindings': validCustomElementBindingsRule,
   },
 };
 
@@ -267,6 +291,30 @@ export function createSbusEslintConfig(options: SbusEslintConfigOptions): Linter
         '@typescript-eslint/no-explicit-any': 'warn',
         '@typescript-eslint/no-non-null-assertion': 'off',
         'sbus/no-host-context': 'error',
+        ...(options.customElementLint?.enabled === false
+          ? {}
+          : {
+              'sbus/valid-custom-element-bindings':
+                options.customElementLint &&
+                (options.customElementLint.sourceDirs ||
+                  options.customElementLint.ignoredTags ||
+                  options.customElementLint.manifest)
+                  ? [
+                      'error',
+                      {
+                        ...(options.customElementLint.sourceDirs
+                          ? { sourceDirs: options.customElementLint.sourceDirs }
+                          : {}),
+                        ...(options.customElementLint.ignoredTags
+                          ? { ignoredTags: options.customElementLint.ignoredTags }
+                          : {}),
+                        ...(options.customElementLint.manifest
+                          ? { manifest: options.customElementLint.manifest }
+                          : {}),
+                      },
+                    ]
+                  : 'error',
+            }),
       },
     },
   ];
