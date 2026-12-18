@@ -3,11 +3,9 @@
 
 /** Vitest configuration for StageBus unit tests. */
 
-import { defineConfig } from 'vitest/config';
+import { createSbusVitestConfig } from './src/vitest/index.js';
 
-export default defineConfig({
-  test: {
-    include: ['src/**/*.test.ts'],
-    environment: 'node',
-  },
+export default createSbusVitestConfig({
+  domIncludes: ['src/{ui,audio-ui,charts}/**/*.test.ts'],
+  nodeIncludes: ['src/**/*.test.ts'],
 });

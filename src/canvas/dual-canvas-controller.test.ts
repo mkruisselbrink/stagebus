@@ -1,4 +1,4 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 import type { ReactiveController, ReactiveControllerHost } from 'lit';

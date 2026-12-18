@@ -13,35 +13,114 @@
     "skills",
     "tsconfig.base.json"
   ],
+  "sideEffects": [
+    "./dist/define/*.js",
+    "./dist/ui/index.js",
+    "./dist/ui/all.js",
+    "./dist/audio-ui/index.js",
+    "./dist/audio-ui/all.js"
+  ],
   "exports": {
     "./tsconfig.base.json": "./tsconfig.base.json",
     "./utils": {
       "types": "./dist/utils/index.d.ts",
       "import": "./dist/utils/index.js"
     },
+    "./utils/file-picker": {
+      "types": "./dist/utils/file-picker/index.d.ts",
+      "import": "./dist/utils/file-picker/index.js"
+    },
     "./state": {
       "types": "./dist/state/index.d.ts",
       "import": "./dist/state/index.js"
     },
     "./pwa/client": {
-      "types": "./dist/pwa/register-sw.d.ts",
-      "import": "./dist/pwa/register-sw.js"
+      "types": "./dist/pwa/client/index.d.ts",
+      "import": "./dist/pwa/client/index.js"
     },
     "./pwa/sw": {
-      "types": "./dist/pwa/sw-core.d.ts",
-      "import": "./dist/pwa/sw-core.js"
+      "types": "./dist/pwa/sw/sw-core.d.ts",
+      "import": "./dist/pwa/sw/sw-core.js"
     },
     "./pwa/vite": {
-      "types": "./dist/pwa/vite-pwa-plugin.d.ts",
-      "import": "./dist/pwa/vite-pwa-plugin.js"
+      "types": "./dist/pwa/vite/vite-pwa-plugin.d.ts",
+      "import": "./dist/pwa/vite/vite-pwa-plugin.js"
     },
     "./pwa/wco": {
-      "types": "./dist/pwa/wco.d.ts",
-      "import": "./dist/pwa/wco.js"
+      "types": "./dist/pwa/client/wco.d.ts",
+      "import": "./dist/pwa/client/wco.js"
+    },
+    "./define/*": {
+      "types": "./dist/define/*.d.ts",
+      "import": "./dist/define/*.js"
     },
     "./ui": {
       "types": "./dist/ui/index.d.ts",
       "import": "./dist/ui/index.js"
+    },
+    "./ui/all": {
+      "types": "./dist/ui/all.d.ts",
+      "import": "./dist/ui/all.js"
+    },
+    "./ui/styles": {
+      "types": "./dist/ui/styles/index.d.ts",
+      "import": "./dist/ui/styles/index.js"
+    },
+    "./ui/controllers": {
+      "types": "./dist/ui/controllers/index.d.ts",
+      "import": "./dist/ui/controllers/index.js"
+    },
+    "./ui/toast-controller": {
+      "types": "./dist/ui/controllers/toast-controller.d.ts",
+      "import": "./dist/ui/controllers/toast-controller.js"
+    },
+    "./ui/announce": {
+      "types": "./dist/ui/controllers/announce.d.ts",
+      "import": "./dist/ui/controllers/announce.js"
+    },
+    "./ui/combobox": {
+      "types": "./dist/ui/controls/index.d.ts",
+      "import": "./dist/ui/controls/index.js"
+    },
+    "./ui/icons": {
+      "types": "./dist/ui/icons/sbus-icons.d.ts",
+      "import": "./dist/ui/icons/sbus-icons.js"
+    },
+    "./ui/inspector": {
+      "types": "./dist/ui/inspector/field-primitives.d.ts",
+      "import": "./dist/ui/inspector/field-primitives.js"
+    },
+    "./ui/keyboard": {
+      "types": "./dist/ui/keyboard/shortcut-router.d.ts",
+      "import": "./dist/ui/keyboard/shortcut-router.js"
+    },
+    "./ui/modal": {
+      "types": "./dist/ui/overlays/sbus-modal.d.ts",
+      "import": "./dist/ui/overlays/sbus-modal.js"
+    },
+    "./ui/toast": {
+      "types": "./dist/ui/overlays/sbus-toast.d.ts",
+      "import": "./dist/ui/overlays/sbus-toast.js"
+    },
+    "./ui/confirm-dialog": {
+      "types": "./dist/ui/overlays/sbus-confirm-dialog.d.ts",
+      "import": "./dist/ui/overlays/sbus-confirm-dialog.js"
+    },
+    "./ui/help-modal": {
+      "types": "./dist/ui/overlays/sbus-help-modal.d.ts",
+      "import": "./dist/ui/overlays/sbus-help-modal.js"
+    },
+    "./ui/status-banner": {
+      "types": "./dist/ui/overlays/sbus-status-banner.d.ts",
+      "import": "./dist/ui/overlays/sbus-status-banner.js"
+    },
+    "./ui/popover": {
+      "types": "./dist/ui/overlays/sbus-popover.d.ts",
+      "import": "./dist/ui/overlays/sbus-popover.js"
+    },
+    "./ui/entity-tree": {
+      "types": "./dist/ui/tree/entity-tree.d.ts",
+      "import": "./dist/ui/tree/entity-tree.js"
     },
     "./doc-tools": {
       "types": "./dist/doc-tools/index.d.ts",
@@ -55,9 +134,33 @@
       "types": "./dist/eslint/index.d.ts",
       "import": "./dist/eslint/index.js"
     },
+    "./vitest": {
+      "types": "./dist/vitest/index.d.ts",
+      "import": "./dist/vitest/index.js"
+    },
     "./contracts": {
       "types": "./dist/contracts/index.d.ts",
       "import": "./dist/contracts/index.js"
+    },
+    "./contracts/wss": {
+      "types": "./dist/contracts/wss/index.d.ts",
+      "import": "./dist/contracts/wss/index.js"
+    },
+    "./contracts/wss/validate-project": {
+      "types": "./dist/contracts/wss/validate-project.d.ts",
+      "import": "./dist/contracts/wss/validate-project.js"
+    },
+    "./contracts/wss/validate-speaker": {
+      "types": "./dist/contracts/wss/validate-speaker.d.ts",
+      "import": "./dist/contracts/wss/validate-speaker.js"
+    },
+    "./contracts/patch-manifest": {
+      "types": "./dist/contracts/patch-manifest/index.d.ts",
+      "import": "./dist/contracts/patch-manifest/index.js"
+    },
+    "./contracts/handoff": {
+      "types": "./dist/contracts/handoff/index.d.ts",
+      "import": "./dist/contracts/handoff/index.js"
     },
     "./dsp": {
       "types": "./dist/dsp/index.d.ts",
@@ -78,6 +181,22 @@
     "./audio-ui": {
       "types": "./dist/audio-ui/index.d.ts",
       "import": "./dist/audio-ui/index.js"
+    },
+    "./audio-ui/all": {
+      "types": "./dist/audio-ui/all.d.ts",
+      "import": "./dist/audio-ui/all.js"
+    },
+    "./audio-ui/knob": {
+      "types": "./dist/audio-ui/sbus-knob.d.ts",
+      "import": "./dist/audio-ui/sbus-knob.js"
+    },
+    "./audio-ui/speaker-acoustics-card": {
+      "types": "./dist/audio-ui/sbus-speaker-acoustics-card.d.ts",
+      "import": "./dist/audio-ui/sbus-speaker-acoustics-card.js"
+    },
+    "./audio-ui/dsp-chain-editor": {
+      "types": "./dist/audio-ui/sbus-dsp-chain-editor.d.ts",
+      "import": "./dist/audio-ui/sbus-dsp-chain-editor.js"
     }
   },
   "scripts": {
@@ -89,15 +208,14 @@
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
-  "dependencies": {
-    "yaml": "^2.7.0"
-  },
   "peerDependencies": {
     "@playwright/test": ">=1.50.0",
     "eslint": ">=9.0.0",
     "lit": "^3.2.0",
     "typescript": ">=5.0.0",
-    "vite": ">=6.0.0"
+    "vite": ">=6.0.0",
+    "vitest": ">=3.0.0",
+    "yaml": "^2.7.0"
   },
   "peerDependenciesMeta": {
     "@playwright/test": {
@@ -114,6 +232,12 @@
     },
     "vite": {
       "optional": true
+    },
+    "vitest": {
+      "optional": true
+    },
+    "yaml": {
+      "optional": true
     }
   },
   "devDependencies": {
@@ -129,6 +253,7 @@
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.31.0",
     "vite": "^6.3.3",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "yaml": "^2.7.0"
   }
 }

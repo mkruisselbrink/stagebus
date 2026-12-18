@@ -237,6 +237,53 @@ describe('vite-pwa-plugin', () => {
     }
   });
 
+  it('cross-checks every JS subpath in package.json exports resolves 1:1 through sbusLocalDevPlugin', () => {
+    const repoRoot = path.resolve(import.meta.dirname, '../../..');
+    const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8')) as {
+      exports: Record<string, string | { import?: string; types?: string }>;
+    };
+
+    process.env.LOCAL_STAGEBUS = '.';
+    const plugin = sbusLocalDevPlugin({ baseDir: repoRoot });
+    const hook = plugin.config as (cfg: UserConfig, env: ConfigEnv) => UserConfig | undefined;
+    const result = hook({}, { command: 'serve', mode: 'development' });
+    const aliases = (result?.resolve?.alias ?? []) as AliasEntry[];
+
+    const pkgJsSubpaths: Array<readonly [string, string]> = [];
+    for (const [key, entry] of Object.entries(pkg.exports)) {
+      if (typeof entry === 'string') continue;
+      const importTarget = entry.import;
+      if (!importTarget?.endsWith('.js')) continue;
+
+      if (key === './define/*') {
+        const defineDir = path.join(repoRoot, 'src/define');
+        const defineFiles = fs
+          .readdirSync(defineDir)
+          .filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts'))
+          .sort();
+        expect(defineFiles.map((f) => f.replace(/\.ts$/, ''))).toEqual([...EXPECTED_DEFINE_TAGS]);
+        for (const file of defineFiles) {
+          const tag = file.replace(/\.ts$/, '');
+          const resolved = resolveViteAlias(aliases, `stagebus/define/${tag}`);
+          expect(resolved, `stagebus/define/${tag}`).toBe(path.join(defineDir, file));
+          expect(fs.existsSync(resolved!)).toBe(true);
+        }
+        continue;
+      }
+
+      const subpath = key === '.' ? 'stagebus' : `stagebus/${key.slice(2)}`;
+      const expectedRel = importTarget.replace(/^\.\/dist\//, '').replace(/\.js$/, '.ts');
+      pkgJsSubpaths.push([subpath, expectedRel]);
+
+      const resolved = resolveViteAlias(aliases, subpath);
+      const expectedAbs = path.join(repoRoot, 'src', expectedRel);
+      expect(resolved, `package.json export ${key}`).toBe(expectedAbs);
+      expect(fs.existsSync(resolved!), `src file exists for ${key}`).toBe(true);
+    }
+
+    expect([...pkgJsSubpaths].sort()).toEqual([...EXPECTED_JS_SUBPATHS].sort());
+  });
+
   it('respects Vite config.base in middleware and hashes publicDir + bundle contents on build', () => {
     const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sbus-pwa-base-'));
     try {
