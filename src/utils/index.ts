@@ -12,6 +12,7 @@ export { downloadBinaryFile, downloadTextFile } from './download.js';
 export {
   openBinaryFileViaPicker,
   openTextFileViaPicker,
+  supportsOpenFilePicker,
   supportsOpenTextFilePicker,
 } from './file-picker/open.js';
 export {
@@ -19,6 +20,7 @@ export {
   saveBinaryFileToHandle,
   saveTextFileAs,
   saveTextFileToHandle,
+  supportsSaveFilePicker,
   supportsSaveTextFilePicker,
 } from './file-picker/save.js';
 export type {

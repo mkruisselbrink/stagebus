@@ -30,10 +30,19 @@ function isAbortError(err: unknown): boolean {
 }
 
 /** Returns `true` when `showSaveFilePicker` is available on `win` (or `globalThis`). */
-export function supportsSaveTextFilePicker(win?: FilePickerWindowLike | null): boolean {
+export function supportsSaveFilePicker(
+  win?:
+    | FilePickerWindowLike
+    | BinaryFilePickerWindowLike
+    | { readonly showSaveFilePicker?: unknown }
+    | null,
+): boolean {
   const target = resolvePickerTarget(win);
   return Boolean(target && typeof target.showSaveFilePicker === 'function');
 }
+
+/** Alias for {@link supportsSaveFilePicker} retained for backwards compatibility. */
+export const supportsSaveTextFilePicker = supportsSaveFilePicker;
 
 /**
  * Writes UTF-8 text directly to an existing {@link TextFileHandleLike}.

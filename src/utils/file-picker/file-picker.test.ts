@@ -9,11 +9,16 @@ import {
   saveBinaryFileToHandle,
   saveTextFileAs,
   saveTextFileToHandle,
+  supportsOpenFilePicker,
   supportsOpenTextFilePicker,
+  supportsSaveFilePicker,
   supportsSaveTextFilePicker,
   type BinaryFileHandleLike,
+  type BinaryFilePayloadLike,
+  type BinaryFilePickerWindowLike,
   type FilePickerAcceptType,
   type TextFileHandleLike,
+  type TextFilePayloadLike,
 } from './index.js';
 
 function createMockHandle(
@@ -58,17 +63,28 @@ describe('stagebus/utils file-picker', () => {
 
   describe('feature detection', () => {
     it('detects showOpenFilePicker and showSaveFilePicker on an explicit window override', () => {
-      expect(supportsOpenTextFilePicker(null)).toBe(false);
-      expect(supportsSaveTextFilePicker(null)).toBe(false);
-      expect(supportsOpenTextFilePicker({})).toBe(false);
-      expect(supportsSaveTextFilePicker({})).toBe(false);
+      expect(supportsOpenFilePicker(null)).toBe(false);
+      expect(supportsSaveFilePicker(null)).toBe(false);
+      expect(supportsOpenFilePicker({})).toBe(false);
+      expect(supportsSaveFilePicker({})).toBe(false);
+      expect(supportsOpenTextFilePicker).toBe(supportsOpenFilePicker);
+      expect(supportsSaveTextFilePicker).toBe(supportsSaveFilePicker);
 
       const mockWin = {
         showOpenFilePicker: vi.fn(),
         showSaveFilePicker: vi.fn(),
       };
+      expect(supportsOpenFilePicker(mockWin)).toBe(true);
+      expect(supportsSaveFilePicker(mockWin)).toBe(true);
       expect(supportsOpenTextFilePicker(mockWin)).toBe(true);
       expect(supportsSaveTextFilePicker(mockWin)).toBe(true);
+
+      const binaryWin: BinaryFilePickerWindowLike = {
+        showOpenFilePicker: vi.fn(),
+        showSaveFilePicker: vi.fn(),
+      };
+      expect(supportsOpenFilePicker(binaryWin)).toBe(true);
+      expect(supportsSaveFilePicker(binaryWin)).toBe(true);
     });
   });
 
@@ -300,6 +316,24 @@ describe('stagebus/utils file-picker', () => {
       expect(createdBlobs).toEqual([{ parts: [payload], type: 'application/x-sqlite3' }]);
       expect(anchor.download).toBe('fallback.db');
       expect(click).toHaveBeenCalledTimes(1);
+    });
+
+    it('exposes optional lastModified and size metadata on text and binary file payloads', async () => {
+      const textPayload: TextFilePayloadLike = {
+        name: 'notes.txt',
+        lastModified: 1_700_000_000_000,
+        size: 12,
+        text: async () => 'hello world!',
+      };
+      const binaryPayload: BinaryFilePayloadLike = {
+        name: 'ledger.db',
+        lastModified: 1_700_000_001_000,
+        size: 4096,
+        arrayBuffer: async () => new Uint8Array([1, 2, 3, 4]).buffer,
+      };
+
+      expect(`${textPayload.lastModified}:${textPayload.size}`).toBe('1700000000000:12');
+      expect(`${binaryPayload.lastModified}:${binaryPayload.size}`).toBe('1700000001000:4096');
     });
   });
 });

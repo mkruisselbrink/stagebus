@@ -8,6 +8,7 @@
 export {
   openBinaryFileViaPicker,
   openTextFileViaPicker,
+  supportsOpenFilePicker,
   supportsOpenTextFilePicker,
 } from './open.js';
 export {
@@ -15,6 +16,7 @@ export {
   saveBinaryFileToHandle,
   saveTextFileAs,
   saveTextFileToHandle,
+  supportsSaveFilePicker,
   supportsSaveTextFilePicker,
 } from './save.js';
 export type {

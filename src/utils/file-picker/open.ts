@@ -29,10 +29,19 @@ function isAbortError(err: unknown): boolean {
 }
 
 /** Returns `true` when `showOpenFilePicker` is available on `win` (or `globalThis`). */
-export function supportsOpenTextFilePicker(win?: FilePickerWindowLike | null): boolean {
+export function supportsOpenFilePicker(
+  win?:
+    | FilePickerWindowLike
+    | BinaryFilePickerWindowLike
+    | { readonly showOpenFilePicker?: unknown }
+    | null,
+): boolean {
   const target = resolvePickerTarget(win);
   return Boolean(target && typeof target.showOpenFilePicker === 'function');
 }
+
+/** Alias for {@link supportsOpenFilePicker} retained for backwards compatibility. */
+export const supportsOpenTextFilePicker = supportsOpenFilePicker;
 
 /**
  * Prompts the user to open a single UTF-8 text file via `showOpenFilePicker`.

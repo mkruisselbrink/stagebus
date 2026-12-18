@@ -14,6 +14,8 @@ export interface TextFileWritableLike {
 /** Minimal readable file payload returned by {@link TextFileHandleLike.getFile}. */
 export interface TextFilePayloadLike {
   readonly name?: string;
+  readonly lastModified?: number;
+  readonly size?: number;
   text(): Promise<string>;
 }
 
@@ -80,6 +82,8 @@ export interface BinaryFileWritableLike {
 /** Minimal readable binary file payload returned by {@link BinaryFileHandleLike.getFile}. */
 export interface BinaryFilePayloadLike {
   readonly name?: string;
+  readonly lastModified?: number;
+  readonly size?: number;
   arrayBuffer(): Promise<ArrayBuffer>;
 }
 
