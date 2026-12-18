@@ -1,7 +1,7 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
-import type { BiquadSpec } from '../dsp/index.js';
+import type { BiquadSpec } from '../dsp/biquad.js';
 import { describe, expect, it, vi } from 'vitest';
 import {
   computeAdjustedEqQ,

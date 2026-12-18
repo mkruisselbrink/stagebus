@@ -17,6 +17,7 @@ import {
 
 export {
   buildCustomElementsManifest,
+  collectDefinedTagsFromSource,
   extractElementsFromSource,
   type CustomElementPropertySchema,
   type CustomElementSchema,
@@ -32,6 +33,24 @@ export {
 export interface SpdxHeaderRuleOptions {
   /** Expected `SPDX-License-Identifier` value. Defaults to `'MIT'`. */
   readonly license?: string;
+  /** Expected copyright holder name on line 1 (e.g. `'StageBus Contributors'`). */
+  readonly holder?: string;
+}
+
+/** Options configuring the `max-lines` rule in {@link createSbusEslintConfig}. */
+export interface MaxLinesConfigOptions {
+  /** Rule severity level (`'error'`, `'warn'`, `'off'`, or numeric equivalent). Defaults to `'error'`. */
+  readonly level?: Linter.RuleSeverity;
+  /** Maximum lines allowed per file. Defaults to `500`. */
+  readonly max?: number;
+  /** Ignore blank lines when counting. Defaults to `true`. */
+  readonly skipBlankLines?: boolean;
+  /** Ignore comment lines when counting. Defaults to `true`. */
+  readonly skipComments?: boolean;
+  /** Glob patterns enforced by `max-lines`. */
+  readonly files?: readonly string[];
+  /** Glob patterns excluded from `max-lines`. */
+  readonly ignores?: readonly string[];
 }
 
 /** Scope of declarations checked by the `sbus/require-doc-comments` ESLint rule. */
@@ -61,6 +80,19 @@ export interface SbusEslintConfigOptions {
   readonly spdxFiles?: readonly string[];
   /** Expected `SPDX-License-Identifier` value for `sbus/spdx-header`. Defaults to `'MIT'`. */
   readonly spdxLicense?: string;
+  /** Expected copyright holder name for `sbus/spdx-header` (e.g. `'StageBus Contributors'`). */
+  readonly spdxHolder?: string;
+  /**
+   * Configures ESLint's `max-lines` rule across source files (defaults to `'error'` with
+   * `max: 500`, `skipBlankLines: true`, `skipComments: true`). Pass `'warn'`/`'off'`, or a
+   * {@link MaxLinesConfigOptions} object to customize limits, globs, or blank/comment counting.
+   */
+  readonly maxLines?: Linter.RuleSeverity | MaxLinesConfigOptions;
+  /**
+   * Severity for `@typescript-eslint/consistent-type-imports`. Defaults to `'error'`.
+   * Pass `'warn'` or `'off'` temporarily during migration if needed.
+   */
+  readonly consistentTypeImports?: Linter.RuleSeverity;
   /** Glob patterns enforced by `sbus/require-doc-comments`. Omit or pass `[]` to disable. */
   readonly docCommentFiles?: readonly string[];
   /** Glob patterns excluded from `sbus/require-doc-comments`. Defaults to test, spec, and `.d.ts` files. */
@@ -87,6 +119,7 @@ const spdxHeaderRule: Rule.RuleModule = {
         type: 'object',
         properties: {
           license: { type: 'string', minLength: 1 },
+          holder: { type: 'string', minLength: 1 },
         },
         additionalProperties: false,
       },
@@ -95,17 +128,27 @@ const spdxHeaderRule: Rule.RuleModule = {
   create(context) {
     const opts = (context.options[0] ?? {}) as SpdxHeaderRuleOptions;
     const expectedLicense = opts.license ?? 'MIT';
+    const expectedHolder = opts.holder;
     return {
       Program(node) {
         const text = context.sourceCode.getText();
-        if (
-          !text.startsWith('// Copyright (C) ') ||
-          !text.includes(`SPDX-License-Identifier: ${expectedLicense}`)
-        ) {
+        const firstLine = text.split(/\r?\n/, 1)[0] ?? '';
+        const hasValidCopyright =
+          expectedHolder !== undefined
+            ? (() => {
+                const match = /^\/\/ Copyright \(C\) \d{4}(?:-\d{4})? (.+)$/.exec(firstLine);
+                return Boolean(match && match[1] === expectedHolder);
+              })()
+            : text.startsWith('// Copyright (C) ');
+
+        if (!hasValidCopyright || !text.includes(`SPDX-License-Identifier: ${expectedLicense}`)) {
           context.report({
             node,
             loc: { line: 1, column: 0 },
-            message: `Source files must start with a compact copyright header and 'SPDX-License-Identifier: ${expectedLicense}'.`,
+            message:
+              expectedHolder !== undefined
+                ? `Source files must start with '// Copyright (C) <year> ${expectedHolder}' and 'SPDX-License-Identifier: ${expectedLicense}'.`
+                : `Source files must start with a compact copyright header and 'SPDX-License-Identifier: ${expectedLicense}'.`,
           });
         }
       },
@@ -251,6 +294,17 @@ const DEFAULT_DOC_COMMENT_IGNORES: readonly string[] = [
   '**/*.d.ts',
 ];
 
+const DEFAULT_MAX_LINES_FILES: readonly string[] = [
+  'src/**/*.{ts,js}',
+  'main.ts',
+  'app/src/**/*.{ts,js}',
+  'apps/*/src/**/*.{ts,js}',
+  'apps/*/main.ts',
+  'packages/*/src/**/*.{ts,js}',
+];
+
+const DEFAULT_MAX_LINES_IGNORES: readonly string[] = ['**/*.test.ts', '**/*.spec.ts', '**/*.d.ts'];
+
 /**
  * Builds a complete ESLint 9/10 flat configuration array incorporating `@eslint/js`,
  * `typescript-eslint`, `sbus` plugin rules, optional SPDX/JSDoc enforcement, repo-specific
@@ -290,6 +344,7 @@ export function createSbusEslintConfig(options: SbusEslintConfigOptions): Linter
         ],
         '@typescript-eslint/no-explicit-any': 'warn',
         '@typescript-eslint/no-non-null-assertion': 'off',
+        '@typescript-eslint/consistent-type-imports': options.consistentTypeImports ?? 'error',
         'sbus/no-host-context': 'error',
         ...(options.customElementLint?.enabled === false
           ? {}
@@ -320,12 +375,15 @@ export function createSbusEslintConfig(options: SbusEslintConfigOptions): Linter
   ];
 
   if (options.spdxFiles && options.spdxFiles.length > 0) {
+    const spdxRuleOpts: SpdxHeaderRuleOptions = {
+      ...(options.spdxLicense !== undefined ? { license: options.spdxLicense } : {}),
+      ...(options.spdxHolder !== undefined ? { holder: options.spdxHolder } : {}),
+    };
     configs.push({
       files: [...options.spdxFiles],
       rules: {
-        'sbus/spdx-header': options.spdxLicense
-          ? ['error', { license: options.spdxLicense }]
-          : 'error',
+        'sbus/spdx-header':
+          Object.keys(spdxRuleOpts).length > 0 ? ['error', spdxRuleOpts] : 'error',
       },
     });
   }
@@ -338,6 +396,42 @@ export function createSbusEslintConfig(options: SbusEslintConfigOptions): Linter
         'sbus/require-doc-comments': options.docCommentScope
           ? ['error', { docCommentScope: options.docCommentScope }]
           : 'error',
+      },
+    });
+  }
+
+  const maxLinesOpt = options.maxLines;
+  let maxLinesLevel: Linter.RuleSeverity = 'error';
+  let maxLinesMax = 500;
+  let maxLinesSkipBlank = true;
+  let maxLinesSkipComments = true;
+  let maxLinesFiles = DEFAULT_MAX_LINES_FILES;
+  let maxLinesIgnores = DEFAULT_MAX_LINES_IGNORES;
+
+  if (typeof maxLinesOpt === 'string' || typeof maxLinesOpt === 'number') {
+    maxLinesLevel = maxLinesOpt;
+  } else if (maxLinesOpt && typeof maxLinesOpt === 'object') {
+    maxLinesLevel = maxLinesOpt.level ?? 'error';
+    maxLinesMax = maxLinesOpt.max ?? 500;
+    maxLinesSkipBlank = maxLinesOpt.skipBlankLines ?? true;
+    maxLinesSkipComments = maxLinesOpt.skipComments ?? true;
+    maxLinesFiles = maxLinesOpt.files ?? DEFAULT_MAX_LINES_FILES;
+    maxLinesIgnores = maxLinesOpt.ignores ?? DEFAULT_MAX_LINES_IGNORES;
+  }
+
+  if (maxLinesLevel !== 'off' && maxLinesLevel !== 0 && maxLinesFiles.length > 0) {
+    configs.push({
+      files: [...maxLinesFiles],
+      ignores: [...maxLinesIgnores],
+      rules: {
+        'max-lines': [
+          maxLinesLevel,
+          {
+            max: maxLinesMax,
+            skipBlankLines: maxLinesSkipBlank,
+            skipComments: maxLinesSkipComments,
+          },
+        ],
       },
     });
   }

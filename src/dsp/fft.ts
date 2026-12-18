@@ -1,4 +1,4 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 /**
@@ -6,7 +6,11 @@
  * including simultaneous Dual-Real-Channel Packed FFT (`transformDualReal`).
  */
 
-import { WindowFunctionType, WindowTable, createWindowTable } from './window-functions.js';
+import {
+  type WindowFunctionType,
+  type WindowTable,
+  createWindowTable,
+} from './window-functions.js';
 
 /** In-place Radix-2 Cooley-Tukey FFT/IFFT processor with precomputed tables and windowing. */
 export class Radix2FFT {

@@ -1,11 +1,11 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 /**
  * Dual-canvas scene compositor pairing WebGL2 trace rendering with 2D Canvas grid and overlays.
  */
 
-import type { DualCanvasDimensions } from '../canvas/index.js';
+import type { DualCanvasDimensions } from '../canvas/dual-canvas-controller.js';
 import {
   drawCanvasTrace,
   drawChartGridAndAxes,

@@ -11,7 +11,7 @@
 
 import { LitElement, css, html, nothing, svg } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { sbusTokensCss } from '../ui/index.js';
+import { sbusTokensCss } from '../ui/styles/tokens.css.js';
 
 const START_DEG = -135;
 const END_DEG = 135;

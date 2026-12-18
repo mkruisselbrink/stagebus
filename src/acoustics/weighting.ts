@@ -1,4 +1,4 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 /**
@@ -7,7 +7,7 @@
  *  2. Pre-warped Bilinear Transform digital IIR biquad cascades (`createWeightingBiquadCoeffs`)
  */
 
-import { BiquadCoefficients } from '../dsp/index.js';
+import type { BiquadCoefficients } from '../dsp/biquad.js';
 
 /** IEC 61672-1 frequency weighting curve identifier (`Z`, `A`, or `C`). */
 export type WeightingCurve = 'Z' | 'A' | 'C';

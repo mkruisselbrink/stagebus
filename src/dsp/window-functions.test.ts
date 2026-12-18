@@ -1,10 +1,10 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it } from 'vitest';
 import {
   WINDOW_FUNCTION_LABELS,
-  WindowFunctionType,
+  type WindowFunctionType,
   createWindowTable,
   evaluateWindowSample,
 } from './window-functions.js';

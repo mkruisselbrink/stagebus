@@ -1,4 +1,4 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 /**
@@ -8,8 +8,11 @@
  * painters, floating canvas cursor HUD, and interactive parametric EQ band dragging.
  */
 
-import { DualCanvasController, type DualCanvasDimensions } from '../canvas/index.js';
-import { LitElement, html, nothing, type CSSResultGroup, type TemplateResult } from 'lit';
+import {
+  DualCanvasController,
+  type DualCanvasDimensions,
+} from '../canvas/dual-canvas-controller.js';
+import { LitElement, html, type CSSResultGroup, type TemplateResult, type nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import {
   computeAdjustedEqQ,

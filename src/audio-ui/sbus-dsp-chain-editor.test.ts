@@ -1,7 +1,7 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
-import { DEFAULT_SOURCE_DSP_CONFIG } from '../dsp/index.js';
+import { DEFAULT_SOURCE_DSP_CONFIG } from '../dsp/dsp-chain.js';
 import { describe, expect, it, vi } from 'vitest';
 import {
   CROSSOVER_TOPOLOGY_OPTIONS,

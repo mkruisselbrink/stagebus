@@ -1,9 +1,9 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it } from 'vitest';
 import { evaluateBiquadCascade } from './biquad.js';
-import { CrossoverTopology, designCrossoverSections } from './crossovers.js';
+import { type CrossoverTopology, designCrossoverSections } from './crossovers.js';
 
 function magDb(c: { re: number; im: number }): number {
   return 20 * Math.log10(Math.hypot(c.re, c.im));

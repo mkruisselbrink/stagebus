@@ -1,4 +1,4 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 /**
@@ -7,15 +7,15 @@
  */
 
 import {
-  BiquadCoefficients,
-  BiquadFilterType,
-  BiquadSpec,
-  ComplexSample,
+  type BiquadCoefficients,
+  type BiquadFilterType,
+  type BiquadSpec,
+  type ComplexSample,
   DSP_REFERENCE_SAMPLE_RATE_HZ,
   designBiquad,
   evaluateBiquadCascade,
 } from './biquad.js';
-import { CrossoverFilterConfig, designCrossoverSections } from './crossovers.js';
+import { type CrossoverFilterConfig, designCrossoverSections } from './crossovers.js';
 
 /** Single parametric EQ filter band in a source DSP chain. */
 export interface ParametricEqBand {

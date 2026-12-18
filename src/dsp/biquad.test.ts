@@ -1,11 +1,11 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it } from 'vitest';
 import {
   BiquadCascade,
   BiquadFilter,
-  BiquadSpec,
+  type BiquadSpec,
   computeBiquadCoefficients,
   designBiquad,
   evaluateBiquadCascade,

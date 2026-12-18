@@ -1,11 +1,11 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 /**
  * Shadow DOM CSS styles for `stagebus/charts` chart panel custom elements.
  */
 
-import { SBUS_SELECT_CHEVRON_DATA_URI } from '../ui/index.js';
+import { SBUS_SELECT_CHEVRON_DATA_URI } from '../ui/styles/controls.css.js';
 import { css, unsafeCSS } from 'lit';
 
 /**

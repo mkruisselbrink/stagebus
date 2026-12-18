@@ -1,4 +1,4 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 /**
@@ -6,7 +6,7 @@
  */
 
 import {
-  BiquadCoefficients,
+  type BiquadCoefficients,
   DSP_REFERENCE_SAMPLE_RATE_HZ,
   designBiquad,
   designFirstOrderSection,

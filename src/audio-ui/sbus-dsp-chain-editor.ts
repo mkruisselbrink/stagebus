@@ -1,4 +1,4 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 /**
@@ -6,13 +6,9 @@
  * and parametric EQ bands across `stagebus/audio-ui` host applications.
  */
 
-import type {
-  BiquadFilterType,
-  CrossoverTopology,
-  ParametricEqBand,
-  SourceDspConfig,
-  SourceDspConfigPatch,
-} from '../dsp/index.js';
+import type { BiquadFilterType } from '../dsp/biquad.js';
+import type { CrossoverTopology } from '../dsp/crossovers.js';
+import type { ParametricEqBand, SourceDspConfig, SourceDspConfigPatch } from '../dsp/dsp-chain.js';
 import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { sbusControlsCss } from '../ui/styles/controls.css.js';

@@ -3,14 +3,27 @@
 
 /**
  * Syntax-only TypeScript AST extractor for Lit custom element definitions.
- * Collects tag names, declared attributes/properties, dispatched `CustomEvent`
- * names, JSDoc `@fires` annotations, named `<slot>` declarations, and class
- * inheritance chains without invoking the full TypeScript type checker.
+ * Collects tag names (both `@customElement(...)` decorators and same-file or
+ * cross-file guarded `customElements.define(...)` calls), declared
+ * attributes/properties, dispatched `CustomEvent` names, JSDoc `@fires`
+ * annotations, named `<slot>` declarations, and class inheritance chains
+ * without invoking the full TypeScript type checker.
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
+import {
+  collectEventsAndSlots,
+  collectNamedImportAliases,
+  extractClassProperties,
+  extractDecoratorCalls,
+  extractFiresFromJsDoc,
+  getDecoratorName,
+  getExtendsClassName,
+  getStringLiteralValue,
+  unwrapTypeWrapper,
+} from './extractor-ast-helpers.js';
 
 /** Declared reactive property or setter on a custom element class. */
 export interface CustomElementPropertySchema {
@@ -49,295 +62,65 @@ export interface CustomElementsManifest {
   readonly baseClasses: Readonly<Record<string, CustomElementSchema>>;
 }
 
-function collectStringLiterals(node: ts.Expression | undefined, out: Set<string>): void {
-  if (!node) return;
-  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
-    out.add(node.text);
-  } else if (ts.isParenthesizedExpression(node)) {
-    collectStringLiterals(node.expression, out);
-  } else if (ts.isConditionalExpression(node)) {
-    collectStringLiterals(node.whenTrue, out);
-    collectStringLiterals(node.whenFalse, out);
-  }
+function isCustomElementsReceiver(expr: ts.Expression): boolean {
+  if (ts.isIdentifier(expr) && expr.text === 'customElements') return true;
+  if (ts.isPropertyAccessExpression(expr) && expr.name.text === 'customElements') return true;
+  return false;
 }
 
-function getStringLiteralValue(node: ts.Expression | undefined): string | null {
-  if (!node) return null;
-  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
-    return node.text;
-  }
-  return null;
-}
-
-function getPropertyOption(
-  obj: ts.ObjectLiteralExpression,
-  key: string,
-): ts.Expression | undefined {
-  for (const prop of obj.properties) {
-    if (!ts.isPropertyAssignment(prop)) continue;
-    const propName = ts.isIdentifier(prop.name)
-      ? prop.name.text
-      : ts.isStringLiteral(prop.name)
-        ? prop.name.text
-        : null;
-    if (propName === key) return prop.initializer;
-  }
-  return undefined;
-}
-
-function parseAttributeOption(
-  propName: string,
-  optionsNode: ts.Expression | undefined,
-): { readonly skip: boolean; readonly attribute: string | false } {
-  if (!optionsNode || !ts.isObjectLiteralExpression(optionsNode)) {
-    return { skip: false, attribute: propName.toLowerCase() };
-  }
-  const stateOpt = getPropertyOption(optionsNode, 'state');
-  if (stateOpt && stateOpt.kind === ts.SyntaxKind.TrueKeyword) {
-    return { skip: true, attribute: false };
-  }
-  const attrOpt = getPropertyOption(optionsNode, 'attribute');
-  if (!attrOpt) return { skip: false, attribute: propName.toLowerCase() };
-  if (attrOpt.kind === ts.SyntaxKind.FalseKeyword) {
-    return { skip: false, attribute: false };
-  }
-  if (attrOpt.kind === ts.SyntaxKind.TrueKeyword) {
-    return { skip: false, attribute: propName.toLowerCase() };
-  }
-  const str = getStringLiteralValue(attrOpt);
-  if (str !== null) {
-    return { skip: false, attribute: str.toLowerCase() };
-  }
-  return { skip: false, attribute: propName.toLowerCase() };
-}
-
-function extractDecoratorCalls(node: ts.HasDecorators): readonly ts.CallExpression[] {
-  const decorators = ts.getDecorators(node);
-  if (!decorators) return [];
-  const calls: ts.CallExpression[] = [];
-  for (const dec of decorators) {
-    if (ts.isCallExpression(dec.expression)) {
-      calls.push(dec.expression);
-    }
-  }
-  return calls;
-}
-
-function getDecoratorName(call: ts.CallExpression): string | null {
-  if (ts.isIdentifier(call.expression)) return call.expression.text;
-  return null;
-}
-
-function hasPrivateOrProtectedModifier(node: ts.HasModifiers): boolean {
-  const mods = ts.getModifiers(node);
-  if (!mods) return false;
-  return mods.some(
-    (m) => m.kind === ts.SyntaxKind.PrivateKeyword || m.kind === ts.SyntaxKind.ProtectedKeyword,
-  );
-}
-
-function extractFiresFromJsDoc(node: ts.ClassDeclaration, sourceText: string): string[] {
-  const events: string[] = [];
-  const headerEnd = node.name ? node.name.pos : node.getStart();
-  const headerText = sourceText.slice(node.pos, headerEnd);
-  const firesRe = /@fires\s+(?:\{[^}]*\}\s+)?([a-zA-Z0-9_:-]+)/g;
-  let match: RegExpExecArray | null;
-  while ((match = firesRe.exec(headerText)) !== null) {
-    if (match[1]) events.push(match[1]);
-  }
-  return events;
-}
-
-function extractSlotsFromHtmlText(
-  text: string,
-  slots: Set<string>,
-): { readonly hasDefaultSlot: boolean } {
-  let hasDefaultSlot = false;
-  const slotTagRe = /<slot\b([^>]*)>/gi;
-  let match: RegExpExecArray | null;
-  while ((match = slotTagRe.exec(text)) !== null) {
-    const attrs = match[1] ?? '';
-    const nameMatch = /\bname\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'=<>`]+))/i.exec(attrs);
-    const slotName = nameMatch?.[1] ?? nameMatch?.[2] ?? nameMatch?.[3];
-    if (slotName) {
-      slots.add(slotName);
-    } else {
-      hasDefaultSlot = true;
-    }
-  }
-  return { hasDefaultSlot };
-}
-
-function collectEventsAndSlots(
-  root: ts.Node,
-  events: Set<string>,
-  slots: Set<string>,
-): { readonly hasDefaultSlot: boolean } {
-  let hasDefaultSlot = false;
-  const visit = (node: ts.Node): void => {
-    if (ts.isNewExpression(node)) {
-      const expr = node.expression;
-      const isEventCtor =
-        (ts.isIdentifier(expr) && (expr.text === 'CustomEvent' || expr.text === 'Event')) ||
-        (ts.isPropertyAccessExpression(expr) &&
-          (expr.name.text === 'CustomEvent' || expr.name.text === 'Event'));
-      if (isEventCtor && node.arguments && node.arguments.length > 0) {
-        collectStringLiterals(node.arguments[0], events);
-      }
-    }
-    if (
-      ts.isCallExpression(node) &&
-      ts.isPropertyAccessExpression(node.expression) &&
-      node.expression.expression.kind === ts.SyntaxKind.ThisKeyword &&
-      /^emit($|[A-Z])/.test(node.expression.name.text) &&
-      node.arguments.length > 0
-    ) {
-      collectStringLiterals(node.arguments[0], events);
-    }
-    if (ts.isTaggedTemplateExpression(node)) {
-      const isHtmlTag =
-        (ts.isIdentifier(node.tag) && node.tag.text === 'html') ||
-        (ts.isPropertyAccessExpression(node.tag) && node.tag.name.text === 'html');
-      if (isHtmlTag) {
-        const tmpl = node.template;
-        if (ts.isNoSubstitutionTemplateLiteral(tmpl)) {
-          if (extractSlotsFromHtmlText(tmpl.text, slots).hasDefaultSlot) hasDefaultSlot = true;
-        } else if (ts.isTemplateExpression(tmpl)) {
-          let combined = tmpl.head.rawText ?? tmpl.head.text;
-          for (const span of tmpl.templateSpans) {
-            combined += '__EXPR__' + (span.literal.rawText ?? span.literal.text);
-          }
-          if (extractSlotsFromHtmlText(combined, slots).hasDefaultSlot) hasDefaultSlot = true;
-        }
-      }
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(root);
-  return { hasDefaultSlot };
-}
-
-function extractClassProperties(cls: ts.ClassDeclaration): CustomElementPropertySchema[] {
-  const propMap = new Map<string, CustomElementPropertySchema>();
-  const recordProp = (name: string, attribute: string | false) => {
-    const existing = propMap.get(name);
-    if (!existing || (existing.attribute === false && attribute !== false)) {
-      propMap.set(name, { name, attribute });
-    }
-  };
-
-  for (const member of cls.members) {
-    // 1. static [override] properties = { ... }
-    if (
-      ts.isPropertyDeclaration(member) &&
-      ts.getModifiers(member)?.some((m) => m.kind === ts.SyntaxKind.StaticKeyword) &&
-      ts.isIdentifier(member.name) &&
-      member.name.text === 'properties' &&
-      member.initializer &&
-      ts.isObjectLiteralExpression(member.initializer)
-    ) {
-      for (const prop of member.initializer.properties) {
-        if (!ts.isPropertyAssignment(prop)) continue;
-        const propName = ts.isIdentifier(prop.name)
-          ? prop.name.text
-          : ts.isStringLiteral(prop.name)
-            ? prop.name.text
-            : null;
-        if (!propName) continue;
-        const parsed = parseAttributeOption(propName, prop.initializer);
-        if (!parsed.skip) recordProp(propName, parsed.attribute);
-      }
-      continue;
-    }
-
-    // 2. @property(...) decorator on property or accessor
-    if (
-      ts.isPropertyDeclaration(member) ||
-      ts.isGetAccessorDeclaration(member) ||
-      ts.isSetAccessorDeclaration(member)
-    ) {
-      const propName = ts.isIdentifier(member.name)
-        ? member.name.text
-        : ts.isStringLiteral(member.name)
-          ? member.name.text
-          : null;
-      if (!propName) continue;
-      const decorators = extractDecoratorCalls(member);
-      let handledByDecorator = false;
-      for (const call of decorators) {
-        const decName = getDecoratorName(call);
-        if (decName === 'state') {
-          handledByDecorator = true;
-          break;
-        }
-        if (decName === 'property') {
-          const parsed = parseAttributeOption(propName, call.arguments[0]);
-          if (!parsed.skip) recordProp(propName, parsed.attribute);
-          handledByDecorator = true;
-          break;
-        }
-      }
-      if (
-        !handledByDecorator &&
-        (ts.isSetAccessorDeclaration(member) || ts.isGetAccessorDeclaration(member)) &&
-        !hasPrivateOrProtectedModifier(member) &&
-        !ts.getModifiers(member)?.some((m) => m.kind === ts.SyntaxKind.StaticKeyword)
-      ) {
-        recordProp(propName, false);
-      }
-    }
-  }
-  return [...propMap.values()];
-}
-
-function getExtendsClassName(cls: ts.ClassDeclaration): string | undefined {
-  if (!cls.heritageClauses) return undefined;
-  for (const clause of cls.heritageClauses) {
-    if (clause.token !== ts.SyntaxKind.ExtendsKeyword) continue;
-    const typeExpr = clause.types[0]?.expression;
-    if (typeExpr && ts.isIdentifier(typeExpr)) return typeExpr.text;
-  }
-  return undefined;
-}
-
-/**
- * Extracts raw custom element and reusable Lit base-class schemas from a single
- * TypeScript source file.
- */
-export function extractElementsFromSource(
-  sourceText: string,
-  fileName: string,
-): {
-  readonly elements: readonly CustomElementSchema[];
-  readonly baseClasses: readonly CustomElementSchema[];
-} {
-  const sf = ts.createSourceFile(fileName, sourceText, ts.ScriptTarget.Latest, true);
+function collectDefinedTagsFromSourceFile(sf: ts.SourceFile): Map<string, string> {
+  const aliases = collectNamedImportAliases(sf);
   const definedTagsByClass = new Map<string, string>();
-  const fileLevelEvents = new Set<string>();
-  const fileLevelSlots = new Set<string>();
-  let fileHasDefaultSlot = false;
 
-  // First pass: find customElements.define('tag', ClassName) and file-level helper events/slots
-  const scanTop = (node: ts.Node): void => {
+  const scan = (node: ts.Node): void => {
     if (
       ts.isCallExpression(node) &&
       ts.isPropertyAccessExpression(node.expression) &&
       node.expression.name.text === 'define' &&
-      ts.isIdentifier(node.expression.expression) &&
-      node.expression.expression.text === 'customElements' &&
+      isCustomElementsReceiver(node.expression.expression) &&
       node.arguments.length >= 2
     ) {
       const tag = getStringLiteralValue(node.arguments[0]);
-      const clsArg = node.arguments[1];
+      const clsArg = node.arguments[1] ? unwrapTypeWrapper(node.arguments[1]) : undefined;
       if (tag && clsArg && ts.isIdentifier(clsArg)) {
-        definedTagsByClass.set(clsArg.text, tag.toLowerCase());
+        const resolvedClassName = aliases.get(clsArg.text) ?? clsArg.text;
+        definedTagsByClass.set(resolvedClassName, tag.toLowerCase());
       }
     }
-    ts.forEachChild(node, scanTop);
+    ts.forEachChild(node, scan);
   };
-  scanTop(sf);
 
-  // Collect events/slots from non-class helper functions in the same file
+  scan(sf);
+  return definedTagsByClass;
+}
+
+/**
+ * Extracts `className -> tagName` (lowercased) mappings from all
+ * `customElements.define('tag', ClassIdent)` calls anywhere in a TypeScript
+ * source file (top-level, guarded `if (!customElements.get(...))`, or
+ * `define*()` wrappers), resolving single-hop named import aliases.
+ */
+export function collectDefinedTagsFromSource(
+  sourceText: string,
+  fileName: string,
+): ReadonlyMap<string, string> {
+  const sf = ts.createSourceFile(fileName, sourceText, ts.ScriptTarget.Latest, true);
+  return collectDefinedTagsFromSourceFile(sf);
+}
+
+interface FileExtractionResult {
+  readonly elements: readonly CustomElementSchema[];
+  readonly baseClasses: readonly CustomElementSchema[];
+  readonly candidates: readonly CustomElementSchema[];
+}
+
+function extractFileSchemas(sourceText: string, fileName: string): FileExtractionResult {
+  const sf = ts.createSourceFile(fileName, sourceText, ts.ScriptTarget.Latest, true);
+  const definedTagsByClass = collectDefinedTagsFromSourceFile(sf);
+  const fileLevelEvents = new Set<string>();
+  const fileLevelSlots = new Set<string>();
+  let fileHasDefaultSlot = false;
+
   const classCount = sf.statements.filter((s) => ts.isClassDeclaration(s)).length;
   if (classCount === 1) {
     for (const stmt of sf.statements) {
@@ -350,6 +133,7 @@ export function extractElementsFromSource(
 
   const elements: CustomElementSchema[] = [];
   const baseClasses: CustomElementSchema[] = [];
+  const candidates: CustomElementSchema[] = [];
 
   for (const stmt of sf.statements) {
     if (!ts.isClassDeclaration(stmt) || !stmt.name) continue;
@@ -385,11 +169,29 @@ export function extractElementsFromSource(
 
     if (tagName) {
       elements.push(schema);
-    } else if (extendsClass || properties.length > 0 || events.size > 0) {
-      baseClasses.push(schema);
+    } else {
+      candidates.push(schema);
+      if (extendsClass || properties.length > 0 || events.size > 0) {
+        baseClasses.push(schema);
+      }
     }
   }
 
+  return { elements, baseClasses, candidates };
+}
+
+/**
+ * Extracts raw custom element and reusable Lit base-class schemas from a single
+ * TypeScript source file.
+ */
+export function extractElementsFromSource(
+  sourceText: string,
+  fileName: string,
+): {
+  readonly elements: readonly CustomElementSchema[];
+  readonly baseClasses: readonly CustomElementSchema[];
+} {
+  const { elements, baseClasses } = extractFileSchemas(sourceText, fileName);
   return { elements, baseClasses };
 }
 
@@ -447,14 +249,17 @@ function resolveSchemaInheritance(
 
 /**
  * Recursively extracts all custom elements and Lit base classes from `dirs`,
- * merges with an optional `seedManifest` (such as `sbus-elements.json`), and
- * flattens `extends` inheritance chains.
+ * promotes cross-file `customElements.define(...)` registrations, merges with an
+ * optional `seedManifest` (such as `sbus-elements.json`), and flattens `extends`
+ * inheritance chains.
  */
 export function buildCustomElementsManifest(
   dirs: readonly string[],
   seedManifest?: CustomElementsManifest,
 ): CustomElementsManifest {
   const byClassName = new Map<string, CustomElementSchema>();
+  const allCandidatesByClass = new Map<string, CustomElementSchema>();
+  const crossFileTagsByClass = new Map<string, string>();
   const rawElements = new Map<string, CustomElementSchema>();
   const rawBaseClasses = new Map<string, CustomElementSchema>();
 
@@ -474,19 +279,43 @@ export function buildCustomElementsManifest(
 
   for (const file of files) {
     const text = fs.readFileSync(file, 'utf8');
-    // Fast pre-filter: skip files that declare no classes at all
-    if (!text.includes('class ')) continue;
-    const { elements, baseClasses } = extractElementsFromSource(text, file);
-    for (const el of elements) {
-      if (el.tagName) rawElements.set(el.tagName, el);
-      byClassName.set(el.className, el);
-    }
-    for (const base of baseClasses) {
-      rawBaseClasses.set(base.className, base);
-      if (!byClassName.has(base.className)) {
-        byClassName.set(base.className, base);
+    const hasClass = text.includes('class ');
+    const hasCustomElements = text.includes('customElements');
+    if (!hasClass && !hasCustomElements) continue;
+
+    if (hasCustomElements) {
+      for (const [className, tagName] of collectDefinedTagsFromSource(text, file)) {
+        crossFileTagsByClass.set(className, tagName);
       }
     }
+
+    if (hasClass) {
+      const { elements, baseClasses, candidates } = extractFileSchemas(text, file);
+      for (const el of elements) {
+        if (el.tagName) rawElements.set(el.tagName, el);
+        byClassName.set(el.className, el);
+      }
+      for (const base of baseClasses) {
+        rawBaseClasses.set(base.className, base);
+        if (!byClassName.has(base.className)) {
+          byClassName.set(base.className, base);
+        }
+      }
+      for (const candidate of candidates) {
+        if (!allCandidatesByClass.has(candidate.className)) {
+          allCandidatesByClass.set(candidate.className, candidate);
+        }
+      }
+    }
+  }
+
+  for (const [className, tagName] of crossFileTagsByClass) {
+    const existing = byClassName.get(className) ?? allCandidatesByClass.get(className);
+    if (!existing) continue;
+    const promoted: CustomElementSchema = { ...existing, tagName };
+    rawElements.set(tagName, promoted);
+    byClassName.set(className, promoted);
+    rawBaseClasses.delete(className);
   }
 
   const resolvedElements: Record<string, CustomElementSchema> = {};

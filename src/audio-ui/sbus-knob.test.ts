@@ -4,7 +4,7 @@
 // @vitest-environment happy-dom
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SbusKnob, knobNormToValue, valueToKnobNorm } from './sbus-knob.js';
+import { type SbusKnob, knobNormToValue, valueToKnobNorm } from './sbus-knob.js';
 
 afterEach(() => {
   document.body.innerHTML = '';

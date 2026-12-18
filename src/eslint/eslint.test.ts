@@ -48,6 +48,21 @@ describe('stagebus/eslint', () => {
     ).toHaveLength(1);
   });
 
+  it('enforces sbus/spdx-header holder option with exact year/range matching', () => {
+    const validSingleYear = `// Copyright (C) 2026 StageBus Contributors\n// SPDX-License-Identifier: MIT\nexport const x = 1;\n`;
+    const validYearRange = `// Copyright (C) 2024-2026 StageBus Contributors\n// SPDX-License-Identifier: MIT\nexport const x = 1;\n`;
+    const wrongHolder = `// Copyright (C) 2026 WebSoundTools Contributors\n// SPDX-License-Identifier: MIT\nexport const x = 1;\n`;
+    const missingYear = `// Copyright (C) StageBus Contributors\n// SPDX-License-Identifier: MIT\nexport const x = 1;\n`;
+
+    const rule = {
+      'sbus/spdx-header': ['error', { holder: 'StageBus Contributors' }] as Linter.RuleEntry,
+    };
+    expect(lintWithPlugin(validSingleYear, rule)).toEqual([]);
+    expect(lintWithPlugin(validYearRange, rule)).toEqual([]);
+    expect(lintWithPlugin(wrongHolder, rule)).toHaveLength(1);
+    expect(lintWithPlugin(missingYear, rule)).toHaveLength(1);
+  });
+
   it('enforces sbus/require-doc-comments in all-exports (default) vs exported-classes modes', () => {
     const sample = [
       '/** File-level doc comment. */',
@@ -144,5 +159,99 @@ describe('stagebus/eslint', () => {
       { filename: 'src/index.ts' },
     );
     expect(indexMessages).toEqual([]);
+  });
+
+  it('createSbusEslintConfig enforces spdxHolder, maxLines, and consistentTypeImports options', () => {
+    const linter = new Linter({ configType: 'flat' });
+
+    const strictConfig = createSbusEslintConfig({
+      js,
+      tseslint,
+      globals,
+      prettierConfig,
+      spdxFiles: ['src/**/*.ts'],
+      spdxHolder: 'StageBus Contributors',
+    });
+
+    // Wrong holder + consistent-type-imports violation
+    const typeImportCode = [
+      '// Copyright (C) 2026 Wrong Contributors',
+      '// SPDX-License-Identifier: MIT',
+      "import { Foo } from './foo.js';",
+      'export const val: Foo | null = null;',
+    ].join('\n');
+
+    const strictMsgs = linter.verify(typeImportCode, strictConfig, { filename: 'src/a.ts' });
+    expect(strictMsgs.map((m) => m.ruleId)).toContain('sbus/spdx-header');
+    expect(strictMsgs.map((m) => m.ruleId)).toContain('@typescript-eslint/consistent-type-imports');
+
+    // Default maxLines: 500, skipBlankLines: true, skipComments: true
+    const padComments = Array.from({ length: 120 }, () => '// comment').join('\n');
+    const codeLines400 = Array.from({ length: 400 }, (_, i) => `export const v${i} = ${i};`).join(
+      '\n',
+    );
+    const under500Effective = [
+      '// Copyright (C) 2026 StageBus Contributors',
+      '// SPDX-License-Identifier: MIT',
+      padComments,
+      codeLines400,
+    ].join('\n');
+    expect(linter.verify(under500Effective, strictConfig, { filename: 'src/ok.ts' })).toEqual([]);
+
+    const codeLines505 = Array.from({ length: 505 }, (_, i) => `export const v${i} = ${i};`).join(
+      '\n',
+    );
+    const over500 = [
+      '// Copyright (C) 2026 StageBus Contributors',
+      '// SPDX-License-Identifier: MIT',
+      codeLines505,
+    ].join('\n');
+    const over500Msgs = linter.verify(over500, strictConfig, { filename: 'apps/demo/src/big.ts' });
+    expect(over500Msgs.some((m) => m.ruleId === 'max-lines' && m.severity === 2)).toBe(true);
+    // Test files are ignored by default maxLines ignores
+    expect(linter.verify(over500, strictConfig, { filename: 'src/big.test.ts' })).toEqual([]);
+
+    // Custom maxLines object (warn + skipBlankLines: false + skipComments: false) + consistentTypeImports: 'warn'
+    const customConfig = createSbusEslintConfig({
+      js,
+      tseslint,
+      globals,
+      prettierConfig,
+      maxLines: {
+        level: 'warn',
+        max: 5,
+        skipBlankLines: false,
+        skipComments: false,
+      },
+      consistentTypeImports: 'warn',
+    });
+
+    const sixLinesWithComments = [
+      '// Copyright (C) 2026 StageBus Contributors',
+      '// SPDX-License-Identifier: MIT',
+      '',
+      "import { Bar } from './bar.js';",
+      'export const bar: Bar | null = null;',
+      '// trailing comment',
+    ].join('\n');
+
+    const warnMsgs = linter.verify(sixLinesWithComments, customConfig, { filename: 'main.ts' });
+    const maxLinesWarn = warnMsgs.find((m) => m.ruleId === 'max-lines');
+    const typeImportWarn = warnMsgs.find(
+      (m) => m.ruleId === '@typescript-eslint/consistent-type-imports',
+    );
+    expect(maxLinesWarn?.severity).toBe(1);
+    expect(typeImportWarn?.severity).toBe(1);
+
+    // Off disables both rules
+    const offConfig = createSbusEslintConfig({
+      js,
+      tseslint,
+      globals,
+      prettierConfig,
+      maxLines: 'off',
+      consistentTypeImports: 'off',
+    });
+    expect(linter.verify(sixLinesWithComments, offConfig, { filename: 'src/off.ts' })).toEqual([]);
   });
 });

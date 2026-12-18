@@ -5,7 +5,7 @@ import js from '@eslint/js';
 import prettierConfig from 'eslint-config-prettier';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
-import sbusEslintPlugin from './dist/eslint/index.js';
+import { createSbusEslintConfig } from './dist/eslint/index.js';
 
 const AUDIO_SUBPATH_PATTERNS = [
   '../contracts',
@@ -28,130 +28,99 @@ const AUDIO_SUBPATH_PATTERNS = [
   '../../audio-ui/*',
 ];
 
-export default tseslint.config(
-  {
-    ignores: ['**/node_modules/**', '**/dist/**', '**/coverage/**'],
-  },
+const NON_SOURCE_IGNORES = ['**/*.test.ts', '**/*.spec.ts', '**/*.d.ts'];
 
-  js.configs.recommended,
-  ...tseslint.configs.recommended,
+const INTERNAL_BARREL_BAN_PATTERN = {
+  group: ['./index.js', '../**/index.js', '**/index.js'],
+  message:
+    'Internal stagebus modules must import concrete leaf modules rather than */index.js barrels.',
+};
 
-  {
-    plugins: {
-      sbus: sbusEslintPlugin,
-    },
-    languageOptions: {
-      ecmaVersion: 2022,
-      sourceType: 'module',
-      globals: {
-        ...globals.browser,
-        ...globals.node,
-        ...globals.es2022,
+function dagWithInternalBarrelBan(files, patterns) {
+  return [
+    {
+      files,
+      rules: {
+        'no-restricted-imports': ['error', { patterns }],
       },
     },
-    rules: {
-      eqeqeq: ['error', 'always', { null: 'ignore' }],
-      'no-var': 'error',
-      'prefer-const': 'error',
-      '@typescript-eslint/no-unused-vars': [
-        'error',
-        {
-          argsIgnorePattern: '^_',
-          varsIgnorePattern: '^_',
-          caughtErrorsIgnorePattern: '^_',
-        },
-      ],
-      '@typescript-eslint/no-explicit-any': 'warn',
-      '@typescript-eslint/no-non-null-assertion': 'off',
-      'sbus/no-host-context': 'error',
-      'sbus/valid-custom-element-bindings': 'error',
+    {
+      files,
+      ignores: NON_SOURCE_IGNORES,
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          { patterns: [...patterns, INTERNAL_BARREL_BAN_PATTERN] },
+        ],
+      },
     },
-  },
+  ];
+}
 
-  // SPDX header enforcement on source, test, and config files
-  {
-    files: ['src/**/*.{ts,js,mjs}', '*.config.{ts,js}'],
-    rules: {
-      'sbus/spdx-header': 'error',
-    },
-  },
-
-  // JSDoc enforcement on non-test source files
-  {
-    files: ['src/**/*.ts'],
-    ignores: ['**/*.test.ts', '**/*.spec.ts', '**/*.d.ts'],
-    rules: {
-      'sbus/require-doc-comments': 'error',
-    },
-  },
-
-  // Internal DAG: Generic Web Foundation subpaths must NEVER import from Audio/Live-Sound subpaths
-  {
-    files: ['src/utils/**/*.ts', 'src/state/**/*.ts', 'src/pwa/**/*.ts', 'src/eslint/**/*.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            { group: ['lit', 'lit/*'], message: 'Zero-DOM generic subpaths must not import lit.' },
-            {
-              group: AUDIO_SUBPATH_PATTERNS,
-              message:
-                'Generic Web Foundation subpaths must never import Audio/Live-Sound subpaths.',
-            },
-          ],
-        },
-      ],
-    },
-  },
-  {
-    files: ['src/ui/**/*.ts', 'src/doc-tools/**/*.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: AUDIO_SUBPATH_PATTERNS,
-              message:
-                'Generic Web Foundation subpaths must never import Audio/Live-Sound subpaths.',
-            },
-          ],
-        },
-      ],
-    },
-  },
-
-  // Internal DAG: Zero-DOM Audio/Contracts subpaths must not import lit or UI
-  {
-    files: ['src/contracts/**/*.ts', 'src/dsp/**/*.ts', 'src/acoustics/**/*.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['lit', 'lit/*'],
-              message: 'Zero-DOM audio/contract subpaths must not import lit.',
-            },
-            {
-              group: [
-                '../ui',
-                '../ui/*',
-                '../canvas',
-                '../canvas/*',
-                '../charts',
-                '../charts/*',
-                '../audio-ui',
-                '../audio-ui/*',
-              ],
-              message: 'Zero-DOM audio/contract subpaths must not import UI or canvas subpaths.',
-            },
-          ],
-        },
-      ],
-    },
-  },
-
+export default createSbusEslintConfig({
+  js,
+  tseslint,
+  globals,
   prettierConfig,
-);
+  spdxFiles: ['src/**/*.{ts,js,mjs}', '*.config.{ts,js}'],
+  docCommentFiles: ['src/**/*.ts'],
+  // Temporarily 'warn' during M1-M4 splits; flipped to 'error' in M5.
+  maxLines: 'warn',
+  // Enabled as 'error' in M5 after M2A finishes updating src/ui/overlays/*.test.ts.
+  consistentTypeImports: 'off',
+  extraConfigs: [
+    // Ban internal */index.js barrel imports across all non-test src/**/*.ts modules
+    {
+      files: ['src/**/*.ts'],
+      ignores: NON_SOURCE_IGNORES,
+      rules: {
+        'no-restricted-imports': ['error', { patterns: [INTERNAL_BARREL_BAN_PATTERN] }],
+      },
+    },
+
+    // Internal DAG: Generic Web Foundation subpaths must NEVER import from Audio/Live-Sound subpaths
+    ...dagWithInternalBarrelBan(
+      ['src/utils/**/*.ts', 'src/state/**/*.ts', 'src/pwa/**/*.ts', 'src/eslint/**/*.ts'],
+      [
+        { group: ['lit', 'lit/*'], message: 'Zero-DOM generic subpaths must not import lit.' },
+        {
+          group: AUDIO_SUBPATH_PATTERNS,
+          message: 'Generic Web Foundation subpaths must never import Audio/Live-Sound subpaths.',
+        },
+      ],
+    ),
+    ...dagWithInternalBarrelBan(
+      ['src/ui/**/*.ts', 'src/doc-tools/**/*.ts'],
+      [
+        {
+          group: AUDIO_SUBPATH_PATTERNS,
+          message: 'Generic Web Foundation subpaths must never import Audio/Live-Sound subpaths.',
+        },
+      ],
+    ),
+
+    // Internal DAG: Zero-DOM Audio/Contracts subpaths must not import lit or UI
+    ...dagWithInternalBarrelBan(
+      ['src/contracts/**/*.ts', 'src/dsp/**/*.ts', 'src/acoustics/**/*.ts'],
+      [
+        {
+          group: ['lit', 'lit/*'],
+          message: 'Zero-DOM audio/contract subpaths must not import lit.',
+        },
+        {
+          group: [
+            '../ui',
+            '../ui/*',
+            '../canvas',
+            '../canvas/*',
+            '../charts',
+            '../charts/*',
+            '../audio-ui',
+            '../audio-ui/*',
+          ],
+          message: 'Zero-DOM audio/contract subpaths must not import UI or canvas subpaths.',
+        },
+      ],
+    ),
+  ],
+});

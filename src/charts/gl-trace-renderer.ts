@@ -1,4 +1,4 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 /**
@@ -6,7 +6,8 @@
  * with per-vertex coherence alpha blending and zero-alpha discontinuity breaks.
  */
 
-import { createGlProgram, parseCssColorToRgba } from '../canvas/index.js';
+import { parseCssColorToRgba } from '../canvas/color-rgba.js';
+import { createGlProgram } from '../canvas/gl-shader-utils.js';
 
 const VERTEX_SHADER_SRC = `#version 300 es
 layout(location = 0) in vec3 a_posAlpha;

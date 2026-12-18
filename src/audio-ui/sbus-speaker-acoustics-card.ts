@@ -7,10 +7,11 @@
  * directivity plots with `--_sbus-*` design tokens and an optional `actions` slot.
  */
 
-import type { AcousticProfileSummary, PolarSliceCurve } from '../contracts/index.js';
+import type { AcousticProfileSummary, PolarSliceCurve } from '../contracts/wss-types.js';
 import { LitElement, css, html, nothing, svg } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import { sbusControlsCss, sbusTokensCss } from '../ui/index.js';
+import { sbusControlsCss } from '../ui/styles/controls.css.js';
+import { sbusTokensCss } from '../ui/styles/tokens.css.js';
 
 const FR_X_LEFT = 36;
 const FR_WIDTH = 230;

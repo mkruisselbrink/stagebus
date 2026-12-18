@@ -1,11 +1,12 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 /**
  * Declarative chart scene graph and overlay contracts for `stagebus/charts`.
  */
 
-import type { BiquadSpec, ParametricEqBand } from '../dsp/index.js';
+import type { BiquadSpec } from '../dsp/biquad.js';
+import type { ParametricEqBand } from '../dsp/dsp-chain.js';
 
 /** Inner plot rectangle in CSS pixels. */
 export interface ChartPlotBox {
