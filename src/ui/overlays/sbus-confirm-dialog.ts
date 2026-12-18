@@ -14,7 +14,6 @@ import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import { sbusControlsCss } from '../styles/controls.css.js';
 import { sbusTokensCss } from '../styles/tokens.css.js';
-import './sbus-modal.js';
 
 /** Visual intent tone applied to the primary confirm button. */
 export type ConfirmDialogTone = 'primary' | 'warning' | 'danger';
@@ -55,18 +54,44 @@ let activeHost: SbusConfirmDialog | null = null;
 /** Opens the active `<sbus-confirm-dialog>` host in confirm mode and resolves with the user's choice. */
 export async function requestConfirmDialog(opts: ConfirmDialogOptions): Promise<boolean> {
   if (typeof customElements !== 'undefined' && !customElements.get('sbus-confirm-dialog')) {
-    await import('../../define/sbus-confirm-dialog.js');
+    try {
+      await import('../../define/sbus-confirm-dialog.js');
+    } catch (err) {
+      console.warn(
+        '[sbus-confirm-dialog] Failed to load confirm dialog module; failing closed.',
+        err,
+      );
+      return false;
+    }
   }
-  if (!activeHost) return true;
+  if (!activeHost) {
+    console.warn(
+      '[sbus-confirm-dialog] No <sbus-confirm-dialog> host mounted; failing closed with false.',
+    );
+    return false;
+  }
   return activeHost.openConfirm(opts);
 }
 
 /** Opens the active `<sbus-confirm-dialog>` host in prompt mode and resolves with the entered text or `null`. */
 export async function requestPromptDialog(opts: PromptDialogOptions): Promise<string | null> {
   if (typeof customElements !== 'undefined' && !customElements.get('sbus-confirm-dialog')) {
-    await import('../../define/sbus-confirm-dialog.js');
+    try {
+      await import('../../define/sbus-confirm-dialog.js');
+    } catch (err) {
+      console.warn(
+        '[sbus-confirm-dialog] Failed to load confirm dialog module; failing closed.',
+        err,
+      );
+      return null;
+    }
   }
-  if (!activeHost) return opts.defaultValue ?? '';
+  if (!activeHost) {
+    console.warn(
+      '[sbus-confirm-dialog] No <sbus-confirm-dialog> host mounted; failing closed with null.',
+    );
+    return null;
+  }
   return activeHost.openPrompt(opts);
 }
 

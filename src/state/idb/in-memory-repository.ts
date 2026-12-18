@@ -10,7 +10,7 @@ import {
   getOrCreateMemoryMap,
   resolveRecordKey,
   resolveStoreKeyPath,
-} from './idb-helpers.js';
+} from './idb-transactions.js';
 import type {
   IdbStoreConfig,
   InMemorySnapshotRepositoryConfig,

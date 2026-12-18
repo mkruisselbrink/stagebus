@@ -88,6 +88,11 @@ export interface ShellWindowControllerOptions {
    */
   readonly observeSwUpdate?: (onReady: (applyUpdate: () => void) => void) => () => void;
   /**
+   * Automatically intercepts `window` `'vite:preloadError'` events, calls `preventDefault()`,
+   * and triggers {@link ShellWindowController.notifyPreloadError}. Enabled (`true`) by default.
+   */
+  readonly handlePreloadError?: boolean;
+  /**
    * Blurs focused `<input type="number">` elements on `wheel` capture so scrolling
    * over an inspector field scrolls the sidebar instead of stepping live parameters.
    * Enabled (`true`) by default.
@@ -152,6 +157,11 @@ export class ShellWindowController implements ReactiveController {
     }
   };
 
+  private readonly handleVitePreloadError = (ev: Event): void => {
+    ev.preventDefault?.();
+    this.notifyPreloadError();
+  };
+
   private syncWcoInsetsFromGeometry(geom: WcoTitlebarGeometry): void {
     if (!geom.visible) {
       if (this.wcoVisible || this.wcoInsets !== ZERO_WCO_INSETS) {
@@ -186,11 +196,24 @@ export class ShellWindowController implements ReactiveController {
     host.addController(this);
   }
 
-  /** Flushes pending persistence and activates the waiting Service Worker (`SKIP_WAITING`). */
+  /** Marks an update/reload as ready after a Vite chunk preload failure (even without a waiting SW). */
+  public notifyPreloadError(): void {
+    if (!this.swUpdateReady) {
+      this.swUpdateReady = true;
+      this.host.requestUpdate();
+    }
+  }
+
+  /** Flushes pending persistence and activates the waiting Service Worker (`SKIP_WAITING`), or reloads on preload-error fallback. */
   public applyServiceWorkerUpdate(): void {
-    if (!this.applySwUpdateFn) return;
     this.options.onFlushPersistence?.();
-    this.applySwUpdateFn();
+    if (this.applySwUpdateFn) {
+      this.applySwUpdateFn();
+      return;
+    }
+    if (typeof window !== 'undefined' && typeof window.location?.reload === 'function') {
+      window.location.reload();
+    }
   }
 
   public hostConnected(): void {
@@ -218,6 +241,9 @@ export class ShellWindowController implements ReactiveController {
       }
       if (this.options.observeWco) {
         window.addEventListener('resize', this.handleWindowResize);
+      }
+      if (this.options.handlePreloadError !== false) {
+        window.addEventListener('vite:preloadError', this.handleVitePreloadError);
       }
     }
 
@@ -267,6 +293,9 @@ export class ShellWindowController implements ReactiveController {
       }
       if (this.options.observeWco) {
         window.removeEventListener('resize', this.handleWindowResize);
+      }
+      if (this.options.handlePreloadError !== false) {
+        window.removeEventListener('vite:preloadError', this.handleVitePreloadError);
       }
     }
     this.mql?.removeEventListener('change', this.handleMediaChange);

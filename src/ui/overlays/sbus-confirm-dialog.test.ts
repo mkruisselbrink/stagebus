@@ -13,6 +13,7 @@ import {
 
 afterEach(() => {
   document.body.innerHTML = '';
+  vi.restoreAllMocks();
 });
 
 describe('sbus-confirm-dialog', () => {
@@ -86,5 +87,101 @@ describe('sbus-confirm-dialog', () => {
     }
     dlg.shadowRoot?.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
     expect(await promptPromise).toBe('Encore Set');
+  });
+
+  it('fails closed (false / null) with console.warn when no host is mounted', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const confirmResult = await requestConfirmDialog({
+      title: 'Delete All',
+      message: 'Proceed?',
+      tone: 'danger',
+    });
+    expect(confirmResult).toBe(false);
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('No <sbus-confirm-dialog> host mounted'),
+    );
+
+    const promptResult = await requestPromptDialog({
+      title: 'Rename',
+      message: 'Enter name:',
+      defaultValue: 'FallbackShouldNotBeReturned',
+    });
+    expect(promptResult).toBeNull();
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('No <sbus-confirm-dialog> host mounted'),
+    );
+  });
+
+  it('fails closed (false / null) with console.warn when dynamic import rejects', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const getSpy = vi.spyOn(customElements, 'get').mockReturnValue(undefined);
+    vi.resetModules();
+    vi.doMock('../../define/sbus-confirm-dialog.js', () => {
+      throw new Error('Failed to fetch module');
+    });
+
+    try {
+      const freshModule = await import('./sbus-confirm-dialog.js');
+      const confirmResult = await freshModule.requestConfirmDialog({
+        title: 'Delete All',
+        message: 'Proceed?',
+      });
+      expect(confirmResult).toBe(false);
+
+      const promptResult = await freshModule.requestPromptDialog({
+        title: 'Rename',
+        message: 'Enter name:',
+        defaultValue: 'ShouldNotReturn',
+      });
+      expect(promptResult).toBeNull();
+
+      expect(warnSpy).toHaveBeenCalledTimes(2);
+      expect(warnSpy).toHaveBeenCalledWith(
+        expect.stringContaining('Failed to load confirm dialog module'),
+        expect.any(Error),
+      );
+    } finally {
+      vi.doUnmock('../../define/sbus-confirm-dialog.js');
+      getSpy.mockRestore();
+      vi.resetModules();
+    }
+  });
+
+  it('fails closed when host disconnects, cancels prior overlapping request, and handles sequential cancel/close', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const dlg = document.createElement('sbus-confirm-dialog') as SbusConfirmDialog;
+    document.body.appendChild(dlg);
+    await dlg.updateComplete;
+
+    // Overlapping request #2 fails closed request #1 with false
+    const p1 = requestConfirmDialog({ title: 'First', message: 'First?' });
+    await dlg.updateComplete;
+    const p2 = requestPromptDialog({ title: 'Second', message: 'Second?', defaultValue: 'abc' });
+    expect(await p1).toBe(false);
+    await dlg.updateComplete;
+
+    // Dismissing prompt via cancel button resolves null
+    dlg.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="confirm-cancel-btn"]')?.click();
+    expect(await p2).toBeNull();
+    await dlg.updateComplete;
+
+    // Sequential confirm request cancelled via close-modal resolves false
+    const p3 = requestConfirmDialog({ title: 'Third', message: 'Third?' });
+    await dlg.updateComplete;
+    dlg.shadowRoot
+      ?.querySelector('sbus-modal')
+      ?.dispatchEvent(new CustomEvent('close-modal', { bubbles: true, composed: true }));
+    expect(await p3).toBe(false);
+
+    // Disconnecting an open request resolves false and subsequent requests fail closed
+    const p4 = requestConfirmDialog({ title: 'Open During Remove', message: 'Proceed?' });
+    await dlg.updateComplete;
+    dlg.remove();
+    expect(await p4).toBe(false);
+
+    expect(await requestConfirmDialog({ title: 'After Remove', message: 'Proceed?' })).toBe(false);
+    expect(await requestPromptDialog({ title: 'After Remove', message: 'Name?' })).toBeNull();
+    expect(warnSpy).toHaveBeenCalledTimes(2);
   });
 });

@@ -7,78 +7,94 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 import { createSbusEslintConfig } from './dist/eslint/index.js';
 
-const AUDIO_SUBPATH_PATTERNS = [
-  '../contracts',
-  '../contracts/*',
-  '../../contracts',
-  '../../contracts/*',
-  '../dsp',
-  '../dsp/*',
-  '../../dsp',
-  '../../dsp/*',
-  '../acoustics',
-  '../acoustics/*',
-  '../../acoustics',
-  '../../acoustics/*',
-  '../canvas',
-  '../canvas/*',
-  '../../canvas',
-  '../../canvas/*',
-  '../charts',
-  '../charts/*',
-  '../../charts',
-  '../../charts/*',
-  '../audio-ui',
-  '../audio-ui/*',
-  '../../audio-ui',
-  '../../audio-ui/*',
-];
-
 const NON_SOURCE_IGNORES = ['**/*.test.ts', '**/*.spec.ts', '**/*.d.ts'];
 
-const LIT_BAN_PATTERN = {
-  group: ['lit', 'lit/*'],
-  message: 'Zero-DOM subpaths must not import lit.',
-};
+const AUDIO_SUBPATH_BANS = [
+  {
+    prefix: 'src/contracts/',
+    message: 'Generic Web Foundation subpaths must never import Audio/Live-Sound subpaths.',
+  },
+  {
+    prefix: 'src/dsp/',
+    message: 'Generic Web Foundation subpaths must never import Audio/Live-Sound subpaths.',
+  },
+  {
+    prefix: 'src/acoustics/',
+    message: 'Generic Web Foundation subpaths must never import Audio/Live-Sound subpaths.',
+  },
+  {
+    prefix: 'src/canvas/',
+    message: 'Generic Web Foundation subpaths must never import Audio/Live-Sound subpaths.',
+  },
+  {
+    prefix: 'src/charts/',
+    message: 'Generic Web Foundation subpaths must never import Audio/Live-Sound subpaths.',
+  },
+  {
+    prefix: 'src/audio-ui/',
+    message: 'Generic Web Foundation subpaths must never import Audio/Live-Sound subpaths.',
+  },
+];
 
-const AUDIO_SUBPATH_BAN_PATTERN = {
-  group: AUDIO_SUBPATH_PATTERNS,
-  message: 'Generic Web Foundation subpaths must never import Audio/Live-Sound subpaths.',
-};
+const TOOLING_SUBPATH_BANS = [
+  {
+    prefix: 'src/doc-tools/',
+    message: 'Browser/universal runtime subpaths must not import Node/Playwright doc-tools.',
+  },
+  {
+    prefix: 'src/pwa/vite/',
+    message: 'Browser/universal runtime subpaths must not import Vite tooling.',
+  },
+  {
+    prefix: 'src/eslint/',
+    message: 'Browser/universal runtime subpaths must not import ESLint tooling.',
+  },
+  {
+    prefix: 'src/vitest/',
+    message: 'Browser/universal runtime subpaths must not import Vitest tooling.',
+  },
+];
 
-const NODE_BUILTIN_BAN_PATTERN = {
-  group: ['node:*'],
-  message: 'Browser and universal subpaths must not import Node.js built-in modules.',
-};
+const UI_AND_RENDERING_BANS = [
+  {
+    prefix: 'src/ui/',
+    message: 'Zero-DOM subpaths must not import UI subpaths.',
+  },
+  {
+    prefix: 'src/define/',
+    message: 'Zero-DOM subpaths must not import custom-element definition modules.',
+  },
+  {
+    prefix: 'src/canvas/',
+    message: 'Zero-DOM audio/contract subpaths must not import canvas subpaths.',
+  },
+  {
+    prefix: 'src/charts/',
+    message: 'Zero-DOM audio/contract subpaths must not import charts subpaths.',
+  },
+  {
+    prefix: 'src/audio-ui/',
+    message: 'Zero-DOM audio/contract subpaths must not import audio-ui subpaths.',
+  },
+];
+
+const LIT_PACKAGE_BANS = [
+  { pattern: 'lit', message: 'Zero-DOM subpaths must not import lit.' },
+  { pattern: 'lit/*', message: 'Zero-DOM subpaths must not import lit.' },
+];
+
+const NODE_BUILTIN_BANS = [
+  {
+    pattern: 'node:*',
+    message: 'Browser and universal subpaths must not import Node.js built-in modules.',
+  },
+];
 
 const INTERNAL_BARREL_BAN_PATTERN = {
   group: ['./index.js', '../**/index.js', '**/index.js'],
   message:
     'Internal stagebus modules must import concrete leaf modules rather than */index.js barrels.',
 };
-
-function dagWithInternalBarrelBan(files, sharedPatterns, sourceOnlyPatterns = []) {
-  const configs = [];
-  if (sharedPatterns.length > 0) {
-    configs.push({
-      files,
-      rules: {
-        'no-restricted-imports': ['error', { patterns: sharedPatterns }],
-      },
-    });
-  }
-  configs.push({
-    files,
-    ignores: NON_SOURCE_IGNORES,
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        { patterns: [...sharedPatterns, ...sourceOnlyPatterns, INTERNAL_BARREL_BAN_PATTERN] },
-      ],
-    },
-  });
-  return configs;
-}
 
 export default createSbusEslintConfig({
   js,
@@ -95,8 +111,130 @@ export default createSbusEslintConfig({
     skipComments: true,
   },
   consistentTypeImports: 'error',
+  boundaries: [
+    // Zero-DOM generic browser/universal subpaths: ban lit, audio subpaths, UI/tooling
+    {
+      from: ['src/utils/', 'src/state/', 'src/pwa/client/', 'src/pwa/sw/'],
+      disallowResolved: [
+        ...AUDIO_SUBPATH_BANS,
+        ...TOOLING_SUBPATH_BANS,
+        {
+          prefix: 'src/ui/',
+          message: 'Generic zero-DOM subpaths must not import UI subpaths.',
+        },
+        {
+          prefix: 'src/define/',
+          message: 'Generic zero-DOM subpaths must not import custom-element definition modules.',
+        },
+      ],
+      disallowPackages: LIT_PACKAGE_BANS,
+    },
+    // Service Worker core must not import pwa/client
+    {
+      from: ['src/pwa/sw/'],
+      disallowResolved: [
+        {
+          prefix: 'src/pwa/client/',
+          message: 'Service Worker modules must not import browser pwa/client modules.',
+        },
+      ],
+    },
+    // pwa/client must not import pwa/sw
+    {
+      from: ['src/pwa/client/'],
+      disallowResolved: [
+        {
+          prefix: 'src/pwa/sw/',
+          message: 'Browser pwa/client modules must not import Service Worker pwa/sw modules.',
+        },
+      ],
+    },
+    // Zero-DOM generic Node/tooling subpaths: ban lit, audio subpaths, UI (allow node:*)
+    {
+      from: ['src/pwa/vite/', 'src/eslint/', 'src/vitest/'],
+      disallowResolved: [
+        ...AUDIO_SUBPATH_BANS,
+        {
+          prefix: 'src/ui/',
+          message: 'Node/tooling subpaths must not import UI subpaths.',
+        },
+        {
+          prefix: 'src/define/',
+          message: 'Node/tooling subpaths must not import custom-element definition modules.',
+        },
+      ],
+      disallowPackages: LIT_PACKAGE_BANS,
+    },
+    // Browser generic UI subpath: ban audio subpaths and Node/build tooling
+    {
+      from: ['src/ui/'],
+      disallowResolved: [...AUDIO_SUBPATH_BANS, ...TOOLING_SUBPATH_BANS],
+    },
+    // Node/Playwright doc-tools subpath: ban audio subpaths (allow node:*)
+    {
+      from: ['src/doc-tools/'],
+      disallowResolved: AUDIO_SUBPATH_BANS,
+    },
+    // Zero-DOM Audio/Contracts universal subpaths: ban lit, UI/canvas/charts/audio-ui, tooling
+    {
+      from: ['src/contracts/', 'src/dsp/', 'src/acoustics/'],
+      disallowResolved: [...UI_AND_RENDERING_BANS, ...TOOLING_SUBPATH_BANS],
+      disallowPackages: LIT_PACKAGE_BANS,
+    },
+    // Browser Audio/Canvas/Charts/Define subpaths: ban Node/build tooling
+    {
+      from: ['src/define/', 'src/canvas/', 'src/charts/', 'src/audio-ui/'],
+      disallowResolved: TOOLING_SUBPATH_BANS,
+    },
+    // Browser/universal non-test source files must never import node:*
+    {
+      from: [
+        'src/utils/',
+        'src/state/',
+        'src/pwa/client/',
+        'src/pwa/sw/',
+        'src/ui/',
+        'src/define/',
+        'src/contracts/',
+        'src/dsp/',
+        'src/acoustics/',
+        'src/canvas/',
+        'src/charts/',
+        'src/audio-ui/',
+      ],
+      exceptFrom: NON_SOURCE_IGNORES,
+      disallowPackages: NODE_BUILTIN_BANS,
+    },
+  ],
+  disallowDynamicImports: {
+    files: ['src/**/*.ts'],
+    allowFiles: [
+      'src/ui/overlays/sbus-confirm-dialog.ts',
+      'src/ui/controllers/lazy-load.ts',
+      'src/doc-tools/cuj/cuj-runner.ts',
+    ],
+  },
+  noDomGlobals: {
+    files: [
+      'src/contracts/**',
+      'src/dsp/**',
+      'src/acoustics/**',
+      'src/pwa/sw/**',
+      'src/state/reactive-undo-store.ts',
+      'src/state/debounced-autosave.ts',
+      'src/state/idb/**',
+      'src/utils/id.ts',
+      'src/utils/slug.ts',
+      'src/utils/time.ts',
+      'src/utils/units.ts',
+    ],
+  },
+  bannedFilenamePatterns: true,
+  pureElementFiles: {
+    files: ['src/ui/**/*.ts', 'src/audio-ui/**/*.ts', 'src/charts/**/*.ts'],
+  },
   extraConfigs: [
-    // Fallback internal */index.js barrel ban across all non-test src/**/*.ts modules
+    // Internal */index.js barrel ban across all non-test src/**/*.ts modules
     {
       files: ['src/**/*.ts'],
       ignores: NON_SOURCE_IGNORES,
@@ -104,57 +242,5 @@ export default createSbusEslintConfig({
         'no-restricted-imports': ['error', { patterns: [INTERNAL_BARREL_BAN_PATTERN] }],
       },
     },
-
-    // Zero-DOM generic browser/universal subpaths: ban lit, audio subpaths, node:*, and */index.js
-    ...dagWithInternalBarrelBan(
-      ['src/utils/**/*.ts', 'src/state/**/*.ts', 'src/pwa/client/**/*.ts', 'src/pwa/sw/**/*.ts'],
-      [LIT_BAN_PATTERN, AUDIO_SUBPATH_BAN_PATTERN],
-      [NODE_BUILTIN_BAN_PATTERN],
-    ),
-
-    // Zero-DOM generic Node/tooling subpaths: ban lit, audio subpaths, and */index.js (allow node:*)
-    ...dagWithInternalBarrelBan(
-      ['src/pwa/vite/**/*.ts', 'src/eslint/**/*.ts', 'src/vitest/**/*.ts'],
-      [LIT_BAN_PATTERN, AUDIO_SUBPATH_BAN_PATTERN],
-    ),
-
-    // Browser generic UI subpath: ban audio subpaths, node:*, and */index.js
-    ...dagWithInternalBarrelBan(
-      ['src/ui/**/*.ts'],
-      [AUDIO_SUBPATH_BAN_PATTERN],
-      [NODE_BUILTIN_BAN_PATTERN],
-    ),
-
-    // Node/Playwright doc-tools subpath: ban audio subpaths and */index.js (allow node:*)
-    ...dagWithInternalBarrelBan(['src/doc-tools/**/*.ts'], [AUDIO_SUBPATH_BAN_PATTERN]),
-
-    // Zero-DOM Audio/Contracts universal subpaths: ban lit, UI/canvas, node:*, and */index.js
-    ...dagWithInternalBarrelBan(
-      ['src/contracts/**/*.ts', 'src/dsp/**/*.ts', 'src/acoustics/**/*.ts'],
-      [
-        LIT_BAN_PATTERN,
-        {
-          group: [
-            '../ui',
-            '../ui/*',
-            '../canvas',
-            '../canvas/*',
-            '../charts',
-            '../charts/*',
-            '../audio-ui',
-            '../audio-ui/*',
-          ],
-          message: 'Zero-DOM audio/contract subpaths must not import UI or canvas subpaths.',
-        },
-      ],
-      [NODE_BUILTIN_BAN_PATTERN],
-    ),
-
-    // Browser/universal define, canvas, charts, and audio-ui subpaths: ban node:* and */index.js
-    ...dagWithInternalBarrelBan(
-      ['src/define/**/*.ts', 'src/canvas/**/*.ts', 'src/charts/**/*.ts', 'src/audio-ui/**/*.ts'],
-      [],
-      [NODE_BUILTIN_BAN_PATTERN],
-    ),
   ],
 });

@@ -9,25 +9,14 @@ import { supportsAriaNotify, type SbusToastVariant } from '../controllers/announ
 import { ToastController } from '../controllers/toast-controller.js';
 import { sbusControlsCss } from '../styles/controls.css.js';
 import { sbusTokensCss } from '../styles/tokens.css.js';
+import { getTopOpenModal, registerOpenModal, unregisterOpenModal } from './modal-stack.js';
 
-export type { SbusToastVariant };
-
-/** Stack of currently open `<sbus-modal>` instances so toasts render inside the topmost `<dialog>`. */
-const openModalStack: SbusModal[] = [];
+export { getTopOpenModal };
 
 let nextModalTitleId = 0;
 
 /** Valid values for the native `<dialog closedby>` attribute. */
 export type SbusModalClosedBy = 'any' | 'closerequest' | 'none';
-
-/** Returns the topmost currently open `<sbus-modal>` instance, if any. */
-export function getTopOpenModal(): SbusModal | null {
-  for (let i = openModalStack.length - 1; i >= 0; i--) {
-    const modal = openModalStack[i];
-    if (modal?.isConnected && modal.open) return modal;
-  }
-  return null;
-}
 
 function isPointerOutsideDialogBox(ev: PointerEvent, dialog: HTMLDialogElement): boolean {
   const rect = dialog.getBoundingClientRect();
@@ -197,22 +186,12 @@ export class SbusModal extends LitElement {
 
   public override disconnectedCallback(): void {
     super.disconnectedCallback();
-    this.removeFromOpenStack();
+    unregisterOpenModal(this);
     this.clearInlineToast();
   }
 
   private get dialogEl(): HTMLDialogElement | null {
     return this.renderRoot.querySelector('dialog');
-  }
-
-  private pushToOpenStack(): void {
-    this.removeFromOpenStack();
-    openModalStack.push(this);
-  }
-
-  private removeFromOpenStack(): void {
-    const idx = openModalStack.indexOf(this);
-    if (idx !== -1) openModalStack.splice(idx, 1);
   }
 
   /** Displays a non-inert notification inside this modal's `<dialog>` flat tree. */
@@ -243,9 +222,9 @@ export class SbusModal extends LitElement {
       if (this.focusFirstField) {
         this.focusFirstSlottedField(dialog);
       }
-      this.pushToOpenStack();
+      registerOpenModal(this);
     } else {
-      this.removeFromOpenStack();
+      unregisterOpenModal(this);
       this.clearInlineToast();
       if (dialog.open && typeof dialog.close === 'function') {
         dialog.close();
@@ -305,7 +284,7 @@ export class SbusModal extends LitElement {
     if (dialog?.open && typeof dialog.close === 'function') {
       dialog.close();
     } else {
-      this.removeFromOpenStack();
+      unregisterOpenModal(this);
       this.clearInlineToast();
       this.emitClose();
     }
@@ -314,7 +293,7 @@ export class SbusModal extends LitElement {
   private handleNativeClose = (ev: Event): void => {
     const dialog = ev.currentTarget as HTMLDialogElement;
     dialog.returnValue = '';
-    this.removeFromOpenStack();
+    unregisterOpenModal(this);
     this.clearInlineToast();
     if (this.open) {
       this.emitClose();

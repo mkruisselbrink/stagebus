@@ -18,3 +18,19 @@ export {
 } from './shell-window-controller.js';
 export { ToastController, type ToastControllerOptions } from './toast-controller.js';
 export { announce, supportsAriaNotify, type SbusToastVariant } from './announce.js';
+export {
+  LAZY_LOAD_FALLBACK_MESSAGE,
+  LazyElementController,
+  clearLazyLoadEntry,
+  getLazyLoadState,
+  loadOnce,
+  prefetchIdle,
+  prefetchOnHover,
+  resetLazyLoadCacheForTests,
+  type LazyElementControllerOptions,
+  type LazyFallbackRenderOptions,
+  type LazyLoadEntryState,
+  type LazyLoadRetryOptions,
+  type LazyLoadStatus,
+  type PrefetchIdleOptions,
+} from './lazy-load.js';

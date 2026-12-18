@@ -4,11 +4,12 @@
 /** Shared `<sbus-toast>` top-layer notification banner component. */
 
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
-import { property, state } from 'lit/decorators.js';
-import { announce, supportsAriaNotify, type SbusToastVariant } from '../controllers/announce.js';
+import { property } from 'lit/decorators.js';
+import { supportsAriaNotify, type SbusToastVariant } from '../controllers/announce.js';
+import { ToastController } from '../controllers/toast-controller.js';
 import { sbusControlsCss } from '../styles/controls.css.js';
 import { sbusTokensCss } from '../styles/tokens.css.js';
-import { getTopOpenModal } from './sbus-modal.js';
+import { getTopOpenModal } from './modal-stack.js';
 
 /**
  * Top-layer non-modal status toast (`popover="manual"`) with `info`/`success`/`error` variants,
@@ -107,13 +108,10 @@ export class SbusToast extends LitElement {
   @property({ type: Number, attribute: 'duration-ms' })
   public durationMs = 0;
 
-  @state()
-  private announcedMessage = '';
-
-  private dismissTimer: ReturnType<typeof setTimeout> | null = null;
-  private announceRaf: number | null = null;
+  private readonly toast = new ToastController(this, {
+    onAutoDismiss: () => this.handleDismiss(),
+  });
   private modalDeferRaf: number | null = null;
-  private paused = false;
 
   public override connectedCallback(): void {
     super.connectedCallback();
@@ -129,38 +127,30 @@ export class SbusToast extends LitElement {
 
   public override disconnectedCallback(): void {
     super.disconnectedCallback();
-    this.clearTimer();
-    this.clearAnnounceRaf();
     this.clearModalDeferRaf();
-    this.paused = false;
   }
 
-  protected updated(changed: PropertyValues<this>): void {
-    super.updated(changed);
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    super.willUpdate(changed);
     if (
       changed.has('message') ||
       changed.has('seq') ||
       changed.has('variant') ||
       changed.has('durationMs')
     ) {
-      this.clearTimer();
-      this.clearAnnounceRaf();
       this.clearModalDeferRaf();
 
       if (!this.message) {
-        this.announcedMessage = '';
-        this.paused = false;
-        this.syncPopoverVisibility(false);
+        this.toast.clear();
         return;
       }
 
-      const openModal = getTopOpenModal();
-      if (openModal) {
+      if (getTopOpenModal()) {
         const pendingMsg = this.message;
         const pendingVariant = this.variant;
         const pendingSeq = this.seq;
         const pendingDuration = this.durationMs;
-        this.syncPopoverVisibility(false);
+        this.toast.clear();
         const routeToModal = () => {
           this.modalDeferRaf = null;
           if (this.message !== pendingMsg || this.seq !== pendingSeq) return;
@@ -170,8 +160,7 @@ export class SbusToast extends LitElement {
             this.handleDismiss();
           } else {
             this.syncPopoverVisibility(true);
-            this.announceMessage();
-            this.scheduleDismiss();
+            this.toast.show(pendingMsg, pendingVariant, pendingDuration);
           }
         };
         if (typeof requestAnimationFrame === 'function') {
@@ -182,23 +171,19 @@ export class SbusToast extends LitElement {
         return;
       }
 
-      this.syncPopoverVisibility(true);
-      this.announceMessage();
-      this.scheduleDismiss();
+      this.toast.show(this.message, this.variant, this.durationMs);
     }
   }
 
-  private clearTimer(): void {
-    if (this.dismissTimer !== null) {
-      clearTimeout(this.dismissTimer);
-      this.dismissTimer = null;
-    }
-  }
-
-  private clearAnnounceRaf(): void {
-    if (this.announceRaf !== null && typeof cancelAnimationFrame === 'function') {
-      cancelAnimationFrame(this.announceRaf);
-      this.announceRaf = null;
+  protected override updated(changed: PropertyValues<this>): void {
+    super.updated(changed);
+    if (
+      changed.has('message') ||
+      changed.has('seq') ||
+      changed.has('variant') ||
+      changed.has('durationMs')
+    ) {
+      this.syncPopoverVisibility(Boolean(this.message) && this.modalDeferRaf === null);
     }
   }
 
@@ -206,33 +191,6 @@ export class SbusToast extends LitElement {
     if (this.modalDeferRaf !== null && typeof cancelAnimationFrame === 'function') {
       cancelAnimationFrame(this.modalDeferRaf);
       this.modalDeferRaf = null;
-    }
-  }
-
-  private scheduleDismiss(): void {
-    this.clearTimer();
-    if (!this.message || this.paused || this.durationMs <= 0) return;
-    this.dismissTimer = setTimeout(() => {
-      this.handleDismiss();
-    }, this.durationMs);
-  }
-
-  private announceMessage(): void {
-    if (announce(this.message, this.variant === 'error' ? 'high' : 'normal')) {
-      this.announcedMessage = this.message;
-      return;
-    }
-    const nextMsg = this.message;
-    if (typeof requestAnimationFrame === 'function') {
-      this.announcedMessage = '';
-      this.announceRaf = requestAnimationFrame(() => {
-        this.announceRaf = null;
-        if (this.message === nextMsg) {
-          this.announcedMessage = nextMsg;
-        }
-      });
-    } else {
-      this.announcedMessage = nextMsg;
     }
   }
 
@@ -254,12 +212,9 @@ export class SbusToast extends LitElement {
   }
 
   private handleDismiss = (): void => {
-    this.clearTimer();
-    this.clearAnnounceRaf();
     this.clearModalDeferRaf();
-    this.paused = false;
+    this.toast.clear();
     this.message = '';
-    this.announcedMessage = '';
     this.syncPopoverVisibility(false);
     this.dispatchEvent(new CustomEvent('dismiss-toast', { bubbles: true, composed: true }));
   };
@@ -268,29 +223,17 @@ export class SbusToast extends LitElement {
     if (!this.message) return nothing;
     const isError = this.variant === 'error';
     const useDomLive = !supportsAriaNotify();
-    const visibleText = useDomLive ? this.announcedMessage : this.message;
+    const visibleText = useDomLive ? this.toast.announcedMessage : this.message;
 
     return html`
       <div
         class="banner ${this.variant}"
         role="region"
         aria-label="Notifications"
-        @mouseenter=${() => {
-          this.paused = true;
-          this.clearTimer();
-        }}
-        @mouseleave=${() => {
-          this.paused = false;
-          this.scheduleDismiss();
-        }}
-        @focusin=${() => {
-          this.paused = true;
-          this.clearTimer();
-        }}
-        @focusout=${() => {
-          this.paused = false;
-          this.scheduleDismiss();
-        }}
+        @mouseenter=${() => this.toast.pause()}
+        @mouseleave=${() => this.toast.resume()}
+        @focusin=${() => this.toast.pause()}
+        @focusout=${() => this.toast.resume()}
       >
         ${
           useDomLive

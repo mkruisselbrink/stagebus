@@ -16,8 +16,6 @@ import { filterComboboxOptions, type ComboboxOption } from './combobox-filter.js
 import { ComboboxListboxController } from './combobox-listbox-controller.js';
 import { sbusComboboxCss } from './sbus-combobox.css.js';
 
-export { filterComboboxOptions, type ComboboxOption };
-
 /**
  * Reusable single-control searchable selector base class extended by domain pickers.
  *
@@ -214,27 +212,15 @@ export abstract class SbusComboboxBase extends LitElement {
     const createQuery = this.shouldShowCreateOption(all);
     const total = filtered.length + (showEmpty ? 1 : 0) + (createQuery ? 1 : 0);
 
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      if (!this.open) this.openDropdown();
-      else this.listbox.moveActive(1, total);
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      if (!this.open) this.openDropdown();
-      else this.listbox.moveActive(-1, total);
-    } else if (e.key === 'Enter' && this.open) {
-      if (e.isComposing || e.keyCode === 229) {
-        return;
-      }
-      e.preventDefault();
-      this.commitActiveSelection();
-    } else if (e.key === 'Escape' && this.open) {
-      e.preventDefault();
-      e.stopPropagation();
-      this.closeDropdown();
-    } else if (e.key === 'Tab') {
-      this.dismissDropdown();
-    }
+    this.listbox.handleNavKeyDown(e, {
+      total,
+      openDropdown: () => this.openDropdown(),
+      closeDropdown: () => this.closeDropdown(),
+      onEnter: () => {
+        this.commitActiveSelection();
+      },
+      onTab: () => this.dismissDropdown(),
+    });
   }
 
   protected override render() {

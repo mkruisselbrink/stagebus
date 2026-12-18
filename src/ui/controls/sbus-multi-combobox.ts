@@ -144,27 +144,18 @@ export abstract class SbusMultiComboboxBase<
   /** Handles Arrow/Enter/Escape/Tab/Backspace navigation for multi-select combobox inputs. */
   protected handleComboboxKeyDown(e: KeyboardEvent, handlers: MultiComboboxKeyDownHandlers): void {
     const total = this.getCandidates().length;
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      if (!this.open) this.openDropdown();
-      else this.listbox.moveActive(1, total);
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      if (!this.open) this.openDropdown();
-      else this.listbox.moveActive(-1, total);
-    } else if (e.key === 'Enter' && this.open) {
-      if (e.isComposing || e.keyCode === 229) return;
-      e.preventDefault();
-      if (total > 0 && this.activeIndex >= 0 && this.activeIndex < total) {
-        handlers.onAdd(this.activeIndex);
-      }
-    } else if (e.key === 'Escape' && this.open) {
-      e.preventDefault();
-      e.stopPropagation();
-      this.closeDropdown();
-    } else if (e.key === 'Tab') {
-      this.closeDropdown();
-    } else if (
+    const handled = this.listbox.handleNavKeyDown(e, {
+      total,
+      openDropdown: () => this.openDropdown(),
+      closeDropdown: () => this.closeDropdown(),
+      onEnter: (idx) => {
+        if (total > 0 && idx >= 0 && idx < total) {
+          handlers.onAdd(idx);
+        }
+      },
+    });
+    if (
+      !handled &&
       e.key === 'Backspace' &&
       !this.searchQuery &&
       this.value.length > 0 &&

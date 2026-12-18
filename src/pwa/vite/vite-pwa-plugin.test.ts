@@ -47,6 +47,7 @@ const EXPECTED_JS_SUBPATHS: ReadonlyArray<readonly [string, string]> = [
   ['stagebus/ui/all', 'ui/all.ts'],
   ['stagebus/ui/styles', 'ui/styles/index.ts'],
   ['stagebus/ui/controllers', 'ui/controllers/index.ts'],
+  ['stagebus/ui/lazy-load', 'ui/controllers/lazy-load.ts'],
   ['stagebus/ui/toast-controller', 'ui/controllers/toast-controller.ts'],
   ['stagebus/ui/announce', 'ui/controllers/announce.ts'],
   ['stagebus/ui/combobox', 'ui/controls/index.ts'],

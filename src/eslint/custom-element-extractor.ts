@@ -23,7 +23,7 @@ import {
   getExtendsClassName,
   getStringLiteralValue,
   unwrapTypeWrapper,
-} from './extractor-ast-helpers.js';
+} from './ast-utils.js';
 
 /** Declared reactive property or setter on a custom element class. */
 export interface CustomElementPropertySchema {

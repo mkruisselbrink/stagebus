@@ -6,13 +6,6 @@
  * reactive controllers, keyboard shortcut routing, and inspector primitives.
  */
 
-import '../define/sbus-modal.js';
-import '../define/sbus-toast.js';
-import '../define/sbus-confirm-dialog.js';
-import '../define/sbus-help-modal.js';
-import '../define/sbus-status-banner.js';
-import '../define/sbus-entity-tree.js';
-
 export { SBUS_ROOT_TOKENS_CSS, sbusTokensCss } from './styles/tokens.css.js';
 export { SBUS_SELECT_CHEVRON_DATA_URI, sbusControlsCss } from './styles/controls.css.js';
 export { sbusPanelsCss } from './styles/panels.css.js';
@@ -22,7 +15,13 @@ export { sbusLcdCss } from './styles/lcd.css.js';
 export { sbusTopbarCss } from './styles/topbar.css.js';
 export { sbusComboboxCss } from './controls/sbus-combobox.css.js';
 export { filterComboboxOptions, type ComboboxOption } from './controls/combobox-filter.js';
-export { ComboboxListboxController } from './controls/combobox-listbox-controller.js';
+export {
+  ComboboxListboxController,
+  handleComboboxNavKeydown,
+  type ComboboxListboxControllerOptions,
+  type ComboboxListboxHost,
+  type ComboboxNavKeydownOptions,
+} from './controls/combobox-listbox-controller.js';
 export { SbusComboboxBase } from './controls/sbus-combobox.js';
 export { SbusMultiComboboxBase, type MultiComboboxGroup } from './controls/sbus-multi-combobox.js';
 export {
@@ -40,6 +39,22 @@ export {
 } from './controllers/shell-window-controller.js';
 export { ToastController, type ToastControllerOptions } from './controllers/toast-controller.js';
 export { announce, supportsAriaNotify, type SbusToastVariant } from './controllers/announce.js';
+export {
+  LAZY_LOAD_FALLBACK_MESSAGE,
+  LazyElementController,
+  clearLazyLoadEntry,
+  getLazyLoadState,
+  loadOnce,
+  prefetchIdle,
+  prefetchOnHover,
+  resetLazyLoadCacheForTests,
+  type LazyElementControllerOptions,
+  type LazyFallbackRenderOptions,
+  type LazyLoadEntryState,
+  type LazyLoadRetryOptions,
+  type LazyLoadStatus,
+  type PrefetchIdleOptions,
+} from './controllers/lazy-load.js';
 export {
   renderAudioInterfaceIconSvg,
   renderChevronDownSvg,
@@ -75,6 +90,7 @@ export {
   type EntityTreeToggleModel,
 } from './tree/entity-tree.js';
 export { SbusModal, getTopOpenModal, type SbusModalClosedBy } from './overlays/sbus-modal.js';
+export { type ModalToastHost } from './overlays/modal-stack.js';
 export { SbusToast } from './overlays/sbus-toast.js';
 export {
   SbusConfirmDialog,

@@ -28,6 +28,60 @@ export interface ComboboxListboxControllerOptions {
   readonly onOutsidePointerDown?: () => void;
 }
 
+/** Options configuring {@link handleComboboxNavKeydown}. */
+export interface ComboboxNavKeydownOptions {
+  readonly open: boolean;
+  readonly total: number;
+  readonly activeIndex: number;
+  readonly openDropdown: () => void;
+  readonly closeDropdown: () => void;
+  readonly moveActive: (delta: number, total: number) => void;
+  readonly onEnter: (activeIndex: number) => void;
+  readonly onTab?: () => void;
+}
+
+/**
+ * Handles shared ARIA combobox keyboard navigation (`ArrowDown`, `ArrowUp`, `Enter` with
+ * IME composition guard, `Escape` with `stopPropagation()`, and `Tab`), returning `true`
+ * if the event matched a navigation key.
+ */
+export function handleComboboxNavKeydown(
+  e: KeyboardEvent,
+  options: ComboboxNavKeydownOptions,
+): boolean {
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    if (!options.open) options.openDropdown();
+    else options.moveActive(1, options.total);
+    return true;
+  }
+  if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (!options.open) options.openDropdown();
+    else options.moveActive(-1, options.total);
+    return true;
+  }
+  if (e.key === 'Enter' && options.open) {
+    if (e.isComposing || e.keyCode === 229) {
+      return true;
+    }
+    e.preventDefault();
+    options.onEnter(options.activeIndex);
+    return true;
+  }
+  if (e.key === 'Escape' && options.open) {
+    e.preventDefault();
+    e.stopPropagation();
+    options.closeDropdown();
+    return true;
+  }
+  if (e.key === 'Tab') {
+    (options.onTab ?? options.closeDropdown)();
+    return true;
+  }
+  return false;
+}
+
 /**
  * Reusable Lit `ReactiveController` encapsulating combobox popover listbox open state,
  * keyboard navigation index, outside-click dismissal, resize/scroll repositioning, and
@@ -41,6 +95,7 @@ export class ComboboxListboxController implements ReactiveController {
   private readonly host: ComboboxListboxHost;
   private readonly options: ComboboxListboxControllerOptions;
   private repositionPending = false;
+  private listenersAttached = false;
 
   private readonly handleDocPointerDown = (e: PointerEvent): void => {
     if (!this.open) return;
@@ -65,6 +120,17 @@ export class ComboboxListboxController implements ReactiveController {
   }
 
   public hostConnected(): void {
+    // Global listeners are attached lazily in openDropdown() and detached in closeDropdown()/hostDisconnected().
+  }
+
+  public hostDisconnected(): void {
+    this.repositionPending = false;
+    this.detachGlobalListeners();
+  }
+
+  private attachGlobalListeners(): void {
+    if (this.listenersAttached) return;
+    this.listenersAttached = true;
     if (typeof document !== 'undefined') {
       document.addEventListener('pointerdown', this.handleDocPointerDown);
     }
@@ -74,8 +140,9 @@ export class ComboboxListboxController implements ReactiveController {
     }
   }
 
-  public hostDisconnected(): void {
-    this.repositionPending = false;
+  private detachGlobalListeners(): void {
+    if (!this.listenersAttached) return;
+    this.listenersAttached = false;
     if (typeof document !== 'undefined') {
       document.removeEventListener('pointerdown', this.handleDocPointerDown);
     }
@@ -83,6 +150,19 @@ export class ComboboxListboxController implements ReactiveController {
       window.removeEventListener('resize', this.handleWindowReposition);
       window.removeEventListener('scroll', this.handleWindowReposition, true);
     }
+  }
+
+  /** Handles shared combobox keyboard navigation using this controller's state. */
+  public handleNavKeyDown(
+    e: KeyboardEvent,
+    options: Omit<ComboboxNavKeydownOptions, 'open' | 'activeIndex' | 'moveActive'>,
+  ): boolean {
+    return handleComboboxNavKeydown(e, {
+      ...options,
+      open: this.open,
+      activeIndex: this.activeIndex,
+      moveActive: (delta, total) => this.moveActive(delta, total),
+    });
   }
 
   /** Updates `activeIndex` and schedules a host render. */
@@ -106,6 +186,7 @@ export class ComboboxListboxController implements ReactiveController {
     this.open = true;
     this.activeIndex = 0;
     this.hasNavigated = false;
+    this.attachGlobalListeners();
     this.host.requestUpdate();
     void this.host.updateComplete.then(() => {
       if (!this.open) return;
@@ -130,6 +211,7 @@ export class ComboboxListboxController implements ReactiveController {
     this.open = false;
     this.hasNavigated = false;
     this.repositionPending = false;
+    this.detachGlobalListeners();
     const box = this.host.renderRoot.querySelector<HTMLElement>(this.options.getListboxSelector());
     if (box && typeof box.hidePopover === 'function') {
       try {

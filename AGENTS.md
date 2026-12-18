@@ -47,7 +47,7 @@ Enforced automatically by ESLint `no-restricted-imports` in [eslint.config.js](.
   - Element modules under `src/ui/`, `src/audio-ui/`, and `src/charts/` must export **pure classes** without `@customElement(...)` decorators or top-level `customElements.define(...)` calls.
   - Put element registration in `src/define/<tag>.ts`, exporting an idempotent `defineSbus*()` function and invoking it at top level behind `if (typeof customElements !== 'undefined' && !customElements.get('<tag>'))`.
   - Composite definitions (`src/define/sbus-confirm-dialog.ts`, `src/define/sbus-help-modal.ts`) must also call `defineSbusModal()`.
-  - Keep `package.json` `"sideEffects"` limited to `["./dist/define/*.js", "./dist/ui/index.js", "./dist/ui/all.js", "./dist/audio-ui/index.js", "./dist/audio-ui/all.js"]`.
+  - Keep `package.json` `"sideEffects"` limited to `["./dist/define/*.js", "./dist/ui/all.js", "./dist/audio-ui/all.js"]`.
 - **CSS custom properties / design tokens**: always use the `--sbus-` prefix.
 - **TypeScript symbols & plugin helpers**: prefix public custom element classes with `Sbus*` (e.g., `SbusModal`, `SbusChartPanel`), shared plugin factories with `sbus*` (e.g., `sbusPwaPlugin`, `sbusEslintPlugin`), and ESLint rules with `sbus/*`.
 - Never reintroduce legacy app-specific prefixes (such as `foh-*`).

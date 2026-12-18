@@ -15,6 +15,8 @@ export interface ToastControllerOptions {
   readonly defaultDurationMs?: number;
   /** Auto-dismiss delay in ms for `'error'` (`0` = manual dismissal; defaults to `defaultDurationMs`). */
   readonly errorDurationMs?: number;
+  /** Optional callback invoked synchronously after the auto-dismiss timer clears the toast. */
+  readonly onAutoDismiss?: () => void;
 }
 
 /**
@@ -32,6 +34,7 @@ export class ToastController implements ReactiveController {
   private readonly host: ReactiveControllerHost;
   private readonly defaultDurationMs: number;
   private readonly errorDurationMs: number;
+  private readonly onAutoDismiss?: () => void;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private announceRaf: number | null = null;
   private _paused = false;
@@ -45,6 +48,7 @@ export class ToastController implements ReactiveController {
     this.host = host;
     this.defaultDurationMs = options.defaultDurationMs ?? 0;
     this.errorDurationMs = options.errorDurationMs ?? this.defaultDurationMs;
+    this.onAutoDismiss = options.onAutoDismiss;
     host.addController(this);
   }
 
@@ -150,6 +154,7 @@ export class ToastController implements ReactiveController {
     if (!this.message || this._paused || this.durationMs <= 0) return;
     this.timer = setTimeout(() => {
       this.clear();
+      this.onAutoDismiss?.();
     }, this.durationMs);
   }
 }

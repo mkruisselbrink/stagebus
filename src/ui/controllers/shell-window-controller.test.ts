@@ -137,4 +137,54 @@ describe('ShellWindowController', () => {
     ).toBe(false);
     expect(textBlur).not.toHaveBeenCalled();
   });
+
+  it('intercepts vite:preloadError, sets swUpdateReady, flushes persistence, and falls back to reload', () => {
+    const flushSpy = vi.fn();
+    const requestUpdate = vi.fn(() => {});
+    const host: ReactiveControllerHost = {
+      addController: vi.fn(),
+      removeController: vi.fn(),
+      requestUpdate,
+      updateComplete: Promise.resolve(true),
+    };
+
+    const reloadSpy = vi.fn();
+    const origLocation = window.location;
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { reload: reloadSpy },
+    });
+
+    try {
+      const ctrl = new ShellWindowController(host, {
+        onFlushPersistence: flushSpy,
+      });
+      ctrl.hostConnected();
+      expect(ctrl.swUpdateReady).toBe(false);
+
+      const preloadEvent = new Event('vite:preloadError', { cancelable: true });
+      window.dispatchEvent(preloadEvent);
+
+      expect(preloadEvent.defaultPrevented).toBe(true);
+      expect(ctrl.swUpdateReady).toBe(true);
+      expect(requestUpdate).toHaveBeenCalledTimes(1);
+
+      // No waiting SW apply callback was registered, so applying update flushes persistence and reloads
+      ctrl.applyServiceWorkerUpdate();
+      expect(flushSpy).toHaveBeenCalledTimes(1);
+      expect(reloadSpy).toHaveBeenCalledTimes(1);
+
+      ctrl.hostDisconnected();
+
+      // After disconnect, vite:preloadError is no longer intercepted by this controller
+      const afterDisconnectEvent = new Event('vite:preloadError', { cancelable: true });
+      window.dispatchEvent(afterDisconnectEvent);
+      expect(afterDisconnectEvent.defaultPrevented).toBe(false);
+    } finally {
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: origLocation,
+      });
+    }
+  });
 });

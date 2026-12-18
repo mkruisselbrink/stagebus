@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 /**
- * Shared key-path, in-memory map, and IndexedDB transaction promise helpers.
+ * Shared key-path, in-memory map, and IndexedDB transaction promise utilities.
  */
 
 import { toStoragePersistenceError } from './errors.js';

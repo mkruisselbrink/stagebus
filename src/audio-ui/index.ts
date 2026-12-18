@@ -6,10 +6,6 @@
  * `stagebus/dsp` or `stagebus/contracts`, keeping `stagebus/ui` domain-agnostic.
  */
 
-import '../define/sbus-dsp-chain-editor.js';
-import '../define/sbus-knob.js';
-import '../define/sbus-speaker-acoustics-card.js';
-
 export {
   CROSSOVER_TOPOLOGY_OPTIONS,
   EQ_FILTER_TYPE_OPTIONS,

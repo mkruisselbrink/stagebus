@@ -7,9 +7,19 @@
  * - `sbus/no-host-context`: disallow `:host-context()` in Shadow DOM CSS templates
  * - `sbus/require-doc-comments`: brief JSDoc on every source file, class, and exported declaration
  * - `sbus/valid-custom-element-bindings`: validate Lit `html` custom element tags, attributes, `.prop`s, `@event`s, and `slot`s
+ * - `sbus/import-boundaries`: resolved-path layer boundaries, package bans, and sibling isolation
+ * - `sbus/no-grab-bag-filenames`: disallow `*-helpers.*` and `*-sections.*` filenames
+ * - `sbus/no-custom-element-define`: disallow `@customElement(...)` and `customElements.define(...)` in pure element modules
  */
 
 import type { ESLint, Linter, Rule } from 'eslint';
+import {
+  DOM_RESTRICTED_GLOBALS,
+  noCustomElementDefineRule,
+  noGrabBagFilenamesRule,
+  type NoGrabBagFilenamesOptions,
+} from './filename-and-element-rules.js';
+import { importBoundariesRule, type SbusBoundaryLayerRule } from './import-boundaries.js';
 import {
   validCustomElementBindingsRule,
   type ValidCustomElementBindingsOptions,
@@ -23,6 +33,19 @@ export {
   type CustomElementSchema,
   type CustomElementsManifest,
 } from './custom-element-extractor.js';
+export {
+  noCustomElementDefineRule,
+  noGrabBagFilenamesRule,
+  type NoGrabBagFilenamesOptions,
+} from './filename-and-element-rules.js';
+export {
+  importBoundariesRule,
+  type SbusBoundaryDisallowPackage,
+  type SbusBoundaryDisallowResolved,
+  type SbusBoundaryIsolateSiblings,
+  type SbusBoundaryLayerRule,
+  type SbusImportBoundariesOptions,
+} from './import-boundaries.js';
 export {
   clearCustomElementManifestCache,
   validCustomElementBindingsRule,
@@ -60,6 +83,42 @@ export type DocCommentScope = 'all-exports' | 'exported-classes';
 export interface RequireDocCommentsRuleOptions {
   /** Which declarations require JSDoc comments in addition to the file-level comment. Defaults to `'all-exports'`. */
   readonly docCommentScope?: DocCommentScope;
+}
+
+/** Options restricting dynamic `import()` expressions in {@link createSbusEslintConfig}. */
+export interface SbusDisallowDynamicImportsOptions {
+  /** Glob patterns checked for dynamic `import()`. Defaults to standard source globs. */
+  readonly files?: readonly string[];
+  /** Repo-relative file paths or globs exempted from the dynamic-import ban. */
+  readonly allowFiles?: readonly string[];
+  /** Glob patterns excluded from the dynamic-import ban. Defaults to test, spec, and `.d.ts` files. */
+  readonly ignores?: readonly string[];
+  /** Custom error message reported on disallowed `ImportExpression` nodes. */
+  readonly message?: string;
+}
+
+/** Options banning DOM/browser globals in zero-DOM modules in {@link createSbusEslintConfig}. */
+export interface SbusNoDomGlobalsOptions {
+  /** Glob patterns for zero-DOM modules where browser globals are forbidden. */
+  readonly files: readonly string[];
+  /** Glob patterns excluded from `noDomGlobals`. */
+  readonly ignores?: readonly string[];
+}
+
+/** Options configuring `sbus/no-grab-bag-filenames` in {@link createSbusEslintConfig}. */
+export interface SbusBannedFilenamePatternsOptions extends NoGrabBagFilenamesOptions {
+  /** Glob patterns checked for disallowed filenames. Defaults to standard source globs. */
+  readonly files?: readonly string[];
+  /** Glob patterns excluded from filename checks. Defaults to test, spec, and `.d.ts` files. */
+  readonly ignores?: readonly string[];
+}
+
+/** Options configuring `sbus/no-custom-element-define` in {@link createSbusEslintConfig}. */
+export interface SbusPureElementFilesOptions {
+  /** Glob patterns for pure element modules outside `define/`. */
+  readonly files: readonly string[];
+  /** Glob patterns excluded from `sbus/no-custom-element-define`. Defaults to test, spec, and `.d.ts` files. */
+  readonly ignores?: readonly string[];
 }
 
 /** Options configuring {@link createSbusEslintConfig}. */
@@ -108,6 +167,16 @@ export interface SbusEslintConfigOptions {
    * Pass `{ enabled: false }` to disable.
    */
   readonly customElementLint?: ValidCustomElementBindingsOptions & { readonly enabled?: boolean };
+  /** Declarative resolved-path import boundaries enforced via `sbus/import-boundaries`. */
+  readonly boundaries?: readonly SbusBoundaryLayerRule[];
+  /** Restricts `ImportExpression` (`import(...)`) to approved lazy-loading entry points. */
+  readonly disallowDynamicImports?: SbusDisallowDynamicImportsOptions;
+  /** Bans DOM/browser globals and clears `globals.browser` entries on matched zero-DOM files. */
+  readonly noDomGlobals?: SbusNoDomGlobalsOptions;
+  /** Enforces `sbus/no-grab-bag-filenames` (bans `*-helpers.*` / `*-sections.*` by default). */
+  readonly bannedFilenamePatterns?: SbusBannedFilenamePatternsOptions | boolean;
+  /** Bans `@customElement(...)` and `customElements.define(...)` in pure element modules. */
+  readonly pureElementFiles?: SbusPureElementFilesOptions;
 }
 
 const spdxHeaderRule: Rule.RuleModule = {
@@ -270,15 +339,27 @@ const requireDocCommentsRule: Rule.RuleModule = {
   },
 };
 
-/** ESLint plugin exporting `sbus/spdx-header`, `sbus/no-host-context`, `sbus/require-doc-comments`, and `sbus/valid-custom-element-bindings`. */
+/** ESLint plugin exporting all `sbus/*` rules. */
 export const sbusEslintPlugin: ESLint.Plugin = {
   rules: {
     'spdx-header': spdxHeaderRule,
     'no-host-context': noHostContextRule,
     'require-doc-comments': requireDocCommentsRule,
     'valid-custom-element-bindings': validCustomElementBindingsRule,
+    'import-boundaries': importBoundariesRule,
+    'no-grab-bag-filenames': noGrabBagFilenamesRule,
+    'no-custom-element-define': noCustomElementDefineRule,
   },
 };
+
+const DEFAULT_SOURCE_FILES: readonly string[] = [
+  'src/**/*.{ts,tsx,js,jsx,mjs}',
+  'main.ts',
+  'app/src/**/*.{ts,tsx,js,jsx,mjs}',
+  'apps/*/src/**/*.{ts,tsx,js,jsx,mjs}',
+  'apps/*/main.ts',
+  'packages/*/src/**/*.{ts,tsx,js,jsx,mjs}',
+];
 
 const DEFAULT_IGNORES: readonly string[] = [
   '**/node_modules/**',
@@ -432,6 +513,91 @@ export function createSbusEslintConfig(options: SbusEslintConfigOptions): Linter
             skipComments: maxLinesSkipComments,
           },
         ],
+      },
+    });
+  }
+
+  if (options.boundaries && options.boundaries.length > 0) {
+    configs.push({
+      files: ['**/*.{ts,tsx,js,jsx,mjs,cjs}'],
+      rules: {
+        'sbus/import-boundaries': ['error', { rules: [...options.boundaries] }],
+      },
+    });
+  }
+
+  if (options.disallowDynamicImports) {
+    const dynOpts = options.disallowDynamicImports;
+    const dynFiles = dynOpts.files ?? DEFAULT_SOURCE_FILES;
+    if (dynFiles.length > 0) {
+      configs.push({
+        files: [...dynFiles],
+        ignores: [
+          ...(dynOpts.ignores ?? DEFAULT_DOC_COMMENT_IGNORES),
+          ...(dynOpts.allowFiles ?? []),
+        ],
+        rules: {
+          'no-restricted-syntax': [
+            'error',
+            {
+              selector: 'ImportExpression',
+              message:
+                dynOpts.message ??
+                'Dynamic import() is restricted to approved lazy-loading entry points.',
+            },
+          ],
+        },
+      });
+    }
+  }
+
+  if (options.noDomGlobals && options.noDomGlobals.files.length > 0) {
+    const browserGlobalsOff: Linter.Globals = Object.fromEntries(
+      Object.keys(options.globals.browser).map((k) => [k, 'off']),
+    );
+    configs.push({
+      files: [...options.noDomGlobals.files],
+      ...(options.noDomGlobals.ignores && options.noDomGlobals.ignores.length > 0
+        ? { ignores: [...options.noDomGlobals.ignores] }
+        : {}),
+      languageOptions: {
+        globals: browserGlobalsOff,
+      },
+      rules: {
+        'no-restricted-globals': [
+          'error',
+          ...DOM_RESTRICTED_GLOBALS.map((name) => ({
+            name,
+            message: `DOM/browser global '${name}' is forbidden in zero-DOM modules.`,
+          })),
+        ],
+      },
+    });
+  }
+
+  if (options.bannedFilenamePatterns) {
+    const bannedOpts =
+      typeof options.bannedFilenamePatterns === 'object' ? options.bannedFilenamePatterns : {};
+    const bannedFiles = bannedOpts.files ?? DEFAULT_SOURCE_FILES;
+    if (bannedFiles.length > 0) {
+      configs.push({
+        files: [...bannedFiles],
+        ignores: [...(bannedOpts.ignores ?? DEFAULT_DOC_COMMENT_IGNORES)],
+        rules: {
+          'sbus/no-grab-bag-filenames': bannedOpts.patterns
+            ? ['error', { patterns: [...bannedOpts.patterns] }]
+            : 'error',
+        },
+      });
+    }
+  }
+
+  if (options.pureElementFiles && options.pureElementFiles.files.length > 0) {
+    configs.push({
+      files: [...options.pureElementFiles.files],
+      ignores: [...(options.pureElementFiles.ignores ?? DEFAULT_DOC_COMMENT_IGNORES)],
+      rules: {
+        'sbus/no-custom-element-define': 'error',
       },
     });
   }

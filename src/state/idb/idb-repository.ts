@@ -15,7 +15,7 @@ import {
   openReadwriteTx,
   resolveRecordKey,
   resolveStoreKeyPath,
-} from './idb-helpers.js';
+} from './idb-transactions.js';
 import type {
   IdbDatabaseLike,
   IdbFactoryLike,

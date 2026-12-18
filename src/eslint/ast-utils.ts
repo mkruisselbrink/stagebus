@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 /**
- * Low-level TypeScript AST helpers used by `custom-element-extractor.ts` to extract
+ * Low-level TypeScript AST utilities used by `custom-element-extractor.ts` to extract
  * reactive properties, dispatched events, JSDoc `@fires` tags, Shadow DOM `<slot>`s,
  * import aliases, and class inheritance names without invoking the type checker.
  */

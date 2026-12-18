@@ -1,8 +1,9 @@
 // Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
+import path from 'node:path';
 import js from '@eslint/js';
-import { Linter } from 'eslint';
+import { ESLint, Linter } from 'eslint';
 import prettierConfig from 'eslint-config-prettier';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
@@ -253,5 +254,373 @@ describe('stagebus/eslint', () => {
       consistentTypeImports: 'off',
     });
     expect(linter.verify(sixLinesWithComments, offConfig, { filename: 'src/off.ts' })).toEqual([]);
+  });
+
+  describe('known-bad probe fixtures against stagebus/eslint.config.js', () => {
+    const repoRoot = path.resolve(import.meta.dirname, '../..');
+    const eslint = new ESLint({
+      cwd: repoRoot,
+      overrideConfigFile: path.join(repoRoot, 'eslint.config.js'),
+    });
+
+    const header = [
+      '// Copyright (C) 2026 StageBus Contributors',
+      '// SPDX-License-Identifier: MIT',
+      '/** Probe fixture. */',
+    ].join('\n');
+
+    async function lintProbe(relPath: string, body: string) {
+      const code = `${header}\n${body}\n`;
+      const [result] = await eslint.lintText(code, {
+        filePath: path.join(repoRoot, relPath),
+      });
+      return result?.messages ?? [];
+    }
+
+    it('blocks disallowed cross-layer imports across contracts, utils, state, pwa/sw, ui, and charts', async () => {
+      const probes: readonly { readonly file: string; readonly code: string }[] = [
+        {
+          file: 'src/contracts/wss/probe.ts',
+          code: "import { announce } from '../../ui/controllers/announce.js';\nexport const p = announce;",
+        },
+        {
+          file: 'src/contracts/wss/probe-charts.ts',
+          code: "import { freqToX } from '../../charts/coord-math.js';\nexport const p = freqToX;",
+        },
+        {
+          file: 'src/utils/probe.ts',
+          code: "import { announce } from '../ui/controllers/announce.js';\nexport const p = announce;",
+        },
+        {
+          file: 'src/state/probe.ts',
+          code: "import { announce } from '../ui/controllers/announce.js';\nexport const p = announce;",
+        },
+        {
+          file: 'src/pwa/sw/probe.ts',
+          code: "import { registerAppServiceWorker } from '../client/register-sw.js';\nexport const p = registerAppServiceWorker;",
+        },
+        {
+          file: 'src/pwa/sw/probe-ui.ts',
+          code: "import { announce } from '../../ui/controllers/announce.js';\nexport const p = announce;",
+        },
+        {
+          file: 'src/ui/probe.ts',
+          code: "import { verifyCujDocs } from '../doc-tools/cuj/cuj-docs.js';\nexport const p = verifyCujDocs;",
+        },
+        {
+          file: 'src/ui/probe-vite.ts',
+          code: "import { createSbusPwaPlugin } from '../pwa/vite/vite-pwa-plugin.js';\nexport const p = createSbusPwaPlugin;",
+        },
+        {
+          file: 'src/charts/probe.ts',
+          code: "import { verifyCujDocs } from '../doc-tools/cuj/cuj-docs.js';\nexport const p = verifyCujDocs;",
+        },
+        {
+          file: 'src/charts/probe-vite.ts',
+          code: "import { createSbusPwaPlugin } from '../pwa/vite/vite-pwa-plugin.js';\nexport const p = createSbusPwaPlugin;",
+        },
+      ];
+
+      for (const probe of probes) {
+        const msgs = await lintProbe(probe.file, probe.code);
+        expect(msgs.some((m) => m.ruleId === 'sbus/import-boundaries' && m.severity === 2)).toBe(
+          true,
+        );
+      }
+    });
+
+    it('bans DOM globals in zero-DOM modules while allowing browser helpers url-search-sync and workspace-autosave', async () => {
+      const badDomProbes: readonly { readonly file: string; readonly code: string }[] = [
+        {
+          file: 'src/contracts/wss/probe.ts',
+          code: '/** Reads width. */\nexport function readWidth(): number {\n  return window.innerWidth;\n}',
+        },
+        {
+          file: 'src/dsp/probe.ts',
+          code: '/** Reads title. */\nexport function readTitle(): string {\n  return document.title;\n}',
+        },
+        {
+          file: 'src/state/reactive-undo-store.ts',
+          code: "/** Reads storage. */\nexport function readKey(): string | null {\n  return localStorage.getItem('k');\n}",
+        },
+        {
+          file: 'src/pwa/sw/probe.ts',
+          code: '/** Reads href. */\nexport function readHref(): string {\n  return window.location.href;\n}',
+        },
+      ];
+
+      for (const probe of badDomProbes) {
+        const msgs = await lintProbe(probe.file, probe.code);
+        const ruleIds = msgs.map((m) => m.ruleId);
+        expect(ruleIds.some((id) => id === 'no-restricted-globals' || id === 'no-undef')).toBe(
+          true,
+        );
+      }
+
+      // Browser helpers in src/state/ must remain unrestricted
+      const urlSyncMsgs = await lintProbe(
+        'src/state/url-search-sync.ts',
+        '/** Reads search. */\nexport function readSearch(): string {\n  return window.location.search;\n}',
+      );
+      expect(urlSyncMsgs.filter((m) => m.severity === 2)).toEqual([]);
+
+      const autosaveMsgs = await lintProbe(
+        'src/state/workspace-autosave.ts',
+        "/** Reads storage. */\nexport function readAutosave(): string | null {\n  return localStorage.getItem('ws');\n}",
+      );
+      expect(autosaveMsgs.filter((m) => m.severity === 2)).toEqual([]);
+    });
+
+    it('bans @customElement and customElements.define in pure UI/audio-ui/charts files while allowing define/', async () => {
+      const decoratorMsgs = await lintProbe(
+        'src/ui/overlays/probe.ts',
+        "/** Probe element. */\n@customElement('x-probe')\nexport class ProbeEl {}",
+      );
+      expect(decoratorMsgs.some((m) => m.ruleId === 'sbus/no-custom-element-define')).toBe(true);
+
+      const defineMsgs = await lintProbe(
+        'src/ui/overlays/probe-define.ts',
+        "/** Probe element. */\nexport class ProbeEl extends HTMLElement {}\ncustomElements.define('x-probe', ProbeEl);",
+      );
+      expect(defineMsgs.some((m) => m.ruleId === 'sbus/no-custom-element-define')).toBe(true);
+
+      const audioUiMsgs = await lintProbe(
+        'src/audio-ui/probe.ts',
+        "/** Probe audio element. */\nexport class ProbeAudioEl extends HTMLElement {}\ncustomElements.define('x-audio-probe', ProbeAudioEl);",
+      );
+      expect(audioUiMsgs.some((m) => m.ruleId === 'sbus/no-custom-element-define')).toBe(true);
+
+      const defineAllowedMsgs = await lintProbe(
+        'src/define/probe.ts',
+        "/** Register probe. */\nexport class ProbeDefEl extends HTMLElement {}\ncustomElements.define('x-def-probe', ProbeDefEl);",
+      );
+      expect(defineAllowedMsgs.filter((m) => m.severity === 2)).toEqual([]);
+    });
+
+    it('bans grab-bag filenames, dynamic ImportExpression outside approved loaders, and SPDX holder mismatches', async () => {
+      const helpersMsgs = await lintProbe(
+        'src/utils/foo-helpers.ts',
+        '/** Value. */\nexport const v = 1;',
+      );
+      expect(helpersMsgs.some((m) => m.ruleId === 'sbus/no-grab-bag-filenames')).toBe(true);
+
+      const sectionsMsgs = await lintProbe(
+        'src/ui/foo-sections.ts',
+        '/** Value. */\nexport const v = 1;',
+      );
+      expect(sectionsMsgs.some((m) => m.ruleId === 'sbus/no-grab-bag-filenames')).toBe(true);
+
+      const dynImportMsgs = await lintProbe(
+        'src/utils/probe-dyn.ts',
+        "/** Dynamic loader. */\nexport async function loadProbe(): Promise<unknown> {\n  return import('./id.js');\n}",
+      );
+      expect(dynImportMsgs.some((m) => m.ruleId === 'no-restricted-syntax')).toBe(true);
+
+      const approvedDynImportMsgs = await lintProbe(
+        'src/ui/controllers/lazy-load.ts',
+        "/** Approved loader. */\nexport async function loadApproved(): Promise<unknown> {\n  return import('./announce.js');\n}",
+      );
+      expect(approvedDynImportMsgs.some((m) => m.ruleId === 'no-restricted-syntax')).toBe(false);
+
+      // SPDX holder mismatch fails and match passes under stagebus/eslint.config.js
+      const badHolderCode = [
+        '// Copyright (C) 2026 WebSoundTools Contributors',
+        '// SPDX-License-Identifier: MIT',
+        '/** Probe. */',
+        'export const x = 1;',
+      ].join('\n');
+      const [badHolderResult] = await eslint.lintText(badHolderCode, {
+        filePath: path.join(repoRoot, 'src/utils/holder-probe.ts'),
+      });
+      expect(badHolderResult?.messages.some((m) => m.ruleId === 'sbus/spdx-header')).toBe(true);
+
+      const goodHolderMsgs = await lintProbe(
+        'src/utils/holder-probe.ts',
+        '/** Value. */\nexport const x = 1;',
+      );
+      expect(goodHolderMsgs.filter((m) => m.severity === 2)).toEqual([]);
+    });
+
+    it('supports isolateSiblings, Vite ?worker query stripping, and allowTypeImports in createSbusEslintConfig', async () => {
+      const featureConfig = createSbusEslintConfig({
+        js,
+        tseslint,
+        globals,
+        prettierConfig,
+        boundaries: [
+          {
+            from: ['src/features/'],
+            isolateSiblings: { root: 'src/features' },
+            disallowResolved: [
+              {
+                prefix: 'src/threads/dsp.worker.ts',
+                message: 'Workers are restricted.',
+                allowTypeImports: true,
+              },
+            ],
+          },
+        ],
+      });
+      const featureEslint = new ESLint({
+        cwd: repoRoot,
+        overrideConfigFile: true,
+        overrideConfig: featureConfig,
+      });
+
+      // Sibling feature import across 3 levels of ../ fails
+      const [siblingRes] = await featureEslint.lintText(
+        "import { y } from '../../../other/sub/mod.js';\nexport const x = y;\n",
+        { filePath: path.join(repoRoot, 'src/features/alpha/deep/nested/file.ts') },
+      );
+      expect(siblingRes?.messages.some((m) => m.ruleId === 'sbus/import-boundaries')).toBe(true);
+
+      // Vite ?worker import fails
+      const [workerRes] = await featureEslint.lintText(
+        "import WorkerCtor from '../../threads/dsp.worker.ts?worker';\nexport const w = WorkerCtor;\n",
+        { filePath: path.join(repoRoot, 'src/features/alpha/file.ts') },
+      );
+      expect(workerRes?.messages.some((m) => m.ruleId === 'sbus/import-boundaries')).toBe(true);
+
+      // Type-only import passes when allowTypeImports: true
+      const [typeRes] = await featureEslint.lintText(
+        "import type { WorkerMsg } from '../../threads/dsp.worker.js';\nexport type M = WorkerMsg;\n",
+        { filePath: path.join(repoRoot, 'src/features/alpha/file.ts') },
+      );
+      expect(typeRes?.messages.filter((m) => m.severity === 2)).toEqual([]);
+    });
+
+    it('blocks depth-4 relatives, export *, export type (when disallowed), import().then(), ?worker&url, Windows separators, and noDomGlobals leakage', async () => {
+      const probeConfig = createSbusEslintConfig({
+        js,
+        tseslint,
+        globals,
+        prettierConfig,
+        boundaries: [
+          {
+            from: ['src/features/'],
+            isolateSiblings: { root: 'src/features' },
+            disallowResolved: [
+              {
+                prefix: 'src/threads/dsp.worker.ts',
+                message: 'Workers are restricted.',
+                allowTypeImports: true,
+              },
+              {
+                prefix: 'src/ui/',
+                message: 'UI is restricted.',
+              },
+            ],
+          },
+          {
+            from: ['src\\win\\'],
+            isolateSiblings: { root: 'src\\win' },
+            disallowResolved: [{ prefix: 'src\\ui\\', message: 'Win UI is restricted.' }],
+          },
+        ],
+        disallowDynamicImports: {
+          files: ['src/**/*.ts'],
+          allowFiles: ['src/features/allowed/loader.ts'],
+        },
+        noDomGlobals: {
+          files: ['src/zero-dom/**'],
+        },
+        pureElementFiles: {
+          files: ['src/ui/**/*.ts'],
+        },
+      });
+
+      const probeEslint = new ESLint({
+        cwd: repoRoot,
+        overrideConfigFile: true,
+        overrideConfig: probeConfig,
+      });
+
+      // Depth-4 relative path across sibling folders (including a new hypothetical folder)
+      const [depth4Sibling] = await probeEslint.lintText(
+        "import { y } from '../../../../new-hypothetical/sub/mod.js';\nexport const x = y;\n",
+        { filePath: path.join(repoRoot, 'src/features/alpha/d1/d2/d3/file.ts') },
+      );
+      expect(depth4Sibling?.messages.some((m) => m.ruleId === 'sbus/import-boundaries')).toBe(true);
+
+      // export * from disallowed layer
+      const [exportAll] = await probeEslint.lintText("export * from '../../ui/index.js';\n", {
+        filePath: path.join(repoRoot, 'src/features/alpha/file.ts'),
+      });
+      expect(exportAll?.messages.some((m) => m.ruleId === 'sbus/import-boundaries')).toBe(true);
+
+      // export type { ... } from disallowed layer fails when allowTypeImports is not set, passes when true
+      const [exportTypeDisallowed] = await probeEslint.lintText(
+        "export type { SbusModal } from '../../ui/overlays/sbus-modal.js';\n",
+        { filePath: path.join(repoRoot, 'src/features/alpha/file.ts') },
+      );
+      expect(
+        exportTypeDisallowed?.messages.some((m) => m.ruleId === 'sbus/import-boundaries'),
+      ).toBe(true);
+
+      const [exportTypeAllowed] = await probeEslint.lintText(
+        "export type { WorkerMsg } from '../../threads/dsp.worker.js';\n",
+        { filePath: path.join(repoRoot, 'src/features/alpha/file.ts') },
+      );
+      expect(exportTypeAllowed?.messages.filter((m) => m.severity === 2)).toEqual([]);
+
+      // Mixed type + value re-export still fails even when allowTypeImports is true
+      const [exportMixed] = await probeEslint.lintText(
+        "export { type WorkerMsg, startWorker } from '../../threads/dsp.worker.js';\n",
+        { filePath: path.join(repoRoot, 'src/features/alpha/file.ts') },
+      );
+      expect(exportMixed?.messages.some((m) => m.ruleId === 'sbus/import-boundaries')).toBe(true);
+
+      // import('...').then(...) hits both sbus/import-boundaries and disallowDynamicImports
+      const [dynThen] = await probeEslint.lintText(
+        "export const p = import('../../ui/index.js').then((m) => m);\n",
+        { filePath: path.join(repoRoot, 'src/features/alpha/file.ts') },
+      );
+      expect(dynThen?.messages.some((m) => m.ruleId === 'sbus/import-boundaries')).toBe(true);
+      expect(dynThen?.messages.some((m) => m.ruleId === 'no-restricted-syntax')).toBe(true);
+
+      // ?worker&url suffix is stripped before resolving
+      const [workerUrl] = await probeEslint.lintText(
+        "import WorkerUrl from '../../threads/dsp.worker.ts?worker&url';\nexport const u = WorkerUrl;\n",
+        { filePath: path.join(repoRoot, 'src/features/alpha/file.ts') },
+      );
+      expect(workerUrl?.messages.some((m) => m.ruleId === 'sbus/import-boundaries')).toBe(true);
+
+      // Windows backslash patterns normalize properly
+      const [winPattern] = await probeEslint.lintText(
+        "import { b } from '../beta/mod.js';\nimport { u } from '../../ui/index.js';\nexport { b, u };\n",
+        { filePath: path.join(repoRoot, 'src/win/alpha/file.ts') },
+      );
+      expect(
+        winPattern?.messages.filter((m) => m.ruleId === 'sbus/import-boundaries'),
+      ).toHaveLength(2);
+
+      // noDomGlobals clears globals.browser ('off') and bans document/window/localStorage/navigator
+      const zeroDomResolved = (await probeEslint.calculateConfigForFile(
+        path.join(repoRoot, 'src/zero-dom/pure.ts'),
+      )) as Linter.Config;
+      expect(zeroDomResolved.languageOptions?.globals?.document).toBe('off');
+      expect(zeroDomResolved.languageOptions?.globals?.window).toBe('off');
+      expect(zeroDomResolved.languageOptions?.globals?.localStorage).toBe('off');
+      expect(zeroDomResolved.languageOptions?.globals?.navigator).toBe('off');
+
+      const [domLeak] = await probeEslint.lintText(
+        "export const read = () => [document.title, window.innerWidth, localStorage.getItem('k'), navigator.userAgent];\n",
+        { filePath: path.join(repoRoot, 'src/zero-dom/pure.ts') },
+      );
+      expect(domLeak?.messages.filter((m) => m.ruleId === 'no-restricted-globals')).toHaveLength(4);
+
+      // sbus/no-custom-element-define catches window.customElements.define, computed ['define'], and namespaced decorator
+      const [defineVariants] = await probeEslint.lintText(
+        [
+          'export class El extends HTMLElement {}',
+          "window.customElements.define('x-win', El);",
+          "customElements['define']('x-comp', El);",
+        ].join('\n'),
+        { filePath: path.join(repoRoot, 'src/ui/probe-variants.ts') },
+      );
+      expect(
+        defineVariants?.messages.filter((m) => m.ruleId === 'sbus/no-custom-element-define'),
+      ).toHaveLength(2);
+    });
   });
 });

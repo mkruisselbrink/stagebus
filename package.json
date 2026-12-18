@@ -15,9 +15,7 @@
   ],
   "sideEffects": [
     "./dist/define/*.js",
-    "./dist/ui/index.js",
     "./dist/ui/all.js",
-    "./dist/audio-ui/index.js",
     "./dist/audio-ui/all.js"
   ],
   "exports": {
@@ -69,6 +67,10 @@
     "./ui/controllers": {
       "types": "./dist/ui/controllers/index.d.ts",
       "import": "./dist/ui/controllers/index.js"
+    },
+    "./ui/lazy-load": {
+      "types": "./dist/ui/controllers/lazy-load.d.ts",
+      "import": "./dist/ui/controllers/lazy-load.js"
     },
     "./ui/toast-controller": {
       "types": "./dist/ui/controllers/toast-controller.d.ts",
@@ -201,7 +203,8 @@
   },
   "scripts": {
     "prepare": "npm run build",
-    "build": "tsc -p tsconfig.build.json && node scripts/build-element-manifest.mjs",
+    "clean": "node -e \"import('node:fs').then(fs => fs.rmSync('dist', { recursive: true, force: true }))\"",
+    "build": "npm run clean && tsc -p tsconfig.build.json && node scripts/build-element-manifest.mjs",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint .",
     "test": "vitest run",

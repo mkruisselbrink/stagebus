@@ -10,7 +10,6 @@ import { LitElement, css, html, nothing, type TemplateResult } from 'lit';
 import { property } from 'lit/decorators.js';
 import { sbusControlsCss } from '../styles/controls.css.js';
 import { sbusTokensCss } from '../styles/tokens.css.js';
-import './sbus-modal.js';
 
 /** Documentation or external resource link card entry rendered in `SbusHelpModal`. */
 export interface HelpResourceLink {
