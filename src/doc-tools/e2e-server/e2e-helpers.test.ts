@@ -6,12 +6,9 @@ import os from 'node:os';
 import path from 'node:path';
 import type { BrowserContext, Page } from '@playwright/test';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  resolveE2eServer,
-  startVitePreviewServer,
-  validateRegisteredScenes,
-} from './e2e-helpers.js';
+import { resolveE2eServer, startVitePreviewServer } from './e2e-server.js';
 import { SbusPageDriverBase } from './page-driver.js';
+import { validateRegisteredScenes } from './scene-validation.js';
 
 describe('e2e-helpers', () => {
   const originalCi = process.env.CI;

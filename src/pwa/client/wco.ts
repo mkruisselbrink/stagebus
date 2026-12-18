@@ -1,4 +1,4 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 /**
@@ -8,6 +8,7 @@
  * while tracking live titlebar geometry changes (`geometrychange` + `display-mode` media query).
  */
 
+/** Minimal `DOMRect` structural interface describing the WCO titlebar area bounds. */
 export interface TitlebarAreaRectLike {
   readonly x: number;
   readonly y: number;

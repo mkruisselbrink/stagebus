@@ -10,13 +10,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
+import type { ScreenshotTheme } from '../spec/types.js';
 import {
   collectDeclaredCujShots,
   writeCujDocs,
   type CujDomainSuiteDoc,
   type RenderCujDocsOptions,
 } from './cuj-docs.js';
-import type { ScreenshotTheme } from './screenshot-spec.js';
 
 /** Named viewport preset supported by {@link createCujRunner}. */
 export type CujViewportPreset = 'desktop' | 'mobile';

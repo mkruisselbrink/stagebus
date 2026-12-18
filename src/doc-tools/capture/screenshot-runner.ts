@@ -13,12 +13,8 @@ import {
   assertNoHorizontalOverflow,
   captureDocScreenshot,
   type HorizontalOverflowOptions,
-} from './annotation-overlay.js';
-import type {
-  MarkdownScreenshotSpec,
-  ScreenshotStepSpec,
-  ScreenshotTheme,
-} from './screenshot-spec.js';
+} from '../overlay/annotation-overlay.js';
+import type { MarkdownScreenshotSpec, ScreenshotStepSpec, ScreenshotTheme } from '../spec/types.js';
 
 /** Runtime context passed to custom `setup:` and `custom:` step handlers. */
 export interface ScreenshotRunnerContext {

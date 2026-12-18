@@ -1,8 +1,9 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 /**
- * Client-side Service Worker registration, update staging, and Window Controls Overlay re-exports.
+ * Client-side Service Worker registration, staged update observation,
+ * persistent storage requests, and online/offline status subscription (`stagebus/pwa/client`).
  */
 
 /** Minimal Service Worker instance contract used for lifecycle state and `SKIP_WAITING` messaging. */
@@ -113,25 +114,6 @@ export function resetStagedServiceWorkerUpdateForTests(): void {
   stagedApplyUpdate = null;
   updateObservers.clear();
 }
-
-export {
-  getWindowControlsOverlaySnapshot,
-  observeWindowControlsOverlay,
-  type MediaQueryListLike,
-  type TitlebarAreaRectLike,
-  type WcoEnvironmentLike,
-  type WindowControlsOverlayLike,
-  type WindowControlsOverlaySnapshot,
-} from './wco.js';
-
-export {
-  ScreenWakeLockController,
-  type ScreenWakeLockOptions,
-  type VisibilityDocumentLike,
-  type VisibilityStateLike,
-  type WakeLockApiLike,
-  type WakeLockSentinelLike,
-} from './wake-lock.js';
 
 /** Minimal `navigator.storage` contract for persistent storage requests. */
 export interface StorageManagerLike {

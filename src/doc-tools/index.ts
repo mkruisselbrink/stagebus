@@ -12,21 +12,23 @@
  * `@playwright/test` at module evaluation time.
  */
 
-export * from './screenshot-spec.js';
-export * from './annotation-overlay.js';
-export * from './screenshot-runner.js';
-export * from './page-driver.js';
-export * from './e2e-helpers.js';
-export * from './session-helpers.js';
-export * from './pwa-manifest-screenshots.js';
-export * from './cuj-runner.js';
-export * from './cuj-docs.js';
-export * from './slice-screenshot.js';
+export * from './spec/types.js';
+export * from './spec/screenshot-spec.js';
+export * from './overlay/annotation-overlay.js';
+export * from './capture/screenshot-runner.js';
+export * from './capture/scene-capture.js';
+export * from './capture/pwa-manifest-screenshots.js';
+export * from './capture/slice-screenshot.js';
+export * from './cuj/cuj-runner.js';
+export * from './cuj/cuj-docs.js';
+export * from './e2e-server/e2e-server.js';
+export * from './e2e-server/scene-validation.js';
+export * from './e2e-server/page-driver.js';
 export {
   validateDocImagesAcrossFiles,
   validateDocsIntegrity,
   type DocsIntegrityIssue,
   type DocsIntegrityOptions,
   type ValidateDocImagesOptions,
-} from './docs-integrity.js';
+} from './docs-integrity/docs-integrity.js';
 export type { E2eCoverageFixtureOptions } from './e2e-coverage-fixture.js';

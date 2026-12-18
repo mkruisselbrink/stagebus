@@ -8,8 +8,8 @@
 
 import path from 'node:path';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
-import { captureDocScreenshot } from './annotation-overlay.js';
-import type { MarkdownScreenshotSpec } from './screenshot-spec.js';
+import { captureDocScreenshot } from '../overlay/annotation-overlay.js';
+import type { MarkdownScreenshotSpec } from '../spec/types.js';
 
 /** Active Playwright browser context and page configured for 2x Retina captures. */
 export interface RetinaSession {

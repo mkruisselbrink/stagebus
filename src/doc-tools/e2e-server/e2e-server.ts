@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 
 /**
- * Zero-Playwright-runtime E2E and documentation-script helpers: synchronous localhost port
- * resolution (`resolveE2eServer`), Vite preview server lifecycle (`startVitePreviewServer`),
- * and bidirectional Markdown screenshot scene validation (`validateRegisteredScenes`).
+ * Zero-Playwright-runtime E2E server helpers: synchronous localhost port
+ * resolution (`resolveE2eServer`) and Vite preview server lifecycle
+ * (`startVitePreviewServer`).
  */
 
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
@@ -151,29 +151,4 @@ export function startVitePreviewServer(
       }
     });
   });
-}
-
-/**
- * Validates a strict bidirectional match between `scene:` entries declared in Markdown
- * screenshot specs and `registeredSceneIds` implemented by a screenshot generator script.
- * Throws if any Markdown scene is unregistered or any registered scene has no Markdown spec.
- */
-export function validateRegisteredScenes(
-  specs: readonly { readonly scene?: string }[],
-  registeredSceneIds: Iterable<string>,
-): void {
-  const registered =
-    registeredSceneIds instanceof Set ? registeredSceneIds : new Set(registeredSceneIds);
-  const specScenes = new Set(specs.map((s) => s.scene).filter((s): s is string => Boolean(s)));
-
-  for (const scene of specScenes) {
-    if (!registered.has(scene)) {
-      throw new Error(`Unknown scene "${scene}" in Markdown <!-- screenshot --> spec`);
-    }
-  }
-  for (const reg of registered) {
-    if (!specScenes.has(reg)) {
-      throw new Error(`Registered scene "${reg}" has no Markdown <!-- screenshot --> spec`);
-    }
-  }
 }

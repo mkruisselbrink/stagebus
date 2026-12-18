@@ -4,13 +4,13 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
-  MAX_SCREENSHOT_STEPS,
   parseAllMarkdownScreenshotSpecs,
   parseMarkdownScreenshotSpecsFromString,
   parseMarkdownScreenshotSpecsInFile,
 } from './screenshot-spec.js';
+import { MAX_SCREENSHOT_STEPS } from './types.js';
 
 describe('screenshot-spec (hybrid declarative + imperative parser)', () => {
   it('parses declarative specs with url, theme, setup, steps, pwaCopy, testid, offset, and ok tone', () => {
@@ -321,6 +321,43 @@ describe('screenshot-spec (hybrid declarative + imperative parser)', () => {
       );
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it('loads yaml lazily and throws an actionable error when optional yaml peer is missing', async () => {
+    vi.resetModules();
+    const requireSpy = vi.fn(() => {
+      throw new Error("Cannot find module 'yaml'");
+    });
+    vi.doMock('node:module', () => ({
+      createRequire: () => requireSpy,
+    }));
+
+    try {
+      const mod = await import('./screenshot-spec.js');
+      const barrel = await import('../index.js');
+
+      // Importing doc-tools and parsing non-YAML Markdown must not load yaml
+      expect(typeof barrel.validateDocsIntegrity).toBe('function');
+      expect(
+        mod.parseMarkdownScreenshotSpecsFromString(
+          '# Plain Guide\n\nNo screenshot blocks here.\n',
+          '/repo/docs/plain.md',
+        ),
+      ).toEqual([]);
+      expect(requireSpy).not.toHaveBeenCalled();
+
+      // Parsing a <!-- screenshot --> block requires yaml and gives an actionable install hint
+      expect(() =>
+        mod.parseMarkdownScreenshotSpecsFromString(
+          ['<!-- screenshot', 'id: lazy-test', '-->', '![Shot](./shot.png)'].join('\n'),
+          '/repo/docs/guide.md',
+        ),
+      ).toThrow(/npm install -D yaml/);
+      expect(requireSpy).toHaveBeenCalledWith('yaml');
+    } finally {
+      vi.doUnmock('node:module');
+      vi.resetModules();
     }
   });
 });

@@ -1,9 +1,13 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ScreenWakeLockController,
+  getWindowControlsOverlaySnapshot,
+  observeWindowControlsOverlay,
+} from './index.js';
+import {
   observeServiceWorkerUpdate,
   registerOfflineServiceWorker,
   requestPersistentStorage,
@@ -97,9 +101,17 @@ describe('registerOfflineServiceWorker', () => {
     expect(() => subscribeOnlineStatus(() => {}, undefined)()).not.toThrow();
   });
 
-  it('re-exports ScreenWakeLockController from stagebus/pwa/client', () => {
+  it('re-exports ScreenWakeLockController and WCO helpers from stagebus/pwa/client', () => {
     const ctrl = new ScreenWakeLockController({ wakeLock: null, doc: null });
     expect(ctrl.isSupported).toBe(false);
+    expect(getWindowControlsOverlaySnapshot({})).toEqual({
+      visible: false,
+      x: 0,
+      y: 0,
+      width: 0,
+      height: 0,
+    });
+    expect(observeWindowControlsOverlay).toBeTypeOf('function');
   });
 
   it('resolves Service Worker scriptUrl and scope from baseUrl', async () => {

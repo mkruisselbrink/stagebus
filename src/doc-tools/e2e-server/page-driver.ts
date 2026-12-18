@@ -8,7 +8,7 @@
  */
 
 import type { BrowserContext, Locator, Page } from '@playwright/test';
-import { waitForLitUiSettled } from './screenshot-runner.js';
+import { waitForLitUiSettled } from '../capture/screenshot-runner.js';
 
 /**
  * Base class for Playwright page drivers in Lit/StageBus web applications.

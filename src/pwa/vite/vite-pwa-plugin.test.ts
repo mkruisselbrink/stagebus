@@ -13,6 +13,87 @@ import {
   sbusPwaPlugin,
 } from './vite-pwa-plugin.js';
 
+interface AliasEntry {
+  readonly find: string | RegExp;
+  readonly replacement: string;
+}
+
+/** Matches Vite's `resolve.alias` resolution order (`@rollup/plugin-alias` / Vite `matches()`). */
+function resolveViteAlias(aliases: readonly AliasEntry[], importee: string): string | undefined {
+  for (const entry of aliases) {
+    if (entry.find instanceof RegExp) {
+      if (entry.find.test(importee)) {
+        return importee.replace(entry.find, entry.replacement);
+      }
+      continue;
+    }
+    const prefix = entry.find.endsWith('/') ? entry.find : `${entry.find}/`;
+    if (importee === entry.find || importee.startsWith(prefix)) {
+      return importee.replace(entry.find, entry.replacement);
+    }
+  }
+  return undefined;
+}
+
+const EXPECTED_JS_SUBPATHS: ReadonlyArray<readonly [string, string]> = [
+  ['stagebus/utils', 'utils/index.ts'],
+  ['stagebus/utils/file-picker', 'utils/file-picker/index.ts'],
+  ['stagebus/state', 'state/index.ts'],
+  ['stagebus/pwa/client', 'pwa/client/index.ts'],
+  ['stagebus/pwa/sw', 'pwa/sw/sw-core.ts'],
+  ['stagebus/pwa/vite', 'pwa/vite/vite-pwa-plugin.ts'],
+  ['stagebus/pwa/wco', 'pwa/client/wco.ts'],
+  ['stagebus/ui', 'ui/index.ts'],
+  ['stagebus/ui/all', 'ui/all.ts'],
+  ['stagebus/ui/styles', 'ui/styles/index.ts'],
+  ['stagebus/ui/controllers', 'ui/controllers/index.ts'],
+  ['stagebus/ui/toast-controller', 'ui/controllers/toast-controller.ts'],
+  ['stagebus/ui/announce', 'ui/controllers/announce.ts'],
+  ['stagebus/ui/combobox', 'ui/controls/index.ts'],
+  ['stagebus/ui/icons', 'ui/icons/sbus-icons.ts'],
+  ['stagebus/ui/inspector', 'ui/inspector/field-primitives.ts'],
+  ['stagebus/ui/keyboard', 'ui/keyboard/shortcut-router.ts'],
+  ['stagebus/ui/modal', 'ui/overlays/sbus-modal.ts'],
+  ['stagebus/ui/toast', 'ui/overlays/sbus-toast.ts'],
+  ['stagebus/ui/confirm-dialog', 'ui/overlays/sbus-confirm-dialog.ts'],
+  ['stagebus/ui/help-modal', 'ui/overlays/sbus-help-modal.ts'],
+  ['stagebus/ui/status-banner', 'ui/overlays/sbus-status-banner.ts'],
+  ['stagebus/ui/popover', 'ui/overlays/sbus-popover.ts'],
+  ['stagebus/ui/entity-tree', 'ui/tree/entity-tree.ts'],
+  ['stagebus/doc-tools', 'doc-tools/index.ts'],
+  ['stagebus/doc-tools/e2e-coverage-fixture', 'doc-tools/e2e-coverage-fixture.ts'],
+  ['stagebus/eslint', 'eslint/index.ts'],
+  ['stagebus/vitest', 'vitest/index.ts'],
+  ['stagebus/contracts', 'contracts/index.ts'],
+  ['stagebus/contracts/wss', 'contracts/wss/index.ts'],
+  ['stagebus/contracts/wss/validate-project', 'contracts/wss/validate-project.ts'],
+  ['stagebus/contracts/wss/validate-speaker', 'contracts/wss/validate-speaker.ts'],
+  ['stagebus/contracts/patch-manifest', 'contracts/patch-manifest/index.ts'],
+  ['stagebus/contracts/handoff', 'contracts/handoff/index.ts'],
+  ['stagebus/dsp', 'dsp/index.ts'],
+  ['stagebus/acoustics', 'acoustics/index.ts'],
+  ['stagebus/canvas', 'canvas/index.ts'],
+  ['stagebus/charts', 'charts/index.ts'],
+  ['stagebus/audio-ui', 'audio-ui/index.ts'],
+  ['stagebus/audio-ui/all', 'audio-ui/all.ts'],
+  ['stagebus/audio-ui/knob', 'audio-ui/sbus-knob.ts'],
+  ['stagebus/audio-ui/speaker-acoustics-card', 'audio-ui/sbus-speaker-acoustics-card.ts'],
+  ['stagebus/audio-ui/dsp-chain-editor', 'audio-ui/sbus-dsp-chain-editor.ts'],
+];
+
+const EXPECTED_DEFINE_TAGS = [
+  'sbus-chart-panel',
+  'sbus-confirm-dialog',
+  'sbus-dsp-chain-editor',
+  'sbus-entity-tree',
+  'sbus-help-modal',
+  'sbus-knob',
+  'sbus-modal',
+  'sbus-speaker-acoustics-card',
+  'sbus-status-banner',
+  'sbus-toast',
+] as const;
+
 describe('vite-pwa-plugin', () => {
   const originalLocalStagebus = process.env.LOCAL_STAGEBUS;
 
@@ -78,7 +159,7 @@ describe('vite-pwa-plugin', () => {
     expect(script).toContain('EXCLUDE_PATH_PREFIXES.some');
   });
 
-  it('sbusLocalDevPlugin returns undefined when LOCAL_STAGEBUS is unset and aliases local sources when set', () => {
+  it('sbusLocalDevPlugin returns undefined when LOCAL_STAGEBUS is unset and resolves every package subpath 1:1 when set', () => {
     const dummyEnv: ConfigEnv = { command: 'serve', mode: 'development' };
     delete process.env.LOCAL_STAGEBUS;
 
@@ -99,6 +180,17 @@ describe('vite-pwa-plugin', () => {
       fs.mkdirSync(appDir, { recursive: true });
       fs.mkdirSync(extraDir, { recursive: true });
 
+      for (const [, rel] of EXPECTED_JS_SUBPATHS) {
+        const target = path.join(localSbusDir, 'src', rel);
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.writeFileSync(target, '// stub\n', 'utf8');
+      }
+      for (const tag of EXPECTED_DEFINE_TAGS) {
+        const target = path.join(localSbusDir, 'src/define', `${tag}.ts`);
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.writeFileSync(target, '// stub\n', 'utf8');
+      }
+
       process.env.LOCAL_STAGEBUS = '../stagebus';
       const plugin = sbusLocalDevPlugin({ baseDir: appDir, allowDirs: [extraDir] });
       const hook = plugin.config as (cfg: UserConfig, env: ConfigEnv) => UserConfig | undefined;
@@ -108,29 +200,38 @@ describe('vite-pwa-plugin', () => {
       expect(result?.resolve?.dedupe).toEqual(['lit']);
       expect(result?.server?.fs?.allow).toEqual([appDir, localSbusDir, extraDir]);
 
-      const aliases = result?.resolve?.alias as { find: string | RegExp; replacement: string }[];
-      expect(aliases).toHaveLength(6);
-      expect(aliases.find((a) => a.find === 'stagebus/pwa/client')?.replacement).toBe(
-        path.join(localSbusDir, 'src/pwa/register-sw.ts'),
-      );
-      expect(aliases.find((a) => a.find === 'stagebus/pwa/sw')?.replacement).toBe(
-        path.join(localSbusDir, 'src/pwa/sw-core.ts'),
-      );
-      expect(aliases.find((a) => a.find === 'stagebus/pwa/vite')?.replacement).toBe(
-        path.join(localSbusDir, 'src/pwa/vite-pwa-plugin.ts'),
-      );
-      expect(aliases.find((a) => a.find === 'stagebus/pwa/wco')?.replacement).toBe(
-        path.join(localSbusDir, 'src/pwa/wco.ts'),
-      );
-      expect(
-        aliases.find((a) => a.find === 'stagebus/doc-tools/e2e-coverage-fixture')?.replacement,
-      ).toBe(path.join(localSbusDir, 'src/doc-tools/e2e-coverage-fixture.ts'));
+      const aliases = result?.resolve?.alias as AliasEntry[];
+      expect(aliases).toHaveLength(EXPECTED_JS_SUBPATHS.length + 1);
 
-      const wildcard = aliases.find((a) => a.find instanceof RegExp);
-      expect(wildcard).toBeDefined();
-      expect('stagebus/ui'.replace(wildcard!.find as RegExp, wildcard!.replacement)).toBe(
-        path.join(localSbusDir, 'src/ui/index.ts'),
-      );
+      for (const [subpath, expectedRel] of EXPECTED_JS_SUBPATHS) {
+        const resolved = resolveViteAlias(aliases, subpath);
+        const expectedAbs = path.join(localSbusDir, 'src', expectedRel);
+        expect(resolved, `subpath ${subpath}`).toBe(expectedAbs);
+        expect(fs.existsSync(resolved!), `file exists for ${subpath}`).toBe(true);
+      }
+
+      for (const tag of EXPECTED_DEFINE_TAGS) {
+        const subpath = `stagebus/define/${tag}`;
+        const resolved = resolveViteAlias(aliases, subpath);
+        const expectedAbs = path.join(localSbusDir, 'src/define', `${tag}.ts`);
+        expect(resolved, `subpath ${subpath}`).toBe(expectedAbs);
+        expect(fs.existsSync(resolved!), `file exists for ${subpath}`).toBe(true);
+      }
+
+      // Verify local pwa/* targets exist in the real repository src/ tree
+      const repoSrcDir = path.resolve(import.meta.dirname, '../..');
+      for (const subpath of [
+        'stagebus/pwa/client',
+        'stagebus/pwa/sw',
+        'stagebus/pwa/vite',
+        'stagebus/pwa/wco',
+      ]) {
+        const resolved = resolveViteAlias(aliases, subpath)!;
+        const relFromSrc = path.relative(path.join(localSbusDir, 'src'), resolved);
+        expect(fs.existsSync(path.join(repoSrcDir, relFromSrc)), `repo src/${relFromSrc}`).toBe(
+          true,
+        );
+      }
     } finally {
       fs.rmSync(tmpRoot, { recursive: true, force: true });
     }

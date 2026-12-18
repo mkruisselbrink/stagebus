@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { validateDocImagesAcrossFiles } from '../docs-integrity/docs-integrity.js';
 import {
   collectDeclaredCujShots,
   renderCujIndexMarkdown,
@@ -15,7 +16,6 @@ import {
   writeCujDocs,
   type CujDomainSuiteDoc,
 } from './cuj-docs.js';
-import { validateDocImagesAcrossFiles } from './docs-integrity.js';
 
 const SAMPLE_SUITES: readonly CujDomainSuiteDoc[] = [
   {

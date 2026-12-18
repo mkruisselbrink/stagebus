@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
 import type { Plugin } from 'vite';
-import type { OfflineCacheRoute } from './sw-core.js';
+import type { OfflineCacheRoute } from '../sw/sw-core.js';
 
 export type { OfflineCacheRoute };
 
@@ -22,6 +22,56 @@ export interface SbusLocalDevPluginOptions {
   /** Additional directories permitted by Vite's `server.fs.allow`. */
   readonly allowDirs?: readonly string[];
 }
+
+/**
+ * Ordered 1:1 `stagebus/*` subpath -> `src/*.ts` mappings (longer/more-specific keys before
+ * shorter prefixes so e.g. `stagebus/ui` never hijacks `stagebus/ui/styles`).
+ */
+const LOCAL_DEV_SUBPATH_TARGETS: ReadonlyArray<readonly [string, string]> = [
+  ['stagebus/contracts/wss/validate-project', 'contracts/wss/validate-project.ts'],
+  ['stagebus/contracts/wss/validate-speaker', 'contracts/wss/validate-speaker.ts'],
+  ['stagebus/contracts/patch-manifest', 'contracts/patch-manifest/index.ts'],
+  ['stagebus/contracts/handoff', 'contracts/handoff/index.ts'],
+  ['stagebus/contracts/wss', 'contracts/wss/index.ts'],
+  ['stagebus/contracts', 'contracts/index.ts'],
+  ['stagebus/doc-tools/e2e-coverage-fixture', 'doc-tools/e2e-coverage-fixture.ts'],
+  ['stagebus/doc-tools', 'doc-tools/index.ts'],
+  ['stagebus/utils/file-picker', 'utils/file-picker/index.ts'],
+  ['stagebus/utils', 'utils/index.ts'],
+  ['stagebus/pwa/client', 'pwa/client/index.ts'],
+  ['stagebus/pwa/sw', 'pwa/sw/sw-core.ts'],
+  ['stagebus/pwa/vite', 'pwa/vite/vite-pwa-plugin.ts'],
+  ['stagebus/pwa/wco', 'pwa/client/wco.ts'],
+  ['stagebus/ui/toast-controller', 'ui/controllers/toast-controller.ts'],
+  ['stagebus/ui/confirm-dialog', 'ui/overlays/sbus-confirm-dialog.ts'],
+  ['stagebus/ui/status-banner', 'ui/overlays/sbus-status-banner.ts'],
+  ['stagebus/ui/entity-tree', 'ui/tree/entity-tree.ts'],
+  ['stagebus/ui/controllers', 'ui/controllers/index.ts'],
+  ['stagebus/ui/help-modal', 'ui/overlays/sbus-help-modal.ts'],
+  ['stagebus/ui/inspector', 'ui/inspector/field-primitives.ts'],
+  ['stagebus/ui/keyboard', 'ui/keyboard/shortcut-router.ts'],
+  ['stagebus/ui/combobox', 'ui/controls/index.ts'],
+  ['stagebus/ui/announce', 'ui/controllers/announce.ts'],
+  ['stagebus/ui/popover', 'ui/overlays/sbus-popover.ts'],
+  ['stagebus/ui/styles', 'ui/styles/index.ts'],
+  ['stagebus/ui/modal', 'ui/overlays/sbus-modal.ts'],
+  ['stagebus/ui/toast', 'ui/overlays/sbus-toast.ts'],
+  ['stagebus/ui/icons', 'ui/icons/sbus-icons.ts'],
+  ['stagebus/ui/all', 'ui/all.ts'],
+  ['stagebus/ui', 'ui/index.ts'],
+  ['stagebus/audio-ui/speaker-acoustics-card', 'audio-ui/sbus-speaker-acoustics-card.ts'],
+  ['stagebus/audio-ui/dsp-chain-editor', 'audio-ui/sbus-dsp-chain-editor.ts'],
+  ['stagebus/audio-ui/knob', 'audio-ui/sbus-knob.ts'],
+  ['stagebus/audio-ui/all', 'audio-ui/all.ts'],
+  ['stagebus/audio-ui', 'audio-ui/index.ts'],
+  ['stagebus/state', 'state/index.ts'],
+  ['stagebus/eslint', 'eslint/index.ts'],
+  ['stagebus/vitest', 'vitest/index.ts'],
+  ['stagebus/dsp', 'dsp/index.ts'],
+  ['stagebus/acoustics', 'acoustics/index.ts'],
+  ['stagebus/canvas', 'canvas/index.ts'],
+  ['stagebus/charts', 'charts/index.ts'],
+];
 
 /**
  * Vite plugin that aliases `stagebus/*` imports directly to a local StageBus checkout's
@@ -47,18 +97,11 @@ export function sbusLocalDevPlugin(options: SbusLocalDevPluginOptions = {}): Plu
       return {
         resolve: {
           alias: [
-            { find: 'stagebus/pwa/client', replacement: path.join(localSrc, 'pwa/register-sw.ts') },
-            { find: 'stagebus/pwa/sw', replacement: path.join(localSrc, 'pwa/sw-core.ts') },
-            {
-              find: 'stagebus/pwa/vite',
-              replacement: path.join(localSrc, 'pwa/vite-pwa-plugin.ts'),
-            },
-            { find: 'stagebus/pwa/wco', replacement: path.join(localSrc, 'pwa/wco.ts') },
-            {
-              find: 'stagebus/doc-tools/e2e-coverage-fixture',
-              replacement: path.join(localSrc, 'doc-tools/e2e-coverage-fixture.ts'),
-            },
-            { find: /^stagebus\/([^/]+)$/, replacement: path.join(localSrc, '$1/index.ts') },
+            ...LOCAL_DEV_SUBPATH_TARGETS.map(([find, rel]) => ({
+              find,
+              replacement: path.join(localSrc, rel),
+            })),
+            { find: /^stagebus\/define\/(.+)$/, replacement: path.join(localSrc, 'define/$1.ts') },
           ],
           dedupe: ['lit'],
         },
@@ -138,29 +181,18 @@ export function buildServiceWorkerScript(
   const offlineCacheRoutes = options.offlineCacheRoutes ?? [];
   const wrapResponseHelper = crossOriginIsolation
     ? `function wrapResponse(response) {
-  if (!response || response.status === 0 || response.type === 'opaque') {
-    return response;
-  }
+  if (!response || response.status === 0 || response.type === 'opaque') return response;
   const coop = response.headers.get('Cross-Origin-Opener-Policy');
   const coep = response.headers.get('Cross-Origin-Embedder-Policy');
   const corp = response.headers.get('Cross-Origin-Resource-Policy');
-  if (
-    coop === 'same-origin' &&
-    coep === 'require-corp' &&
-    corp === 'same-origin' &&
-    !response.redirected
-  ) {
+  if (coop === 'same-origin' && coep === 'require-corp' && corp === 'same-origin' && !response.redirected) {
     return response;
   }
   const headers = new Headers(response.headers);
   headers.set('Cross-Origin-Opener-Policy', 'same-origin');
   headers.set('Cross-Origin-Embedder-Policy', 'require-corp');
   headers.set('Cross-Origin-Resource-Policy', 'same-origin');
-  return new Response(response.body, {
-    status: response.status,
-    statusText: response.statusText,
-    headers,
-  });
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }`
     : `function wrapResponse(response) {
   return response;
