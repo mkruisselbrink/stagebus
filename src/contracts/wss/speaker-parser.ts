@@ -13,7 +13,7 @@ import type {
   WssBalloonSymmetry,
   WssDirectivityBalloonJson,
   WssSpeakerJson,
-} from './wss-types.js';
+} from './types.js';
 
 const POLAR_TARGET_BANDS_HZ: readonly number[] = [250, 500, 1000, 2000, 4000, 8000];
 

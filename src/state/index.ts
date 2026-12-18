@@ -1,4 +1,4 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 /**
@@ -6,7 +6,18 @@
  */
 
 export * from './reactive-undo-store.js';
-export * from './idb-repository.js';
+export { StoragePersistenceError, type StoragePersistenceErrorOptions } from './idb/errors.js';
+export type {
+  IdbDatabaseLike,
+  IdbFactoryLike,
+  IdbRepositoryConfig,
+  IdbRepositoryOptions,
+  IdbStoreConfig,
+  InMemorySnapshotRepositoryConfig,
+  SnapshotRepository,
+} from './idb/types.js';
+export { InMemorySnapshotRepository } from './idb/in-memory-repository.js';
+export { IdbRepository } from './idb/idb-repository.js';
 export * from './workspace-autosave.js';
 export * from './debounced-autosave.js';
 export * from './url-search-sync.js';

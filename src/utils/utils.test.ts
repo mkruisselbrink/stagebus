@@ -13,6 +13,7 @@ import {
   normalizeInstant,
   poundsToKilograms,
   slugify,
+  slugifyFilename,
 } from './index.js';
 
 const UUID_V4_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -67,6 +68,15 @@ describe('stagebus/utils', () => {
     it('returns empty string or custom fallback when input has no alphanumerics', () => {
       expect(slugify('   ---   ')).toBe('');
       expect(slugify('***', 'item')).toBe('item');
+    });
+  });
+
+  describe('slugifyFilename', () => {
+    it('normalizes display names into kebab-case filenames and defaults fallback to "export"', () => {
+      expect(slugifyFilename('Main PA Left (12" Top)')).toBe('main-pa-left-12-top');
+      expect(slugifyFilename('Café Acoustique — Étage 2')).toBe('cafe-acoustique-etage-2');
+      expect(slugifyFilename('   ---   ')).toBe('export');
+      expect(slugifyFilename('***', 'venue-patch')).toBe('venue-patch');
     });
   });
 

@@ -7,6 +7,8 @@
  * zero-dependency runtime validators, and cross-origin URL handoff helpers (`stagebus/contracts`).
  */
 
+export type { ValidationIssue, ValidationResult } from './validation-types.js';
+
 export type {
   AcousticProfileSummary,
   PolarSliceCurve,
@@ -36,11 +38,13 @@ export type {
   WssSubArrayMode,
   WssVec3,
   WssVirtualMic,
-} from './wss-types.js';
+} from './wss/types.js';
 
-export { WSS_BUILTIN_SPEAKERS, getWssBuiltinSpeakerById } from './wss-builtins.js';
-export { buildAcousticProfileSummary, parseWssSpeakerJson } from './wss-speaker-parser.js';
-export { createGoldenWssProjectTemplate, extractWssSpeakerPositions } from './wss-positions.js';
+export { WSS_BUILTIN_SPEAKERS, getWssBuiltinSpeakerById } from './wss/builtins.js';
+export { buildAcousticProfileSummary, parseWssSpeakerJson } from './wss/speaker-parser.js';
+export { createGoldenWssProjectTemplate, extractWssSpeakerPositions } from './wss/positions.js';
+export { isWssSpeakerV1, validateWssSpeakerV1 } from './wss/validate-speaker.js';
+export { isWssProjectV1, validateWssProjectV1 } from './wss/validate-project.js';
 
 export type {
   EffectiveInputPatch,
@@ -54,18 +58,9 @@ export type {
   PatchManifestEventMetadata,
   PatchManifestV1,
   PatchStageboxHop,
-} from './patch-manifest.js';
+} from './patch-manifest/types.js';
 
-export {
-  isPatchManifestV1,
-  isWssProjectV1,
-  isWssSpeakerV1,
-  validatePatchManifestV1,
-  validateWssProjectV1,
-  validateWssSpeakerV1,
-  type ValidationIssue,
-  type ValidationResult,
-} from './validators.js';
+export { isPatchManifestV1, validatePatchManifestV1 } from './patch-manifest/validate.js';
 
 export {
   buildImportDeepLink,
@@ -77,4 +72,4 @@ export {
   type ContractFormatId,
   type ParseImportDeepLinkOptions,
   type ParsedImportDeepLink,
-} from './handoff.js';
+} from './handoff/deep-link.js';

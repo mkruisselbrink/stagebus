@@ -9,7 +9,7 @@ import {
   type IdbFactoryLike,
   type IdbRepositoryOptions,
   type SnapshotRepository,
-} from './idb-repository.js';
+} from '../index.js';
 
 interface MockStoreSchema {
   readonly keyPath: string | null;

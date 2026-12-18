@@ -5,28 +5,25 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import * as handoffBarrel from './handoff/index.js';
+import * as contractsRoot from './index.js';
+import * as patchManifestBarrel from './patch-manifest/index.js';
+import * as wssBarrel from './wss/index.js';
 import {
-  WSS_BUILTIN_SPEAKERS,
-  buildAcousticProfileSummary,
   buildImportDeepLink,
-  createGoldenWssProjectTemplate,
   decodeFragmentPayload,
   encodeFragmentPayload,
-  extractWssSpeakerPositions,
-  getWssBuiltinSpeakerById,
   isOriginAllowed,
-  isPatchManifestV1,
-  isWssProjectV1,
-  isWssSpeakerV1,
   parseImportDeepLink,
-  parseWssSpeakerJson,
-  validatePatchManifestV1,
-  validateWssProjectV1,
-  validateWssSpeakerV1,
-  type PatchManifestV1,
-  type WssProjectBundle,
-  type WssSpeakerJson,
-} from './index.js';
+} from './handoff/deep-link.js';
+import type { PatchManifestV1 } from './patch-manifest/types.js';
+import { isPatchManifestV1, validatePatchManifestV1 } from './patch-manifest/validate.js';
+import { WSS_BUILTIN_SPEAKERS, getWssBuiltinSpeakerById } from './wss/builtins.js';
+import { createGoldenWssProjectTemplate, extractWssSpeakerPositions } from './wss/positions.js';
+import { buildAcousticProfileSummary, parseWssSpeakerJson } from './wss/speaker-parser.js';
+import type { WssProjectBundle, WssSpeakerJson } from './wss/types.js';
+import { isWssProjectV1, validateWssProjectV1 } from './wss/validate-project.js';
+import { isWssSpeakerV1, validateWssSpeakerV1 } from './wss/validate-speaker.js';
 
 const FIXTURES_DIR = join(dirname(fileURLToPath(import.meta.url)), 'fixtures');
 
@@ -383,6 +380,36 @@ describe('stagebus/contracts', () => {
       expect(() =>
         parseImportDeepLink(maliciousReturnUrl, { allowedApiOrigins: ALLOWED_APIS }),
       ).toThrow(/Disallowed returnUrl origin/);
+    });
+  });
+
+  describe('subpath and root barrel re-exports', () => {
+    it('re-exports runtime contract APIs from root and subpath index barrels', () => {
+      expect(wssBarrel.WSS_BUILTIN_SPEAKERS).toBe(WSS_BUILTIN_SPEAKERS);
+      expect(wssBarrel.getWssBuiltinSpeakerById).toBe(getWssBuiltinSpeakerById);
+      expect(wssBarrel.parseWssSpeakerJson).toBe(parseWssSpeakerJson);
+      expect(wssBarrel.buildAcousticProfileSummary).toBe(buildAcousticProfileSummary);
+      expect(wssBarrel.extractWssSpeakerPositions).toBe(extractWssSpeakerPositions);
+      expect(wssBarrel.createGoldenWssProjectTemplate).toBe(createGoldenWssProjectTemplate);
+      expect(wssBarrel.validateWssSpeakerV1).toBe(validateWssSpeakerV1);
+      expect(wssBarrel.isWssSpeakerV1).toBe(isWssSpeakerV1);
+      expect(wssBarrel.validateWssProjectV1).toBe(validateWssProjectV1);
+      expect(wssBarrel.isWssProjectV1).toBe(isWssProjectV1);
+
+      expect(patchManifestBarrel.validatePatchManifestV1).toBe(validatePatchManifestV1);
+      expect(patchManifestBarrel.isPatchManifestV1).toBe(isPatchManifestV1);
+
+      expect(handoffBarrel.buildImportDeepLink).toBe(buildImportDeepLink);
+      expect(handoffBarrel.parseImportDeepLink).toBe(parseImportDeepLink);
+      expect(handoffBarrel.encodeFragmentPayload).toBe(encodeFragmentPayload);
+      expect(handoffBarrel.decodeFragmentPayload).toBe(decodeFragmentPayload);
+      expect(handoffBarrel.isOriginAllowed).toBe(isOriginAllowed);
+
+      expect(contractsRoot.WSS_BUILTIN_SPEAKERS).toBe(WSS_BUILTIN_SPEAKERS);
+      expect(contractsRoot.validateWssSpeakerV1).toBe(validateWssSpeakerV1);
+      expect(contractsRoot.validateWssProjectV1).toBe(validateWssProjectV1);
+      expect(contractsRoot.validatePatchManifestV1).toBe(validatePatchManifestV1);
+      expect(contractsRoot.buildImportDeepLink).toBe(buildImportDeepLink);
     });
   });
 });

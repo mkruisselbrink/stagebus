@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 /**
- * URL- and filename-safe lowercase slug normalization helper (`slugify`).
+ * URL- and filename-safe lowercase slug normalization helpers (`slugify`, `slugifyFilename`).
  */
 
 /**
@@ -19,4 +19,12 @@ export function slugify(input: string, fallback = ''): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
   return slug || fallback;
+}
+
+/**
+ * Normalizes a user-authored trace or project title into a clean kebab-case file slug.
+ * Delegates to {@link slugify} with a default fallback of `'export'`.
+ */
+export function slugifyFilename(name: string, fallback = 'export'): string {
+  return slugify(name, fallback);
 }

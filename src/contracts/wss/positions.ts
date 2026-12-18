@@ -6,8 +6,8 @@
  * (`createGoldenWssProjectTemplate`) for `wss-project-v1` bundles.
  */
 
-import { metersToFeet } from '../utils/units.js';
-import type { WssProjectBundle, WssStageSpeakerPosition } from './wss-types.js';
+import { metersToFeet } from '../../utils/units.js';
+import type { WssProjectBundle, WssStageSpeakerPosition } from './types.js';
 
 /**
  * Extracts active (non-muted) speaker & sub-array cabinet positions from a `.wss-project.json`

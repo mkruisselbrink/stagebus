@@ -6,34 +6,38 @@
  */
 
 export { createId } from './id.js';
-export { slugify } from './slug.js';
+export { slugify, slugifyFilename } from './slug.js';
 export { normalizeInstant } from './time.js';
 export { downloadBinaryFile, downloadTextFile } from './download.js';
 export {
   openBinaryFileViaPicker,
   openTextFileViaPicker,
+  supportsOpenTextFilePicker,
+} from './file-picker/open.js';
+export {
   saveBinaryFileAs,
   saveBinaryFileToHandle,
   saveTextFileAs,
   saveTextFileToHandle,
-  supportsOpenTextFilePicker,
   supportsSaveTextFilePicker,
-  type BinaryFileHandleLike,
-  type BinaryFilePayloadLike,
-  type BinaryFilePickerWindowLike,
-  type BinaryFileWritableLike,
-  type FilePickerAcceptType,
-  type FilePickerWindowLike,
-  type OpenBinaryFileOptions,
-  type OpenTextFileOptions,
-  type OpenedBinaryFile,
-  type OpenedTextFile,
-  type SaveBinaryFileOptions,
-  type SaveTextFileOptions,
-  type TextFileHandleLike,
-  type TextFilePayloadLike,
-  type TextFileWritableLike,
-} from './file-picker.js';
+} from './file-picker/save.js';
+export type {
+  BinaryFileHandleLike,
+  BinaryFilePayloadLike,
+  BinaryFilePickerWindowLike,
+  BinaryFileWritableLike,
+  FilePickerAcceptType,
+  FilePickerWindowLike,
+  OpenBinaryFileOptions,
+  OpenTextFileOptions,
+  OpenedBinaryFile,
+  OpenedTextFile,
+  SaveBinaryFileOptions,
+  SaveTextFileOptions,
+  TextFileHandleLike,
+  TextFilePayloadLike,
+  TextFileWritableLike,
+} from './file-picker/types.js';
 export {
   KILOGRAMS_PER_POUND,
   METERS_PER_FOOT,

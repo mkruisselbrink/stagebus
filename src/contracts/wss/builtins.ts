@@ -6,7 +6,7 @@
  * shared across `WebSpeakerSim` and `StageManifest` (without balloon arrays).
  */
 
-import type { WssBuiltinSpeakerInfo } from './wss-types.js';
+import type { WssBuiltinSpeakerInfo } from './types.js';
 
 /**
  * Canonical built-in `WebSpeakerSim` parametric loudspeaker catalog entries.

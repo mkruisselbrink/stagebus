@@ -14,7 +14,7 @@ import {
   type BinaryFileHandleLike,
   type FilePickerAcceptType,
   type TextFileHandleLike,
-} from './file-picker.js';
+} from './index.js';
 
 function createMockHandle(
   name: string,
