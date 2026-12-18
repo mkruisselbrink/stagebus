@@ -4,7 +4,7 @@
 /** Shared full-width status banner component (`<sbus-status-banner>`) and CSS stylesheet. */
 
 import { LitElement, css, html, nothing } from 'lit';
-import { customElement, property } from 'lit/decorators.js';
+import { property } from 'lit/decorators.js';
 import { sbusControlsCss } from '../styles/controls.css.js';
 import { sbusTokensCss } from '../styles/tokens.css.js';
 
@@ -72,7 +72,6 @@ export const sbusStatusBannerCss = css`
  * using `role="alert"` for danger tones and `role="status"` for warning/info tones,
  * with a right-side `actions` slot and automatic `@media print` suppression.
  */
-@customElement('sbus-status-banner')
 export class SbusStatusBanner extends LitElement {
   static styles = [sbusTokensCss, sbusControlsCss, sbusStatusBannerCss];
 

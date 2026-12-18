@@ -11,7 +11,7 @@
  */
 
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
-import { customElement, property, state } from 'lit/decorators.js';
+import { property, state } from 'lit/decorators.js';
 import { sbusControlsCss } from '../styles/controls.css.js';
 import { sbusTokensCss } from '../styles/tokens.css.js';
 import './sbus-modal.js';
@@ -53,14 +53,20 @@ type PendingDialog =
 let activeHost: SbusConfirmDialog | null = null;
 
 /** Opens the active `<sbus-confirm-dialog>` host in confirm mode and resolves with the user's choice. */
-export function requestConfirmDialog(opts: ConfirmDialogOptions): Promise<boolean> {
-  if (!activeHost) return Promise.resolve(true);
+export async function requestConfirmDialog(opts: ConfirmDialogOptions): Promise<boolean> {
+  if (typeof customElements !== 'undefined' && !customElements.get('sbus-confirm-dialog')) {
+    await import('../../define/sbus-confirm-dialog.js');
+  }
+  if (!activeHost) return true;
   return activeHost.openConfirm(opts);
 }
 
 /** Opens the active `<sbus-confirm-dialog>` host in prompt mode and resolves with the entered text or `null`. */
-export function requestPromptDialog(opts: PromptDialogOptions): Promise<string | null> {
-  if (!activeHost) return Promise.resolve(opts.defaultValue ?? '');
+export async function requestPromptDialog(opts: PromptDialogOptions): Promise<string | null> {
+  if (typeof customElements !== 'undefined' && !customElements.get('sbus-confirm-dialog')) {
+    await import('../../define/sbus-confirm-dialog.js');
+  }
+  if (!activeHost) return opts.defaultValue ?? '';
   return activeHost.openPrompt(opts);
 }
 
@@ -71,7 +77,6 @@ export function requestPromptDialog(opts: PromptDialogOptions): Promise<string |
  * Focuses the Cancel button by default when `tone === 'danger'` (or `danger === true`) to guard
  * against accidental confirmation of destructive actions.
  */
-@customElement('sbus-confirm-dialog')
 export class SbusConfirmDialog extends LitElement {
   static styles = [
     sbusTokensCss,

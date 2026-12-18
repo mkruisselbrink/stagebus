@@ -4,7 +4,8 @@
 // @vitest-environment happy-dom
 
 import { afterEach, describe, expect, it } from 'vitest';
-import { SbusStatusBanner, sbusStatusBannerCss } from './sbus-status-banner.js';
+import '../../define/sbus-status-banner.js';
+import { sbusStatusBannerCss, type SbusStatusBanner } from './sbus-status-banner.js';
 
 afterEach(() => {
   document.body.innerHTML = '';

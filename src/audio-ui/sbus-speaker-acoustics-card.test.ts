@@ -4,7 +4,8 @@
 // @vitest-environment happy-dom
 
 import { afterEach, describe, expect, it } from 'vitest';
-import type { AcousticProfileSummary } from '../contracts/wss-types.js';
+import '../define/sbus-speaker-acoustics-card.js';
+import type { AcousticProfileSummary } from '../contracts/wss/types.js';
 import {
   type SbusSpeakerAcousticsCard,
   buildFrPolyline,

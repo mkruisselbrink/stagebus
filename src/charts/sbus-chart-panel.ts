@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 /**
- * Shared acoustic chart panel engine (`SbusChartPanelBase`, `<sbus-chart-panel>`, and `paintChartScene`).
+ * Shared acoustic chart panel engine (`SbusChartPanelBase` and `<sbus-chart-panel>`).
  *
  * Combines `DualCanvasController` (`stagebus/canvas`), `GlTraceRenderer`, 2D grid/bar/stem/histogram
  * painters, floating canvas cursor HUD, and interactive parametric EQ band dragging.
@@ -13,7 +13,7 @@ import {
   type DualCanvasDimensions,
 } from '../canvas/dual-canvas-controller.js';
 import { LitElement, html, type CSSResultGroup, type TemplateResult, type nothing } from 'lit';
-import { customElement, property, state } from 'lit/decorators.js';
+import { property, state } from 'lit/decorators.js';
 import {
   computeAdjustedEqQ,
   computeDraggedEqBand,
@@ -32,7 +32,7 @@ import { sbusChartPanelStyles } from './sbus-chart-panel.css.js';
 import { GlTraceRenderer } from './gl-trace-renderer.js';
 import { paintChartScene } from './paint-chart-scene.js';
 
-export { sbusChartPanelStyles, paintChartScene };
+export { sbusChartPanelStyles };
 
 /**
  * Abstract Lit base element managing dual-canvas chart rendering, pointer cursor scrubbing,
@@ -417,7 +417,6 @@ export abstract class SbusChartPanelBase extends LitElement {
 }
 
 /** Declarative `<sbus-chart-panel>` web component rendering a `ChartScene` with slotted header regions. */
-@customElement('sbus-chart-panel')
 export class SbusChartPanel extends SbusChartPanelBase {
   @property({ attribute: false })
   public scene: ChartScene = {

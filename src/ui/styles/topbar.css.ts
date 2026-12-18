@@ -1,13 +1,15 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 /** Shared Lit stylesheet for the unified single-row application topbar, WCO titlebar, and LCD readouts. */
 
 import { css } from 'lit';
+import { sbusLcdCss } from './lcd.css.js';
 import { sbusPopoverCss } from './popover.css.js';
+import { sbusWcoCss } from './wco.css.js';
 
 /**
- * Unified single-row (`40 px`) FOH Studio Header, PWA Window Controls Overlay (`env(titlebar-area-*)`)
+ * Unified single-row (`40 px`) studio header, PWA Window Controls Overlay (`env(titlebar-area-*)`)
  * safe-area & drag-region rules, `@container topbar` progressive compaction tiers, segmented pill groups,
  * split-action pills, recessed zero-jitter `.sbus-lcd` telemetry bezel, and anchored `[popover]` panels.
  */
@@ -31,81 +33,7 @@ export const sbusTopbarCss = css`
     user-select: none;
   }
 
-  /* Match OS titlebar height (>= 40px so 26px pills stay vertically centered with macOS traffic lights)
-     & horizontal caption insets strictly when WCO is active (avoiding env(titlebar-area-width) === 0px
-     collapse when WCO is toggled off in an installed PWA). */
-  .sbus-topbar[data-wco-visible='true'] {
-    padding-block-start: max(var(--sbus-wco-top, 0px), env(titlebar-area-y, 0px));
-    min-block-size: max(
-      40px,
-      calc(
-        max(var(--sbus-wco-height, 0px), env(titlebar-area-height, 0px)) +
-          max(var(--sbus-wco-top, 0px), env(titlebar-area-y, 0px))
-      )
-    );
-    block-size: max(
-      40px,
-      calc(
-        max(var(--sbus-wco-height, 0px), env(titlebar-area-height, 0px)) +
-          max(var(--sbus-wco-top, 0px), env(titlebar-area-y, 0px))
-      )
-    );
-    padding-inline-start: calc(max(var(--sbus-wco-left, 0px), env(titlebar-area-x, 0px)) + 8px);
-    padding-inline-end: calc(
-      max(
-          var(--sbus-wco-right, 0px),
-          100% - env(titlebar-area-width, 100%) - env(titlebar-area-x, 0px)
-        ) +
-        8px
-    );
-  }
-
-  @media (display-mode: window-controls-overlay) {
-    .sbus-topbar:not([data-wco-visible='false']) {
-      padding-block-start: max(var(--sbus-wco-top, 0px), env(titlebar-area-y, 0px));
-      min-block-size: max(
-        40px,
-        calc(
-          max(var(--sbus-wco-height, 0px), env(titlebar-area-height, 0px)) +
-            max(var(--sbus-wco-top, 0px), env(titlebar-area-y, 0px))
-        )
-      );
-      block-size: max(
-        40px,
-        calc(
-          max(var(--sbus-wco-height, 0px), env(titlebar-area-height, 0px)) +
-            max(var(--sbus-wco-top, 0px), env(titlebar-area-y, 0px))
-        )
-      );
-      padding-inline-start: calc(max(var(--sbus-wco-left, 0px), env(titlebar-area-x, 0px)) + 8px);
-      padding-inline-end: calc(
-        max(
-            var(--sbus-wco-right, 0px),
-            100% - env(titlebar-area-width, 100%) - env(titlebar-area-x, 0px)
-          ) +
-          8px
-      );
-    }
-  }
-
-  /* Enable native OS window dragging across empty titlebar regions when WCO is active,
-     disabling drag while any top-layer popover is open so outside clicks light-dismiss cleanly. */
-  .sbus-topbar[data-wco-visible='true']:not(:has([popover]:popover-open)) {
-    -webkit-app-region: drag;
-    app-region: drag;
-  }
-
-  @media (display-mode: window-controls-overlay) {
-    .sbus-topbar:not(:has([popover]:popover-open)) {
-      -webkit-app-region: drag;
-      app-region: drag;
-    }
-  }
-
-  .sbus-topbar :is(button, select, input, a, label, [popover], .sbus-no-drag) {
-    -webkit-app-region: no-drag;
-    app-region: no-drag;
-  }
+  ${sbusWcoCss}
 
   /* Inner size container measures true remaining width AFTER subtracting macOS/Windows WCO insets */
   .sbus-topbar-track {
@@ -168,16 +96,6 @@ export const sbusTopbarCss = css`
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-  }
-
-  .sbus-topbar[data-wco-visible='true'] .sbus-brand-mark {
-    display: none;
-  }
-
-  @media (display-mode: window-controls-overlay) {
-    .sbus-brand-mark {
-      display: none;
-    }
   }
 
   /* Segmented button group (styled strictly from [aria-pressed="true"]) */
@@ -428,131 +346,7 @@ export const sbusTopbarCss = css`
     background-position: right 7px center;
   }
 
-  /* Recessed Zero-Jitter FOH LCD Readout */
-  .sbus-lcd {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    block-size: 26px;
-    min-block-size: 26px;
-    padding: 0 8px;
-    background: var(--_sbus-bg-input);
-    border: 1px solid var(--_sbus-border-subtle);
-    border-radius: var(--_sbus-radius-md, 4px);
-    box-shadow: inset 0 1px 3px var(--_sbus-inset-shadow);
-    font-family: var(--_sbus-font-mono, monospace);
-    font-variant-numeric: tabular-nums;
-    font-size: 11px;
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-
-  .sbus-lcd:is([data-alert='warn'], .alert-warn) {
-    border-color: var(--_sbus-warning);
-    background: var(--_sbus-warning-bg);
-  }
-
-  .sbus-lcd:is([data-alert='limit'], .alert-limit) {
-    border-color: var(--_sbus-danger);
-    background: var(--_sbus-danger-bg);
-  }
-
-  .sbus-lcd-trigger {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    font-family: var(--_sbus-font-sans, sans-serif);
-    font-size: 10.5px;
-    font-weight: 600;
-    color: var(--_sbus-text-secondary);
-    background: var(--_sbus-bg-elevated);
-    border: 1px solid var(--_sbus-border-subtle);
-    border-radius: var(--_sbus-radius-sm, 3px);
-    padding: 1px 5px;
-    min-block-size: 20px;
-    min-inline-size: 54px;
-    justify-content: space-between;
-    cursor: pointer;
-  }
-
-  @media (hover: hover) {
-    .sbus-lcd-trigger:hover {
-      border-color: var(--_sbus-accent-bright);
-      color: var(--_sbus-text-primary);
-    }
-  }
-
-  .sbus-lcd-primary {
-    display: inline-block;
-    inline-size: 9.2ch;
-    text-align: right;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--_sbus-accent-bright);
-  }
-
-  .sbus-lcd-sep {
-    inline-size: 0;
-    block-size: 13px;
-    border-inline-start: 1px solid var(--_sbus-border-subtle);
-  }
-
-  .sbus-lcd-kv {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 4px;
-  }
-
-  .sbus-lcd-k {
-    font-family: var(--_sbus-font-sans, sans-serif);
-    font-size: 9.5px;
-    font-weight: 600;
-    text-transform: uppercase;
-    color: var(--_sbus-text-muted);
-  }
-
-  .sbus-lcd-v {
-    display: inline-block;
-    text-align: right;
-    font-weight: 600;
-    color: var(--_sbus-text-primary);
-  }
-
-  .sbus-lcd-v.good {
-    color: var(--_sbus-success);
-  }
-
-  /* Fixed-width compliance status badge so OK -> WARN -> LIMIT never shifts layout */
-  .sbus-lcd-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    inline-size: 58px;
-    padding: 1px 4px;
-    border-radius: 3.5px;
-    font-family: var(--_sbus-font-sans, sans-serif);
-    font-size: 9.5px;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-  }
-
-  .sbus-lcd-badge.ok {
-    background: rgba(16, 185, 129, 0.16);
-    color: #34d399;
-    border: 1px solid rgba(52, 211, 153, 0.4);
-  }
-
-  .sbus-lcd-badge.warn {
-    background: rgba(245, 158, 11, 0.22);
-    color: #fbbf24;
-    border: 1px solid #f59e0b;
-  }
-
-  .sbus-lcd-badge.limit {
-    background: rgba(239, 68, 68, 0.26);
-    color: #f87171;
-    border: 1px solid #ef4444;
-  }
+  ${sbusLcdCss}
 
   ${sbusPopoverCss}
 

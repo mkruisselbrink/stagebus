@@ -1,46 +1,12 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 /**
- * Shared decorative SVG iconography (`aria-hidden="true"`, `currentColor` strokes) and
- * rounded-square browser app marks for `stagebus/ui` application headers and toolbars.
+ * Shared decorative SVG iconography (`aria-hidden="true"`, `currentColor` strokes)
+ * for `stagebus/ui` application headers and toolbars.
  */
 
 import { svg, type SVGTemplateResult } from 'lit';
-
-/** Renders the rounded-square WebSoundMeter application mark icon. */
-export function renderWsmAppMarkSvg(): SVGTemplateResult {
-  return svg`<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-    <rect x="1" y="1" width="22" height="22" rx="5" fill="#0f172a" stroke="#334155" stroke-width="1.5" />
-    <path
-      d="M3.5 13.2 C 6 13.2, 7.4 7.6, 10 9.1 C 12.6 10.6, 14 15.6, 16.6 12 C 18.6 9.2, 20 10.6, 20.5 11.6"
-      fill="none"
-      stroke="#38bdf8"
-      stroke-width="1.8"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    />
-    <circle cx="10" cy="9.1" r="1.6" fill="#060911" stroke="#38bdf8" stroke-width="1.2" />
-    <circle cx="16.6" cy="12" r="1.6" fill="#060911" stroke="#10b981" stroke-width="1.2" />
-  </svg>`;
-}
-
-/** Renders the rounded-square WebSpeakerSim application mark icon. */
-export function renderWssAppMarkSvg(): SVGTemplateResult {
-  return svg`<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-    <rect x="1" y="1" width="22" height="22" rx="5" fill="#0f172a" stroke="#334155" stroke-width="1.5" />
-    <polygon
-      points="4.2,9.5 6.8,9.5 9.4,7.4 9.4,16.6 6.8,14.5 4.2,14.5"
-      fill="#1e293b"
-      stroke="#38bdf8"
-      stroke-width="1.3"
-      stroke-linejoin="round"
-    />
-    <path d="M12.4 8.6 A 5 5 0 0 1 12.4 15.4" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-linecap="round" />
-    <path d="M15.7 6.6 A 8 8 0 0 1 15.7 17.4" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-linecap="round" />
-    <path d="M19 4.8 A 11 11 0 0 1 19 19.2" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round" />
-  </svg>`;
-}
 
 /** Renders a compact downward chevron icon for dropdown and popover triggers. */
 export function renderChevronDownSvg(): SVGTemplateResult {
@@ -99,13 +65,6 @@ export function renderSlidersIconSvg(): SVGTemplateResult {
   </svg>`;
 }
 
-/** Renders a meter waveform icon. */
-export function renderMeterWaveIconSvg(): SVGTemplateResult {
-  return svg`<svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
-    <path d="M1.5 9.5H4L5.8 4L8.2 12.5L10.4 6.5L12 9.5H14.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-  </svg>`;
-}
-
 /** Renders a front-panel audio interface icon. */
 export function renderAudioInterfaceIconSvg(): SVGTemplateResult {
   return svg`<svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
@@ -121,24 +80,6 @@ export function renderAudioInterfaceIconSvg(): SVGTemplateResult {
 export function renderSineWaveIconSvg(): SVGTemplateResult {
   return svg`<svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
     <path d="M1.5 8C3.2 3, 5.8 3, 8 8C10.2 13, 12.8 13, 14.5 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-  </svg>`;
-}
-
-/** Renders a two-way loudspeaker cabinet icon. */
-export function renderSpeakerCabinetIconSvg(): SVGTemplateResult {
-  return svg`<svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
-    <rect x="3" y="1.5" width="10" height="13" rx="1.6" stroke="currentColor" stroke-width="1.4" />
-    <circle cx="8" cy="5.2" r="1.2" fill="currentColor" />
-    <circle cx="8" cy="10.3" r="2.3" stroke="currentColor" stroke-width="1.3" />
-  </svg>`;
-}
-
-/** Renders a ground-reflection bounce ray icon. */
-export function renderGroundBounceIconSvg(): SVGTemplateResult {
-  return svg`<svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
-    <line x1="1.5" y1="13" x2="14.5" y2="13" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
-    <path d="M2.5 4.5L8 11.5L13.5 4.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
-    <polyline points="10.8,4.5 13.5,4.5 13.5,7.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
   </svg>`;
 }
 

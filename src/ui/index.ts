@@ -1,22 +1,30 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 /**
- * Public entry point re-exporting shared FOH UI design tokens, Lit components,
+ * Public entry point re-exporting shared StageBus UI design tokens, Lit components,
  * reactive controllers, keyboard shortcut routing, and inspector primitives.
  */
+
+import '../define/sbus-modal.js';
+import '../define/sbus-toast.js';
+import '../define/sbus-confirm-dialog.js';
+import '../define/sbus-help-modal.js';
+import '../define/sbus-status-banner.js';
+import '../define/sbus-entity-tree.js';
 
 export { SBUS_ROOT_TOKENS_CSS, sbusTokensCss } from './styles/tokens.css.js';
 export { SBUS_SELECT_CHEVRON_DATA_URI, sbusControlsCss } from './styles/controls.css.js';
 export { sbusPanelsCss } from './styles/panels.css.js';
 export { sbusPopoverCss } from './styles/popover.css.js';
+export { sbusWcoCss } from './styles/wco.css.js';
+export { sbusLcdCss } from './styles/lcd.css.js';
 export { sbusTopbarCss } from './styles/topbar.css.js';
 export { sbusComboboxCss } from './controls/sbus-combobox.css.js';
-export {
-  SbusComboboxBase,
-  filterComboboxOptions,
-  type ComboboxOption,
-} from './controls/sbus-combobox.js';
+export { filterComboboxOptions, type ComboboxOption } from './controls/combobox-filter.js';
+export { ComboboxListboxController } from './controls/combobox-listbox-controller.js';
+export { SbusComboboxBase } from './controls/sbus-combobox.js';
+export { SbusMultiComboboxBase, type MultiComboboxGroup } from './controls/sbus-multi-combobox.js';
 export {
   StoreSubscriptionController,
   shallowEqual,
@@ -30,23 +38,19 @@ export {
   type WcoSafeInsets,
   type WcoTitlebarGeometry,
 } from './controllers/shell-window-controller.js';
-export { downloadTextFile, slugifyFilename } from './dom/download-file.js';
+export { ToastController, type ToastControllerOptions } from './controllers/toast-controller.js';
+export { announce, supportsAriaNotify, type SbusToastVariant } from './controllers/announce.js';
 export {
   renderAudioInterfaceIconSvg,
   renderChevronDownSvg,
-  renderGroundBounceIconSvg,
   renderHelpQuestionSvg,
-  renderMeterWaveIconSvg,
   renderPauseIconSvg,
   renderPlayIconSvg,
   renderRedoIconSvg,
   renderSineWaveIconSvg,
   renderSlidersIconSvg,
-  renderSpeakerCabinetIconSvg,
   renderStopSquareIconSvg,
   renderUndoIconSvg,
-  renderWsmAppMarkSvg,
-  renderWssAppMarkSvg,
 } from './icons/sbus-icons.js';
 export {
   closePopoverById,
@@ -64,17 +68,13 @@ export {
 } from './inspector/field-primitives.js';
 export {
   SbusEntityTree,
-  renderEntityTreeSection,
-  type EntityTreeRowItem,
-  type EntityTreeSectionProps,
-  type EntityTreeToggleConfig,
+  type EntitySelectEventDetail,
+  type EntityToggleEventDetail,
+  type EntityTreeItem,
+  type EntityTreeSectionModel,
+  type EntityTreeToggleModel,
 } from './tree/entity-tree.js';
-export {
-  SbusModal,
-  getTopOpenModal,
-  type SbusModalClosedBy,
-  type SbusToastVariant,
-} from './overlays/sbus-modal.js';
+export { SbusModal, getTopOpenModal, type SbusModalClosedBy } from './overlays/sbus-modal.js';
 export { SbusToast } from './overlays/sbus-toast.js';
 export {
   SbusConfirmDialog,

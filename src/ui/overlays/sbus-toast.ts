@@ -1,15 +1,15 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 /** Shared `<sbus-toast>` top-layer notification banner component. */
 
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
-import { customElement, property, state } from 'lit/decorators.js';
+import { property, state } from 'lit/decorators.js';
+import { announce, supportsAriaNotify, type SbusToastVariant } from '../controllers/announce.js';
 import { sbusControlsCss } from '../styles/controls.css.js';
 import { sbusTokensCss } from '../styles/tokens.css.js';
-import { getTopOpenModal, type SbusToastVariant } from './sbus-modal.js';
+import { getTopOpenModal } from './sbus-modal.js';
 
-@customElement('sbus-toast')
 /**
  * Top-layer non-modal status toast (`popover="manual"`) with `info`/`success`/`error` variants,
  * optional auto-dismiss with hover/focus pause, `document.ariaNotify` + live-region fallback,
@@ -135,14 +135,6 @@ export class SbusToast extends LitElement {
     this.paused = false;
   }
 
-  private supportsAriaNotify(): boolean {
-    if (typeof document === 'undefined') return false;
-    const doc = document as Document & {
-      ariaNotify?: (text: string, opts?: { priority?: 'high' | 'normal' }) => void;
-    };
-    return typeof doc.ariaNotify === 'function';
-  }
-
   protected updated(changed: PropertyValues<this>): void {
     super.updated(changed);
     if (
@@ -226,15 +218,8 @@ export class SbusToast extends LitElement {
   }
 
   private announceMessage(): void {
-    const doc =
-      typeof document !== 'undefined'
-        ? (document as Document & {
-            ariaNotify?: (text: string, opts?: { priority?: 'high' | 'normal' }) => void;
-          })
-        : null;
-    if (doc && typeof doc.ariaNotify === 'function') {
+    if (announce(this.message, this.variant === 'error' ? 'high' : 'normal')) {
       this.announcedMessage = this.message;
-      doc.ariaNotify(this.message, { priority: this.variant === 'error' ? 'high' : 'normal' });
       return;
     }
     const nextMsg = this.message;
@@ -282,7 +267,7 @@ export class SbusToast extends LitElement {
   protected render() {
     if (!this.message) return nothing;
     const isError = this.variant === 'error';
-    const useDomLive = !this.supportsAriaNotify();
+    const useDomLive = !supportsAriaNotify();
     const visibleText = useDomLive ? this.announcedMessage : this.message;
 
     return html`

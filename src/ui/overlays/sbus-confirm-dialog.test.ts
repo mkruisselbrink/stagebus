@@ -4,10 +4,11 @@
 // @vitest-environment happy-dom
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import '../../define/sbus-confirm-dialog.js';
 import {
-  SbusConfirmDialog,
   requestConfirmDialog,
   requestPromptDialog,
+  type SbusConfirmDialog,
 } from './sbus-confirm-dialog.js';
 
 afterEach(() => {

@@ -1,4 +1,4 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 /**
@@ -7,7 +7,7 @@
  */
 
 import { LitElement, css, html, nothing, type TemplateResult } from 'lit';
-import { customElement, property } from 'lit/decorators.js';
+import { property } from 'lit/decorators.js';
 import { sbusControlsCss } from '../styles/controls.css.js';
 import { sbusTokensCss } from '../styles/tokens.css.js';
 import './sbus-modal.js';
@@ -95,7 +95,6 @@ export function renderGithubMarkSvg(): TemplateResult {
   `;
 }
 
-@customElement('sbus-help-modal')
 /**
  * Shared Help, Documentation, Issue Reporting, Source Code & Keyboard Shortcuts modal
  * built on `<sbus-modal>` (`<dialog>` + `.showModal()`).

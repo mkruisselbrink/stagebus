@@ -1,8 +1,10 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it, vi } from 'vitest';
-import { SbusChartPanel, sbusChartPanelStyles, paintChartScene } from './sbus-chart-panel.js';
+import '../define/sbus-chart-panel.js';
+import { paintChartScene } from './paint-chart-scene.js';
+import { SbusChartPanel, sbusChartPanelStyles } from './sbus-chart-panel.js';
 
 function createMock2dContext(): CanvasRenderingContext2D {
   return {

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 /**
- * `<sbus-knob>` SVG rotary encoder control for FOH console and DSP processing blocks.
+ * `<sbus-knob>` SVG rotary encoder control for console channel and DSP processing blocks.
  *
  * Supports vertical pointer drag (with `Shift` fine-trim), mouse wheel,
  * keyboard arrows/Home, double-click default reset, inline numeric edit,
@@ -10,7 +10,7 @@
  */
 
 import { LitElement, css, html, nothing, svg } from 'lit';
-import { customElement, property, state } from 'lit/decorators.js';
+import { property, state } from 'lit/decorators.js';
 import { sbusTokensCss } from '../ui/styles/tokens.css.js';
 
 const START_DEG = -135;
@@ -65,8 +65,12 @@ function describeArc(cx: number, cy: number, r: number, startDeg: number, endDeg
   return `M ${sx.toFixed(2)} ${sy.toFixed(2)} A ${r} ${r} 0 ${largeArc} ${sweepFlag} ${ex.toFixed(2)} ${ey.toFixed(2)}`;
 }
 
-/** Rotary SVG encoder custom element (`<sbus-knob>`) for console channel and DSP parameters. */
-@customElement('sbus-knob')
+/**
+ * Rotary SVG encoder custom element (`<sbus-knob>`) for console channel and DSP parameters.
+ *
+ * @fires knob-input - Dispatched continuously while dragging with `{ value }`.
+ * @fires knob-change - Dispatched when a value change is committed with `{ value }`.
+ */
 export class SbusKnob extends LitElement {
   static styles = [
     sbusTokensCss,

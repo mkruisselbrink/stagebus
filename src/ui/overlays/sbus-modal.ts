@@ -1,15 +1,16 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 /** Shared `<sbus-modal>` top-layer `<dialog>` wrapper component with inline toast routing. */
 
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
-import { customElement, property, state } from 'lit/decorators.js';
+import { property, state } from 'lit/decorators.js';
+import { supportsAriaNotify, type SbusToastVariant } from '../controllers/announce.js';
+import { ToastController } from '../controllers/toast-controller.js';
 import { sbusControlsCss } from '../styles/controls.css.js';
 import { sbusTokensCss } from '../styles/tokens.css.js';
 
-/** Visual severity variant shared by `<sbus-toast>` and `<sbus-modal>` inline toasts. */
-export type SbusToastVariant = 'info' | 'success' | 'error';
+export type { SbusToastVariant };
 
 /** Stack of currently open `<sbus-modal>` instances so toasts render inside the topmost `<dialog>`. */
 const openModalStack: SbusModal[] = [];
@@ -38,7 +39,6 @@ function isPointerOutsideDialogBox(ev: PointerEvent, dialog: HTMLDialogElement):
   );
 }
 
-@customElement('sbus-modal')
 /**
  * Native `<dialog>` modal overlay promoted to the browser Top Layer via `.showModal()`.
  *
@@ -188,21 +188,12 @@ export class SbusModal extends LitElement {
   @state()
   private hasFooter = false;
 
-  @state()
-  private inlineToastMsg = '';
-
-  @state()
-  private inlineToastVariant: SbusToastVariant = 'info';
-
-  @state()
-  private inlineAnnouncedMsg = '';
-
   private readonly titleId = `sbus-modal-title-${++nextModalTitleId}`;
+  private readonly inlineToast = new ToastController(this, {
+    defaultDurationMs: 4500,
+    errorDurationMs: 8000,
+  });
   private pressedOutside = false;
-  private inlineTimer: ReturnType<typeof setTimeout> | null = null;
-  private inlineAnnounceRaf: number | null = null;
-  private inlinePaused = false;
-  private inlineDurationMs = 0;
 
   public override disconnectedCallback(): void {
     super.disconnectedCallback();
@@ -224,86 +215,18 @@ export class SbusModal extends LitElement {
     if (idx !== -1) openModalStack.splice(idx, 1);
   }
 
-  private supportsAriaNotify(): boolean {
-    if (typeof document === 'undefined') return false;
-    const doc = document as Document & {
-      ariaNotify?: (text: string, opts?: { priority?: 'high' | 'normal' }) => void;
-    };
-    return typeof doc.ariaNotify === 'function';
-  }
-
   /** Displays a non-inert notification inside this modal's `<dialog>` flat tree. */
   public showInlineToast(
     message: string,
     variant: SbusToastVariant = 'info',
     durationMs = 0,
   ): void {
-    this.clearInlineTimers();
-    this.inlineToastMsg = message;
-    this.inlineToastVariant = variant;
-    this.inlineDurationMs = durationMs;
-    if (!message) {
-      this.inlineAnnouncedMsg = '';
-      return;
-    }
-    const doc =
-      typeof document !== 'undefined'
-        ? (document as Document & {
-            ariaNotify?: (text: string, opts?: { priority?: 'high' | 'normal' }) => void;
-          })
-        : null;
-    if (doc && typeof doc.ariaNotify === 'function') {
-      this.inlineAnnouncedMsg = message;
-      doc.ariaNotify(message, { priority: variant === 'error' ? 'high' : 'normal' });
-    } else if (typeof requestAnimationFrame === 'function') {
-      this.inlineAnnouncedMsg = '';
-      this.inlineAnnounceRaf = requestAnimationFrame(() => {
-        this.inlineAnnounceRaf = null;
-        if (this.inlineToastMsg === message) {
-          this.inlineAnnouncedMsg = message;
-        }
-      });
-    } else {
-      this.inlineAnnouncedMsg = message;
-    }
-    this.scheduleInlineDismiss();
+    this.inlineToast.show(message, variant, durationMs > 0 ? durationMs : undefined);
   }
 
   /** Clears any active inline toast inside this modal. */
   public clearInlineToast(): void {
-    this.clearInlineTimers();
-    this.inlineToastMsg = '';
-    this.inlineAnnouncedMsg = '';
-    this.inlinePaused = false;
-    this.inlineDurationMs = 0;
-  }
-
-  private clearInlineTimers(): void {
-    if (this.inlineTimer !== null) {
-      clearTimeout(this.inlineTimer);
-      this.inlineTimer = null;
-    }
-    if (this.inlineAnnounceRaf !== null && typeof cancelAnimationFrame === 'function') {
-      cancelAnimationFrame(this.inlineAnnounceRaf);
-      this.inlineAnnounceRaf = null;
-    }
-  }
-
-  private scheduleInlineDismiss(): void {
-    if (this.inlineTimer !== null) {
-      clearTimeout(this.inlineTimer);
-      this.inlineTimer = null;
-    }
-    if (!this.inlineToastMsg || this.inlinePaused) return;
-    const ms =
-      this.inlineDurationMs > 0
-        ? this.inlineDurationMs
-        : this.inlineToastVariant === 'error'
-          ? 8000
-          : 4500;
-    this.inlineTimer = setTimeout(() => {
-      this.clearInlineToast();
-    }, ms);
+    this.inlineToast.clear();
   }
 
   protected updated(changed: PropertyValues<this>): void {
@@ -429,9 +352,11 @@ export class SbusModal extends LitElement {
   };
 
   protected render() {
-    const isErr = this.inlineToastVariant === 'error';
-    const useDomLive = !this.supportsAriaNotify();
-    const visibleToastText = useDomLive ? this.inlineAnnouncedMsg : this.inlineToastMsg;
+    const isErr = this.inlineToast.variant === 'error';
+    const useDomLive = !supportsAriaNotify();
+    const visibleToastText = useDomLive
+      ? this.inlineToast.announcedMessage
+      : this.inlineToast.message;
 
     return html`
       <dialog
@@ -461,33 +386,15 @@ export class SbusModal extends LitElement {
                 </div>
                 <slot name="subheader"></slot>
                 ${
-                  this.inlineToastMsg
+                  this.inlineToast.message
                     ? html`
                         <div class="modal-toast-region" role="region" aria-label="Notifications">
                           <div
-                            class="modal-toast ${this.inlineToastVariant}"
-                            @mouseenter=${() => {
-                              this.inlinePaused = true;
-                              if (this.inlineTimer !== null) {
-                                clearTimeout(this.inlineTimer);
-                                this.inlineTimer = null;
-                              }
-                            }}
-                            @mouseleave=${() => {
-                              this.inlinePaused = false;
-                              this.scheduleInlineDismiss();
-                            }}
-                            @focusin=${() => {
-                              this.inlinePaused = true;
-                              if (this.inlineTimer !== null) {
-                                clearTimeout(this.inlineTimer);
-                                this.inlineTimer = null;
-                              }
-                            }}
-                            @focusout=${() => {
-                              this.inlinePaused = false;
-                              this.scheduleInlineDismiss();
-                            }}
+                            class="modal-toast ${this.inlineToast.variant}"
+                            @mouseenter=${() => this.inlineToast.pause()}
+                            @mouseleave=${() => this.inlineToast.resume()}
+                            @focusin=${() => this.inlineToast.pause()}
+                            @focusout=${() => this.inlineToast.resume()}
                           >
                             ${
                               useDomLive

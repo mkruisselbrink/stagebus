@@ -4,6 +4,8 @@
 // @vitest-environment happy-dom
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import '../../define/sbus-modal.js';
+import '../../define/sbus-toast.js';
 import { SbusModal, getTopOpenModal } from './sbus-modal.js';
 import { SbusToast } from './sbus-toast.js';
 

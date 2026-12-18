@@ -1,9 +1,9 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 /**
- * Public entrypoint for `stagebus/charts` scene types, coordinate utilities, canvas/WebGL2
- * painters, and `<sbus-chart-panel>` web components.
+ * Public entrypoint for `stagebus/charts` scene types, coordinate utilities,
+ * and `<sbus-chart-panel>` web components.
  */
 
 export {
@@ -48,28 +48,4 @@ export {
   type MagnitudeSpanMode,
   type TraceVertexBuffer,
 } from './coord-math.js';
-export { GlTraceRenderer } from './gl-trace-renderer.js';
-export {
-  drawCanvasTrace,
-  drawChartGridAndAxes,
-  drawHistogramSeries,
-  drawRtaBarSeries,
-  drawStemPoints,
-  drawThresholdGuide,
-  type CanvasTraceStyle,
-} from './canvas-grid-painter.js';
-export {
-  computeAdjustedEqQ,
-  computeDraggedEqBand,
-  drawCalloutFlags,
-  drawEqHandles,
-  drawFloatingCursorHud,
-  findHitEqBandIndex,
-  getEqBandParams,
-} from './canvas-overlays.js';
-export {
-  SbusChartPanel,
-  SbusChartPanelBase,
-  sbusChartPanelStyles,
-  paintChartScene,
-} from './sbus-chart-panel.js';
+export { SbusChartPanel, SbusChartPanelBase, sbusChartPanelStyles } from './sbus-chart-panel.js';

@@ -12,84 +12,18 @@ import { LitElement, html, nothing } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import { sbusControlsCss } from '../styles/controls.css.js';
 import { sbusTokensCss } from '../styles/tokens.css.js';
+import { filterComboboxOptions, type ComboboxOption } from './combobox-filter.js';
+import { ComboboxListboxController } from './combobox-listbox-controller.js';
 import { sbusComboboxCss } from './sbus-combobox.css.js';
 
-/** Option item displayed by `SbusComboboxBase` subclasses. */
-export interface ComboboxOption {
-  readonly id: string;
-  readonly label: string;
-  readonly sublabel?: string;
-  readonly group?: string;
-  readonly searchText?: string;
-}
+export { filterComboboxOptions, type ComboboxOption };
 
 /**
- * Filters and ranks combobox options using multi-token case-insensitive substring matching.
- * Every whitespace-separated token must match across `label`, `sublabel`, `searchText`, or `id`.
- * Exact, prefix, leaf-segment prefix, and word-prefix matches are ranked ahead of substring matches.
+ * Reusable single-control searchable selector base class extended by domain pickers.
+ *
+ * @fires sbus-change - Dispatched when an option is selected or cleared (`{ value: string | null }`).
+ * @fires sbus-create - Dispatched when a creatable query is submitted (`{ name: string }`).
  */
-export function filterComboboxOptions(
-  options: readonly ComboboxOption[],
-  query: string,
-): readonly ComboboxOption[] {
-  const normalized = query.trim().toLowerCase();
-  if (!normalized) return options;
-
-  const tokens = normalized.split(/\s+/).filter(Boolean);
-  if (tokens.length === 0) return options;
-
-  const ranked: Array<{
-    readonly option: ComboboxOption;
-    readonly rank: number;
-    readonly index: number;
-  }> = [];
-
-  for (let index = 0; index < options.length; index++) {
-    const option = options[index]!;
-    const label = option.label.toLowerCase();
-    const sublabel = option.sublabel?.toLowerCase() ?? '';
-    const searchText = option.searchText?.toLowerCase() ?? '';
-    const id = option.id.toLowerCase();
-
-    const matchesAll = tokens.every(
-      (tok) =>
-        label.includes(tok) ||
-        sublabel.includes(tok) ||
-        searchText.includes(tok) ||
-        id.includes(tok),
-    );
-    if (!matchesAll) continue;
-
-    const leafSegments = label
-      .split(/[:/]/)
-      .map((seg) => seg.trim())
-      .filter(Boolean);
-    const leaf = leafSegments.length > 0 ? leafSegments[leafSegments.length - 1]! : label;
-    const words = label.split(/[\s:/\-_]+/).filter(Boolean);
-
-    let rank = 6;
-    if (label === normalized) {
-      rank = 0;
-    } else if (leaf === normalized) {
-      rank = 1;
-    } else if (label.startsWith(normalized)) {
-      rank = 2;
-    } else if (leaf.startsWith(normalized)) {
-      rank = 3;
-    } else if (tokens.every((tok) => words.some((word) => word.startsWith(tok)))) {
-      rank = 4;
-    } else if (tokens.every((tok) => label.includes(tok))) {
-      rank = 5;
-    }
-
-    ranked.push({ option, rank, index });
-  }
-
-  ranked.sort((a, b) => a.rank - b.rank || a.index - b.index);
-  return ranked.map((entry) => entry.option);
-}
-
-/** Reusable single-control searchable selector base class extended by domain pickers. */
 export abstract class SbusComboboxBase extends LitElement {
   static styles = [sbusTokensCss, sbusControlsCss, sbusComboboxCss];
 
@@ -133,52 +67,27 @@ export abstract class SbusComboboxBase extends LitElement {
   public commitOnDismiss = false;
 
   @state()
-  protected open = false;
-
-  @state()
   protected query = '';
-
-  @state()
-  protected activeIndex = 0;
 
   @state()
   protected editingText = false;
 
   private suppressFocusOpen = false;
-  private hasNavigated = false;
 
-  private readonly handleDocPointerDown = (e: PointerEvent): void => {
-    if (!this.open) return;
-    const path = e.composedPath();
-    if (!path.includes(this)) {
-      this.dismissDropdown();
-    }
-  };
+  private readonly listbox = new ComboboxListboxController(this, {
+    getAnchorSelector: () => '.sbus-combo-input',
+    getListboxSelector: () => '.sbus-combo-listbox',
+    getOptionIdPrefix: () => 'sbus-combo-opt-',
+    getMinWidth: (rect) => Math.max(rect.width, this.compact ? 270 : 200),
+    onOutsidePointerDown: () => this.dismissDropdown(),
+  });
 
-  private readonly handleReposition = (): void => {
-    if (this.open) this.positionListbox();
-  };
-
-  public override connectedCallback(): void {
-    super.connectedCallback();
-    if (typeof document !== 'undefined') {
-      document.addEventListener('pointerdown', this.handleDocPointerDown);
-    }
-    if (typeof window !== 'undefined') {
-      window.addEventListener('resize', this.handleReposition);
-      window.addEventListener('scroll', this.handleReposition, true);
-    }
+  protected get open(): boolean {
+    return this.listbox.open;
   }
 
-  public override disconnectedCallback(): void {
-    super.disconnectedCallback();
-    if (typeof document !== 'undefined') {
-      document.removeEventListener('pointerdown', this.handleDocPointerDown);
-    }
-    if (typeof window !== 'undefined') {
-      window.removeEventListener('resize', this.handleReposition);
-      window.removeEventListener('scroll', this.handleReposition, true);
-    }
+  protected get activeIndex(): number {
+    return this.listbox.activeIndex;
   }
 
   /** Subclasses implement this to supply the available combobox options. */
@@ -215,70 +124,19 @@ export abstract class SbusComboboxBase extends LitElement {
 
   protected override updated(changed: Map<PropertyKey, unknown>): void {
     super.updated(changed);
-    if (this.open) this.positionListbox();
+    if (this.open) this.listbox.positionListbox();
   }
 
   protected openDropdown(): void {
     if (this.disabled) return;
-    this.open = true;
-    this.activeIndex = 0;
-    this.hasNavigated = false;
-    void this.updateComplete.then(() => {
-      if (!this.open) return;
-      const box = this.renderRoot.querySelector<HTMLElement>('.sbus-combo-listbox');
-      if (!box) return;
-      if (typeof box.showPopover === 'function') {
-        try {
-          if (!box.matches(':popover-open')) box.showPopover();
-        } catch {
-          // Fallback to class-based visibility if popover API throws
-        }
-      }
-      this.positionListbox();
-    });
+    this.listbox.openDropdown();
   }
 
   protected closeDropdown(): void {
     if (!this.open && !this.editingText) return;
-    this.open = false;
     this.editingText = false;
-    this.hasNavigated = false;
     this.query = '';
-    const box = this.renderRoot.querySelector<HTMLElement>('.sbus-combo-listbox');
-    if (box && typeof box.hidePopover === 'function') {
-      try {
-        if (box.matches(':popover-open')) box.hidePopover();
-      } catch {
-        // ignore
-      }
-    }
-  }
-
-  private positionListbox(): void {
-    if (typeof window === 'undefined') return;
-    const input = this.renderRoot.querySelector<HTMLElement>('.sbus-combo-input');
-    const box = this.renderRoot.querySelector<HTMLElement>('.sbus-combo-listbox');
-    if (!input || !box) return;
-    const rect = input.getBoundingClientRect();
-    const spaceBelow = window.innerHeight - rect.bottom - 12;
-    const maxHeight = Math.min(300, Math.max(120, spaceBelow));
-    const maxW = Math.min(560, window.innerWidth - 16);
-    const minW = Math.min(maxW, Math.max(rect.width, this.compact ? 270 : 200));
-    box.style.minWidth = `${minW}px`;
-    box.style.maxWidth = `${maxW}px`;
-    box.style.width = 'max-content';
-    const boxW = Math.min(maxW, Math.max(minW, Math.ceil(box.getBoundingClientRect().width)));
-    box.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - boxW - 8))}px`;
-    if (spaceBelow < 160 && rect.top > spaceBelow) {
-      const flipHeight = Math.min(300, rect.top - 12);
-      box.style.maxHeight = `${flipHeight}px`;
-      box.style.top = 'auto';
-      box.style.bottom = `${window.innerHeight - rect.top + 4}px`;
-    } else {
-      box.style.maxHeight = `${maxHeight}px`;
-      box.style.bottom = 'auto';
-      box.style.top = `${rect.bottom + 4}px`;
-    }
+    this.listbox.closeDropdown();
   }
 
   private selectValue(next: string): void {
@@ -291,13 +149,6 @@ export abstract class SbusComboboxBase extends LitElement {
         composed: true,
       }),
     );
-  }
-
-  private scrollActiveIntoView(): void {
-    void this.updateComplete.then(() => {
-      const opt = this.renderRoot.querySelector<HTMLElement>(`#sbus-combo-opt-${this.activeIndex}`);
-      opt?.scrollIntoView?.({ block: 'nearest' });
-    });
   }
 
   private shouldShowEmptyOption(): boolean {
@@ -348,7 +199,7 @@ export abstract class SbusComboboxBase extends LitElement {
   }
 
   private dismissDropdown(): void {
-    if (this.commitOnDismiss && (this.editingText || this.hasNavigated)) {
+    if (this.commitOnDismiss && (this.editingText || this.listbox.hasNavigated)) {
       if (this.commitActiveSelection()) {
         return;
       }
@@ -366,19 +217,11 @@ export abstract class SbusComboboxBase extends LitElement {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       if (!this.open) this.openDropdown();
-      else if (total > 0) {
-        this.hasNavigated = true;
-        this.activeIndex = (this.activeIndex + 1) % total;
-        this.scrollActiveIntoView();
-      }
+      else this.listbox.moveActive(1, total);
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       if (!this.open) this.openDropdown();
-      else if (total > 0) {
-        this.hasNavigated = true;
-        this.activeIndex = (this.activeIndex - 1 + total) % total;
-        this.scrollActiveIntoView();
-      }
+      else this.listbox.moveActive(-1, total);
     } else if (e.key === 'Enter' && this.open) {
       if (e.isComposing || e.keyCode === 229) {
         return;
@@ -459,9 +302,9 @@ export abstract class SbusComboboxBase extends LitElement {
             @input=${(e: Event) => {
               this.editingText = true;
               this.query = (e.target as HTMLInputElement).value;
-              this.activeIndex = 0;
+              this.listbox.setActiveIndex(0);
               if (!this.open) this.openDropdown();
-              else this.positionListbox();
+              else this.listbox.positionListbox();
             }}
             @blur=${(e: FocusEvent) => {
               if (!this.open) return;

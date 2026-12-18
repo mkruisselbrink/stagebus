@@ -1,69 +1,138 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 /**
- * Reusable entity tree section renderer and `<sbus-entity-tree>` Lit component for
- * selectable, toggleable source and measurement lists.
+ * Reusable `<sbus-entity-tree>` Lit custom element for selectable, toggleable
+ * source and measurement entity lists.
  */
 
-import { LitElement, html, nothing, type TemplateResult } from 'lit';
-import { customElement, property } from 'lit/decorators.js';
+import { LitElement, css, html, nothing, type TemplateResult } from 'lit';
+import { property, state } from 'lit/decorators.js';
 import { sbusControlsCss } from '../styles/controls.css.js';
 import { sbusPanelsCss } from '../styles/panels.css.js';
 import { sbusTokensCss } from '../styles/tokens.css.js';
 
-/** Configuration for an entity row's inline checkbox or button toggle control. */
-export interface EntityTreeToggleConfig {
+/** Display model for an entity row's inline checkbox or button toggle control. */
+export interface EntityTreeToggleModel {
   readonly kind: 'checkbox' | 'button';
   readonly active: boolean;
   readonly activeLabel?: string;
   readonly inactiveLabel?: string;
   readonly dangerWhenInactive?: boolean;
   readonly ariaLabel?: string;
-  readonly onToggle: (nextActive: boolean) => void;
 }
 
-/** Display and interaction descriptor for a single row in `renderEntityTreeSection`. */
-export interface EntityTreeRowItem {
+/** Display descriptor for a single row rendered inside `<sbus-entity-tree>`. */
+export interface EntityTreeItem {
   readonly id: string;
   readonly title: string;
   readonly selected: boolean;
   readonly color?: string;
   readonly badge?: string;
   readonly testId?: string;
-  readonly toggle?: EntityTreeToggleConfig;
-  readonly onSelect: () => void;
+  readonly toggle?: EntityTreeToggleModel;
 }
 
-/** Props for rendering a titled section of selectable entity rows. */
-export interface EntityTreeSectionProps {
+/** Section descriptor when rendering multiple grouped lists in `<sbus-entity-tree>`. */
+export interface EntityTreeSectionModel {
+  readonly id?: string;
   readonly title?: string;
-  readonly headerActions?: TemplateResult | typeof nothing;
   readonly listTestId?: string;
-  readonly items: readonly EntityTreeRowItem[];
+  readonly items: readonly EntityTreeItem[];
 }
 
-/** Renders a titled section header and selectable list of entity rows. */
-export function renderEntityTreeSection(props: EntityTreeSectionProps): TemplateResult {
-  return html`
-    <div class="sbus-tree-section">
-      ${
-        props.title || props.headerActions
-          ? html`
-              <div class="sbus-tree-header">
-                <span>${props.title ?? ''}</span>
-                ${
-                  props.headerActions
-                    ? html`<div class="sbus-tree-actions">${props.headerActions}</div>`
-                    : nothing
-                }
-              </div>
-            `
-          : nothing
+/** Detail payload emitted by `<sbus-entity-tree>` on `entity-select`. */
+export interface EntitySelectEventDetail {
+  readonly id: string;
+  readonly sectionId?: string;
+}
+
+/** Detail payload emitted by `<sbus-entity-tree>` on `entity-toggle`. */
+export interface EntityToggleEventDetail {
+  readonly id: string;
+  readonly active: boolean;
+  readonly sectionId?: string;
+}
+
+/**
+ * Lit custom element rendering one or more selectable, toggleable entity lists.
+ *
+ * @fires entity-select - Dispatched when an entity row is selected (`EntitySelectEventDetail`).
+ * @fires entity-toggle - Dispatched when an entity row toggle changes (`EntityToggleEventDetail`).
+ */
+export class SbusEntityTree extends LitElement {
+  static styles = [
+    sbusTokensCss,
+    sbusControlsCss,
+    sbusPanelsCss,
+    css`
+      .sbus-tree-header[hidden] {
+        display: none;
       }
 
-      <div class="sbus-tree-list" data-testid=${props.listTestId ?? nothing}>
-        ${props.items.map((item) => {
+      .sbus-tree-actions,
+      ::slotted([slot='header-actions']) {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+    `,
+  ];
+
+  @property({ type: String, attribute: 'section-title' })
+  public sectionTitle = '';
+
+  @property({ type: String, attribute: 'section-id' })
+  public sectionId = '';
+
+  @property({ type: String, attribute: 'list-test-id' })
+  public listTestId = '';
+
+  @property({ attribute: false })
+  public items: readonly EntityTreeItem[] = [];
+
+  @property({ attribute: false })
+  public sections: readonly EntityTreeSectionModel[] = [];
+
+  @state()
+  private hasHeaderActions = false;
+
+  private handleHeaderActionsSlotChange = (ev: Event): void => {
+    const slot = ev.currentTarget as HTMLSlotElement;
+    this.hasHeaderActions = slot.assignedNodes({ flatten: true }).length > 0;
+  };
+
+  private emitSelect(id: string, sectionId?: string): void {
+    const detail: EntitySelectEventDetail = sectionId ? { id, sectionId } : { id };
+    this.dispatchEvent(
+      new CustomEvent<EntitySelectEventDetail>('entity-select', {
+        detail,
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+
+  private emitToggle(id: string, active: boolean, sectionId?: string): void {
+    const detail: EntityToggleEventDetail = sectionId ? { id, active, sectionId } : { id, active };
+    this.dispatchEvent(
+      new CustomEvent<EntityToggleEventDetail>('entity-toggle', {
+        detail,
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+
+  private renderRows(
+    items: readonly EntityTreeItem[],
+    listTestId: string | undefined,
+    sectionId: string | undefined,
+  ): TemplateResult {
+    return html`
+      <div class="sbus-tree-list" data-testid=${listTestId || nothing}>
+        ${items.map((item) => {
           const toggleLabel = item.toggle?.active
             ? (item.toggle.activeLabel ?? 'On')
             : (item.toggle?.inactiveLabel ?? 'Off');
@@ -74,7 +143,7 @@ export function renderEntityTreeSection(props: EntityTreeSectionProps): Template
               data-testid=${item.testId ?? nothing}
               data-selected=${String(item.selected)}
               @click=${(ev: MouseEvent) => {
-                if (ev.target === ev.currentTarget) item.onSelect();
+                if (ev.target === ev.currentTarget) this.emitSelect(item.id, sectionId);
               }}
             >
               ${
@@ -87,7 +156,11 @@ export function renderEntityTreeSection(props: EntityTreeSectionProps): Template
                         .checked=${item.toggle.active}
                         @click=${(ev: Event) => ev.stopPropagation()}
                         @change=${(ev: Event) =>
-                          item.toggle?.onToggle((ev.target as HTMLInputElement).checked)}
+                          this.emitToggle(
+                            item.id,
+                            (ev.target as HTMLInputElement).checked,
+                            sectionId,
+                          )}
                       />
                     `
                   : nothing
@@ -97,7 +170,7 @@ export function renderEntityTreeSection(props: EntityTreeSectionProps): Template
                 type="button"
                 class="sbus-tree-row-select"
                 aria-pressed=${String(item.selected)}
-                @click=${item.onSelect}
+                @click=${() => this.emitSelect(item.id, sectionId)}
               >
                 ${
                   item.color
@@ -126,7 +199,7 @@ export function renderEntityTreeSection(props: EntityTreeSectionProps): Template
                         aria-label=${item.toggle.ariaLabel ?? nothing}
                         @click=${(ev: Event) => {
                           ev.stopPropagation();
-                          item.toggle?.onToggle(!item.toggle.active);
+                          this.emitToggle(item.id, !item.toggle!.active, sectionId);
                         }}
                       >
                         ${toggleLabel}${
@@ -142,20 +215,39 @@ export function renderEntityTreeSection(props: EntityTreeSectionProps): Template
           `;
         })}
       </div>
-    </div>
-  `;
-}
-
-@customElement('sbus-entity-tree')
-/** Lit custom element rendering one or more `EntityTreeSectionProps` lists. */
-export class SbusEntityTree extends LitElement {
-  static styles = [sbusTokensCss, sbusControlsCss, sbusPanelsCss];
-
-  @property({ attribute: false })
-  public sections: readonly EntityTreeSectionProps[] = [];
+    `;
+  }
 
   protected render() {
-    return html`${this.sections.map((s) => renderEntityTreeSection(s))}`;
+    if (this.sections.length > 0) {
+      return html`
+        ${this.sections.map(
+          (section) => html`
+            <div class="sbus-tree-section">
+              ${
+                section.title
+                  ? html`<div class="sbus-tree-header"><span>${section.title}</span></div>`
+                  : nothing
+              }
+              ${this.renderRows(section.items, section.listTestId, section.id)}
+            </div>
+          `,
+        )}
+      `;
+    }
+
+    const sectionId = this.sectionId || undefined;
+    return html`
+      <div class="sbus-tree-section">
+        <div class="sbus-tree-header" ?hidden=${!this.sectionTitle && !this.hasHeaderActions}>
+          <span>${this.sectionTitle}</span>
+          <div class="sbus-tree-actions">
+            <slot name="header-actions" @slotchange=${this.handleHeaderActionsSlotChange}></slot>
+          </div>
+        </div>
+        ${this.renderRows(this.items, this.listTestId || undefined, sectionId)}
+      </div>
+    `;
   }
 }
 

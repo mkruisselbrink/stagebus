@@ -1,40 +1,32 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it } from 'vitest';
 import {
   renderAudioInterfaceIconSvg,
   renderChevronDownSvg,
-  renderGroundBounceIconSvg,
   renderHelpQuestionSvg,
-  renderMeterWaveIconSvg,
   renderPauseIconSvg,
   renderPlayIconSvg,
   renderRedoIconSvg,
   renderSineWaveIconSvg,
   renderSlidersIconSvg,
-  renderSpeakerCabinetIconSvg,
+  renderStopSquareIconSvg,
   renderUndoIconSvg,
-  renderWsmAppMarkSvg,
-  renderWssAppMarkSvg,
 } from './sbus-icons.js';
 
 describe('sbus-icons SVG templates', () => {
-  it('marks all decorative icons aria-hidden="true" and avoids circular brand dots', () => {
+  it('marks all 10 generic decorative icons aria-hidden="true"', () => {
     const all = [
-      renderWsmAppMarkSvg(),
-      renderWssAppMarkSvg(),
       renderChevronDownSvg(),
       renderUndoIconSvg(),
       renderRedoIconSvg(),
       renderPlayIconSvg(),
       renderPauseIconSvg(),
+      renderStopSquareIconSvg(),
       renderSlidersIconSvg(),
-      renderMeterWaveIconSvg(),
       renderAudioInterfaceIconSvg(),
       renderSineWaveIconSvg(),
-      renderSpeakerCabinetIconSvg(),
-      renderGroundBounceIconSvg(),
       renderHelpQuestionSvg(),
     ];
 
@@ -43,9 +35,5 @@ describe('sbus-icons SVG templates', () => {
       expect(joined).toContain('aria-hidden="true"');
       expect(joined).toContain('<svg');
     }
-
-    // Both app marks use rounded-square <rect rx="5"> frames rather than circular dots
-    expect(renderWsmAppMarkSvg().strings.join('')).toContain('rx="5"');
-    expect(renderWssAppMarkSvg().strings.join('')).toContain('rx="5"');
   });
 });

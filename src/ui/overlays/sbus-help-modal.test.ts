@@ -1,7 +1,8 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it } from 'vitest';
+import '../../define/sbus-help-modal.js';
 import { SbusHelpModal, renderGithubMarkSvg, resolveHelpCommitLink } from './sbus-help-modal.js';
 
 describe('sbus-help-modal', () => {

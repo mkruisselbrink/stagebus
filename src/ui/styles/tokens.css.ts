@@ -1,4 +1,4 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 /** Shared Lit stylesheet and `:root` declarations for `--sbus-*` `light-dark()` design tokens. */
@@ -8,7 +8,7 @@ import { css } from 'lit';
 /**
  * Single-source Anodized Graphite & Surgical Bronze design tokens (`--sbus-*`) using CSS `light-dark()`.
  *
- * - **Dark (FOH Anodized Graphite):** Pure neutral-cool graphite surfaces with crisp step separation,
+ * - **Dark (Anodized Graphite):** Pure neutral-cool graphite surfaces with crisp step separation,
  *   lifted-graphite active states accented by `2px` muted bronze (`#d08c54`) indicator bars, and dark
  *   bronze-bordered primary keycaps (`#241e1a` / `#f2d3b6`)—zero solid orange blocks.
  * - **Light (Warehouse Architectural Paper):** Crisp cool paper (`#f4f5f6`) with pure `#ffffff`
@@ -73,7 +73,7 @@ ${SBUS_ROOT_TOKEN_DECLARATIONS}
 
 /**
  * Dual-scheme (`light-dark()`) design tokens (`--sbus-*`) defaulting to Anodized Graphite &
- * Surgical Bronze dark mode for low-light FOH venue environments while allowing consumers to
+ * Surgical Bronze dark mode for low-light venue environments while allowing consumers to
  * opt into `light dark` or `light` via `--sbus-color-scheme`.
  *
  * Public `--sbus-*` custom properties are left unset on `:host` and read via private `--_sbus-*`

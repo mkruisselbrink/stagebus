@@ -7,9 +7,9 @@
  * directivity plots with `--_sbus-*` design tokens and an optional `actions` slot.
  */
 
-import type { AcousticProfileSummary, PolarSliceCurve } from '../contracts/wss-types.js';
+import type { AcousticProfileSummary, PolarSliceCurve } from '../contracts/wss/types.js';
 import { LitElement, css, html, nothing, svg } from 'lit';
-import { customElement, property } from 'lit/decorators.js';
+import { property } from 'lit/decorators.js';
 import { sbusControlsCss } from '../ui/styles/controls.css.js';
 import { sbusTokensCss } from '../ui/styles/tokens.css.js';
 
@@ -88,7 +88,6 @@ function humanizeAcousticToken(token: string): string {
 }
 
 /** Displays parsed `.wss-speaker.json` acoustic specs, FR plot, and H/V polar plots. */
-@customElement('sbus-speaker-acoustics-card')
 export class SbusSpeakerAcousticsCard extends LitElement {
   static styles = [
     sbusTokensCss,

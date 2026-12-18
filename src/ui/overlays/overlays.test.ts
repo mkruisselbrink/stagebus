@@ -1,7 +1,9 @@
-// Copyright (C) 2026 WebSoundTools Contributors
+// Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it } from 'vitest';
+import '../../define/sbus-modal.js';
+import '../../define/sbus-toast.js';
 import { SbusModal } from './sbus-modal.js';
 import { SbusToast } from './sbus-toast.js';
 
