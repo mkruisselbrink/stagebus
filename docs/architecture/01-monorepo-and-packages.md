@@ -1,79 +1,97 @@
-# 01. Monorepo Architecture & `@foh/*` Package Boundaries
+# 01. StageBus Architecture & Subpath Boundaries
 
-`WebSoundTools` is a TypeScript + Vite + Lit 3 npm workspaces monorepo hosting two offline-capable Front-of-House (FOH) acoustic engineering web applications—**`WebSoundMeter`** (real-time dual-FFT measurement, transfer function & show SPL monitoring) and **`WebSpeakerSim`** (3D venue SPL prediction, subwoofer array design & alignment)—built atop seven focused `@foh/*` workspace packages.
+`StageBus` (`stagebus`) is the shared TypeScript + Lit 3 library powering the SoundTools suite—including **`StageManifest`** (device patching, cabling & inventory manifests), **`WebSoundMeter`** (real-time dual-FFT measurement, transfer function & show SPL monitoring), **`WebSpeakerSim`** (3D venue SPL prediction, subwoofer array design & alignment), and **`WebMixDesk`**—built as a single strictly layered ESM package with subpath exports (`stagebus/*`).
 
 ---
 
-## 1. Layered Package Dependency Graph
+## 1. Layered Subpath Dependency Graph
 
-Dependencies flow strictly downward with zero circular references and zero cross-app imports:
+Dependencies flow strictly downward with zero circular references, zero runtime `dependencies`, and ESLint-enforced boundaries:
 
 ```mermaid
 graph TD
-  WSM["apps/WebSoundMeter"]
-  WSS["apps/WebSpeakerSim"]
+  APPS["SoundTools Apps (StageManifest, WebSoundMeter, WebSpeakerSim, WebMixDesk)"]
 
-  CHARTS["@foh/charts — WebGL2 + 2D Acoustic Plotter"]
-  UI["@foh/ui — FOH Design System, Trees & DSP Editor"]
-  CANVAS["@foh/canvas — HiDPI DualCanvasController & WebGL2 Utils"]
+  AUDIO_UI["stagebus/audio-ui/* — Audio Lit Components"]
+  CHARTS["stagebus/charts — WebGL2 + 2D Acoustic Plotter"]
+  CANVAS["stagebus/canvas — HiDPI DualCanvasController & WebGL2 Utils"]
+  ACOUSTICS["stagebus/acoustics — ISO 9613-1, IEC 61672, ISO 266, .frd I/O"]
+  DSP["stagebus/dsp — Biquads, Crossovers, FFT, Windows, Smoothing"]
+  CONTRACTS["stagebus/contracts/* — Versioned Interchange Schemas & Handoffs"]
 
-  ACOUSTICS["@foh/acoustics — ISO 9613-1, IEC 61672, ISO 266, .frd I/O"]
-  DSP["@foh/dsp — Biquads, Crossovers, FFT, Windows, Smoothing"]
-  STATE["@foh/state — ReactiveUndoStore, IDB, Autosave, URL Sync"]
-  PWA["@foh/pwa — Offline SW Core, COOP/COEP & Vite Plugin"]
+  UI["stagebus/ui/* — --sbus-* Design System, Controllers, Overlays & Trees"]
+  DEFINE["stagebus/define/* — Guarded Custom Element Registration"]
+  STATE["stagebus/state — ReactiveUndoStore, IDB, Autosave, URL Sync"]
+  PWA["stagebus/pwa/* — Offline SW Core, COOP/COEP, WCO & Vite Plugin"]
+  UTILS["stagebus/utils/* — IDs, Slugs, Time, Units, Downloads, File Pickers"]
 
-  WSM --> CHARTS
-  WSM --> UI
-  WSM --> CANVAS
-  WSM --> ACOUSTICS
-  WSM --> DSP
-  WSM --> STATE
-  WSM --> PWA
+  DOC_TOOLS["stagebus/doc-tools — Screenshot Engine, Overlay, CUJ & E2E"]
+  ESLINT["stagebus/eslint — sbus/* Rules & Custom Element Manifest"]
+  VITEST["stagebus/vitest — node + happy-dom Project Preset"]
 
-  WSS --> CHARTS
-  WSS --> UI
-  WSS --> CANVAS
-  WSS --> ACOUSTICS
-  WSS --> DSP
-  WSS --> STATE
-  WSS --> PWA
+  APPS --> AUDIO_UI
+  APPS --> CHARTS
+  APPS --> UI
+  APPS --> DEFINE
+  APPS --> CONTRACTS
+  APPS --> ACOUSTICS
+  APPS --> DSP
+  APPS --> STATE
+  APPS --> PWA
+  APPS --> UTILS
+
+  DEFINE --> UI
+  DEFINE --> AUDIO_UI
+  DEFINE --> CHARTS
+
+  AUDIO_UI --> UI
+  AUDIO_UI --> CONTRACTS
+  AUDIO_UI --> DSP
 
   CHARTS --> CANVAS
   CHARTS --> UI
   CHARTS --> ACOUSTICS
   CHARTS --> DSP
-  UI --> DSP
+
   ACOUSTICS --> DSP
 ```
 
-### Worker-Safe Core vs. Browser Rendering Layer
+### Worker-Safe & Browser/Universal Boundaries vs. Node Tooling
 
-A foundational boundary separates **worker-safe computation** from **Lit / DOM rendering**:
+Two orthogonal boundaries keep bundles lean and worker/Node-compatible:
 
-- **Zero-DOM Worker-Safe Packages (`@foh/dsp`, `@foh/acoustics`, `@foh/state`, `@foh/pwa`):**
-  - Contain zero `lit`, `HTMLElement`, or `window`-only dependencies.
-  - Can be imported directly inside `WebSoundMeter`'s `dsp.worker.ts`, `WebSpeakerSim`'s `sim.worker.ts`, Service Workers, and pure Node.js Vitest suites without DOM shims.
-- **Browser Rendering & UI Packages (`@foh/canvas`, `@foh/ui`, `@foh/charts`):**
-  - Target the main UI thread (`LitElement` + `WebGL2RenderingContext` + `CanvasRenderingContext2D`).
-  - Share FOH dark-console CSS custom properties (`--foh-*`), `<foh-modal>`, `<foh-toast>`, grouped `.tree-section` sidebars, `<foh-dsp-chain-editor>`, `DualCanvasController`, and `<foh-chart-panel>`.
-
----
-
-## 2. Package Responsibilities & Key Design Choices
-
-| Package              | Directory            | Core Exports & Invariants                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| :------------------- | :------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`@foh/dsp`**       | `packages/dsp`       | RBJ 2nd-order & 1st-order bilinear biquads (`peaking`, `lowshelf`, `highshelf`, `lowpass`, `highpass`, `bandpass`, `notch`, `allpass`), Butterworth & Linkwitz-Riley (`12`/`18`/`24`/`48 dB/oct`) crossovers, `SourceDspConfig` chain compiler, Radix-2 & dual-real packed FFT, window tables, $O(N)$ prefix-sum fractional-octave smoothing, and unwrapped group delay. Analytical frequency evaluation defaults to `DSP_REFERENCE_SAMPLE_RATE_HZ = 192000` to prevent bilinear Nyquist cramping near `16–20 kHz`, whereas stateful time-domain `BiquadFilter` / `BiquadCascade` processors require an explicit runtime `sampleRateHz`. |
-| **`@foh/acoustics`** | `packages/acoustics` | ISO 9613-1 atmospheric absorption & speed of sound $c(T, RH, P)$, wavelength/period helpers (`λ`, `λ/4`, `ms ↔ m`), dual IEC 61672-1 A/C/Z weighting APIs (analytical dB curves for `WebSpeakerSim` + pre-warped bilinear time-domain biquads for `WebSoundMeter`), ISO 266 octave/fractional-octave grids & band aggregators, musical note/cents lookup, and 2/3-column `.frd` / `.cal` / `.csv` curve parsing, serialization & phase-unwrapped log interpolation.                                                                                                                                                                      |
-| **`@foh/state`**     | `packages/state`     | `ReactiveUndoStore<TState>` with 60-deep history and `txKey` slider/drag transaction coalescing (`350 ms` window), `IdbRepository` with configurable `'memory'` or `'noop'` fallback for headless environments, `workspace-autosave` (`localStorage`), and `url-search-sync` (`URLSearchParams` / `history.replaceState`).                                                                                                                                                                                                                                                                                                               |
-| **`@foh/pwa`**       | `packages/pwa`       | Three explicit entrypoints: `@foh/pwa/client` (`registerAppServiceWorker`), `@foh/pwa/sw` (Network-First asset/navigation caching with `Cross-Origin-Opener-Policy: same-origin` & `Cross-Origin-Embedder-Policy: require-corp` header injection for offline `SharedArrayBuffer` support), and `@foh/pwa/vite` (`fohPwaPlugin` emitting hashed `dist/sw.js` precache manifests).                                                                                                                                                                                                                                                         |
-| **`@foh/canvas`**    | `packages/canvas`    | `DualCanvasController` Lit `ReactiveController` managing `ResizeObserver`, DPR clamping, synchronized WebGL2 + HiDPI 2D overlay backing stores, and `requestAnimationFrame` paint coalescing; WebGL2 shader compilation/scissor helpers; and RGBA color utilities.                                                                                                                                                                                                                                                                                                                                                                       |
-| **`@foh/ui`**        | `packages/ui`        | FOH console CSS tokens & styles (`tokens.css.ts`, `controls.css.ts`, `panels.css.ts`, `popover.css.ts`, `topbar.css.ts`), Lit reactive controllers (`StoreSubscriptionController`, `ShellWindowController`), file download helpers (`downloadTextFile`, `slugifyFilename`), inspector `field-primitives`, shared `renderDspChainEditor`, grouped `renderEntityTreeSection`, `<foh-modal>`, `<foh-help-modal>`, `<foh-toast>`, anchored `foh-popover`, and Shadow-DOM-aware `shortcut-router`.                                                                                                                                            |
-| **`@foh/charts`**    | `packages/charts`    | Unified `<foh-chart-panel>` accepting zero-GC `Float32Array` `TraceSeries` (with per-vertex coherence alpha, $\pm 180^\circ$ phase-wrap break suppression, and multi-style solid/dashed/dotted Canvas2D overlays), fractional-octave RTA bars, impulse stems, histogram bars, callout flags, locked single-row `.chart-header` (preventing `ResizeObserver` layout thrash), canvas-rendered floating cursor HUD (`Hz · T ms · λ m/ft`, `ms`, or relative SPL history), adaptive bounds, and `referenceZeroDbY`-anchored draggable on-chart EQ handles.                                                                                   |
+1. **Generic Web Foundation vs. Audio / Live-Sound:**
+   - Generic subpaths (`utils`, `state`, `pwa`, `ui`, `doc-tools`, `eslint`, `vitest`) **never** import from Audio / Live-Sound subpaths (`contracts`, `dsp`, `acoustics`, `canvas`, `charts`, `audio-ui`).
+   - Zero-DOM subpaths (`utils`, `state`, `pwa`, `eslint`, `vitest`, `contracts`, `dsp`, `acoustics`) **never** import `lit`, `HTMLElement`, or `window`-only globals—so they run cleanly in AudioWorklets, Web Workers, Service Workers, and Node.js servers.
+2. **Browser / Universal vs. Node Tooling (`node:*` ban):**
+   - Browser/universal modules (`utils`, `state`, `pwa/client`, `pwa/sw`, `ui`, `define`, `contracts`, `dsp`, `acoustics`, `canvas`, `charts`, `audio-ui`) **never** import `node:*` built-in modules.
+   - Node/build tooling (`pwa/vite`, `doc-tools`, `eslint`, `vitest`) stays isolated behind dedicated subpaths.
 
 ---
 
-## 3. Source-Level TypeScript Workspace Resolution & Testing
+## 2. Subpath Responsibilities & Key Design Choices
 
-- **Direct TypeScript Source Imports:** Each `@foh/*` `package.json` points its explicit `exports` directly at `./src/index.ts` (or `./src/client.ts`, `./src/sw-core.ts`, `./vite-pwa-plugin.js` in `@foh/pwa`). Both Vite (during `dev` and `build`) and `tsc --noEmit` resolve workspace packages directly from TypeScript source with zero intermediate package build steps, and tree-shake unused exports out of production bundles.
-- **Co-Located Unit Tests:** Unit tests live directly alongside their source modules (`packages/*/src/**/*.test.ts` and `apps/*/src/**/*.test.ts`) and run across all 9 workspace projects in a single `vitest.config.ts` pass (`npm test`). Multi-module integration tests (`apps/*/tests/integration/*.test.ts`) and full-browser Playwright E2E specs (`apps/*/tests/e2e/*.spec.ts`, running on isolated ports `5173` and `5174`) live under each app's `tests/` directory.
+| Subpath Group              | Source Directory | Core Exports & Invariants                                                                                                                                                                                                                                                                                                                                                                             |
+| :------------------------- | :--------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`stagebus/utils`**       | `src/utils/`     | `createId`, `slugify`, `slugifyFilename`, `normalizeInstant`, `downloadTextFile`, imperial/metric conversions, and `file-picker/{types,open,save}` (`stagebus/utils/file-picker`).                                                                                                                                                                                                                    |
+| **`stagebus/state`**       | `src/state/`     | `ReactiveUndoStore<TState>` with 60-deep history and `txKey` coalescing (`350 ms` default), `IdbRepository` (`src/state/idb/`) with `'memory'` or `'noop'` fallbacks, `workspace-autosave`, and `url-search-sync`.                                                                                                                                                                                    |
+| **`stagebus/pwa/*`**       | `src/pwa/`       | `client/` (`registerAppServiceWorker`, `ScreenWakeLockController`, WCO), `sw/` (Network-First asset/navigation caching + optional `COOP`/`COEP`/`CORP` headers), and `vite/` (`sbusPwaPlugin` + `sbusLocalDevPlugin`).                                                                                                                                                                                |
+| **`stagebus/ui/*`**        | `src/ui/`        | `--sbus-*` CSS tokens & stylesheets (`stagebus/ui/styles`), controllers (`StoreSubscriptionController`, `ShellWindowController`, `ToastController`, `announce()`), `SbusComboboxBase` / `SbusMultiComboboxBase`, `SbusEntityTree`, `<sbus-modal>`, `<sbus-toast>`, `<sbus-confirm-dialog>`, `<sbus-help-modal>`, `<sbus-status-banner>`, `[popover]` helpers, and Shadow-DOM-aware `shortcut-router`. |
+| **`stagebus/define/*`**    | `src/define/`    | Idempotent `defineSbus*()` wrappers + guarded top-level `customElements.define(...)` for all 10 `<sbus-*>` elements, keeping element classes pure and tree-shakeable.                                                                                                                                                                                                                                 |
+| **`stagebus/contracts/*`** | `src/contracts/` | Zero-dependency schemas & runtime validators for `wss-speaker-v1`, `wss-project-v1`, `WSS_BUILTIN_SPEAKERS`, `patch-manifest-v1`, and cross-app `handoff/` deep links, verified against golden JSON fixtures.                                                                                                                                                                                         |
+| **`stagebus/dsp`**         | `src/dsp/`       | RBJ biquads, Butterworth & Linkwitz-Riley (`12`/`18`/`24`/`48 dB/oct`) crossovers, `SourceDspConfig` chain compiler, Radix-2 & dual-real FFT, windows, $O(N)$ fractional-octave smoothing, and unwrapped group delay.                                                                                                                                                                                 |
+| **`stagebus/acoustics`**   | `src/acoustics/` | ISO 9613-1 atmosphere absorption & speed of sound, IEC 61672-1 A/C/Z weighting curves & bilinear filters, ISO 266 octave grids, musical note/cents lookup, and `.frd` / `.cal` / `.csv` curve I/O.                                                                                                                                                                                                    |
+| **`stagebus/canvas`**      | `src/canvas/`    | `DualCanvasController` (`ResizeObserver`, DPR clamping, synchronized WebGL2 + 2D overlay backing stores, `requestAnimationFrame` coalescing), WebGL2 shader/scissor helpers, and RGBA utilities.                                                                                                                                                                                                      |
+| **`stagebus/charts`**      | `src/charts/`    | Pure `SbusChartPanel` / `SbusChartPanelBase` accepting zero-GC `Float32Array` `TraceSeries`, RTA/impulse/histogram painters, cursor HUD, and draggable EQ handles.                                                                                                                                                                                                                                    |
+| **`stagebus/audio-ui/*`**  | `src/audio-ui/`  | Pure `SbusKnob`, `SbusSpeakerAcousticsCard`, and `SbusDspChainEditor` Lit components (registered via `stagebus/define/*` or `stagebus/audio-ui/all`).                                                                                                                                                                                                                                                 |
+| **`stagebus/eslint`**      | `src/eslint/`    | `createSbusEslintConfig`, `sbus/spdx-header`, `sbus/no-host-context`, `sbus/require-doc-comments`, `sbus/valid-custom-element-bindings`, and `sbus-elements.json` manifest extractor.                                                                                                                                                                                                                 |
+| **`stagebus/vitest`**      | `src/vitest/`    | `createSbusVitestConfig` + `SBUS_DEFAULT_DOM_TEST_INCLUDES` splitting `node` and `happy-dom` Vitest projects.                                                                                                                                                                                                                                                                                         |
+| **`stagebus/doc-tools`**   | `src/doc-tools/` | Declarative/imperative Markdown screenshot runner (lazy optional `yaml`), Top-Layer callout overlay, `createCujRunner`, Retina `slice-screenshot`, docs integrity, E2E server, and `e2e-coverage-fixture`.                                                                                                                                                                                            |
+
+---
+
+## 3. Build Portability, Local Co-Development & Testing
+
+- **Compiled `dist/` + `prepare` Hook:** `stagebus` compiles `src/` → `dist/` (`.js`, `.d.ts`, `.d.ts.map`) via `tsc -p tsconfig.build.json` and generates `dist/eslint/sbus-elements.json` on `npm install`. No Vite-only import suffixes (`?raw`, `?inline`, `?url`, `?worker`) are permitted in `src/`.
+- **Instant Local Dev (`LOCAL_STAGEBUS`):** Consuming Vite apps enable `sbusLocalDevPlugin()` from `stagebus/pwa/vite`; setting `LOCAL_STAGEBUS=../stagebus` maps every JS subpath in `package.json` `"exports"` (including `stagebus/define/*`) 1:1 to `../stagebus/src/*.ts` for zero-rebuild HMR.
+- **Dual-Environment Unit Testing (`stagebus/vitest`):** Unit tests live alongside source modules (`src/**/*.test.ts`) and run in two Vitest projects: `happy-dom` for `src/{ui,audio-ui,charts}/**/*.test.ts` and `node` for all remaining tests.
