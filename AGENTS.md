@@ -44,6 +44,7 @@ Enforced automatically by [src/eslint/index.ts](./src/eslint/index.ts) via `npm 
   ```
 - **`sbus/no-host-context`**: never use `:host-context(...)` in Shadow DOM CSS templates; pass theme/state via `--sbus-*` CSS custom properties or host attributes instead.
 - **`sbus/require-doc-comments`**: every non-test `src/**/*.ts` file must have a brief file-level JSDoc comment, and every class and exported (named or default) declaration must have a brief JSDoc comment.
+- **Module size & component splitting (`<= 500` LOC):** Keep modules focused and extract Shadow DOM CSS into `*.css.ts`. When a UI component approaches the 500-LOC cap, split by extracting a child custom element (owning its own state) or a Lit `ReactiveController`—never a render function with a `>10`-field props bag or a grab-bag `*-helpers.ts` / `*-sections.ts` file.
 
 ## 5. Runtime Contract Validators & Golden Fixtures
 
