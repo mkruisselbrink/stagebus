@@ -153,7 +153,7 @@ export const sbusComboboxCss = css`
     background: var(--_sbus-bg-panel);
     color: var(--_sbus-text-primary);
     box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
-    max-height: 240px;
+    max-height: 300px;
     overflow-y: auto;
     z-index: 1200;
     box-sizing: border-box;
@@ -183,15 +183,24 @@ export const sbusComboboxCss = css`
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 8px;
+    gap: 12px;
     width: 100%;
     text-align: left;
     padding: 5px 8px;
     border-radius: var(--_sbus-radius-sm, 4px);
     cursor: pointer;
     font-size: 12px;
+    line-height: 1.3;
     color: var(--_sbus-text-primary);
     box-sizing: border-box;
+  }
+
+  .sbus-combo-option > span:first-child {
+    min-width: 0;
+    flex: 1 1 auto;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .sbus-combo-option:hover,
@@ -211,8 +220,11 @@ export const sbusComboboxCss = css`
   }
 
   .sbus-combo-sub {
+    flex: 0 0 auto;
+    max-width: 42%;
     font-size: 10.5px;
     color: var(--_sbus-text-muted);
+    text-align: right;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

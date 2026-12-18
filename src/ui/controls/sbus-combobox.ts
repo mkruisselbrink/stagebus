@@ -213,6 +213,11 @@ export abstract class SbusComboboxBase extends LitElement {
     return filterComboboxOptions(all, this.query);
   }
 
+  protected override updated(changed: Map<PropertyKey, unknown>): void {
+    super.updated(changed);
+    if (this.open) this.positionListbox();
+  }
+
   protected openDropdown(): void {
     if (this.disabled) return;
     this.open = true;
@@ -222,7 +227,6 @@ export abstract class SbusComboboxBase extends LitElement {
       if (!this.open) return;
       const box = this.renderRoot.querySelector<HTMLElement>('.sbus-combo-listbox');
       if (!box) return;
-      this.positionListbox();
       if (typeof box.showPopover === 'function') {
         try {
           if (!box.matches(':popover-open')) box.showPopover();
@@ -230,6 +234,7 @@ export abstract class SbusComboboxBase extends LitElement {
           // Fallback to class-based visibility if popover API throws
         }
       }
+      this.positionListbox();
     });
   }
 
@@ -256,13 +261,16 @@ export abstract class SbusComboboxBase extends LitElement {
     if (!input || !box) return;
     const rect = input.getBoundingClientRect();
     const spaceBelow = window.innerHeight - rect.bottom - 12;
-    const maxHeight = Math.min(240, Math.max(120, spaceBelow));
-    const minW = this.compact ? 270 : 200;
-    const boxW = Math.min(window.innerWidth - 16, Math.max(rect.width, minW));
-    box.style.width = `${boxW}px`;
+    const maxHeight = Math.min(300, Math.max(120, spaceBelow));
+    const maxW = Math.min(560, window.innerWidth - 16);
+    const minW = Math.min(maxW, Math.max(rect.width, this.compact ? 270 : 200));
+    box.style.minWidth = `${minW}px`;
+    box.style.maxWidth = `${maxW}px`;
+    box.style.width = 'max-content';
+    const boxW = Math.min(maxW, Math.max(minW, Math.ceil(box.getBoundingClientRect().width)));
     box.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - boxW - 8))}px`;
     if (spaceBelow < 160 && rect.top > spaceBelow) {
-      const flipHeight = Math.min(240, rect.top - 12);
+      const flipHeight = Math.min(300, rect.top - 12);
       box.style.maxHeight = `${flipHeight}px`;
       box.style.top = 'auto';
       box.style.bottom = `${window.innerHeight - rect.top + 4}px`;
