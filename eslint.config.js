@@ -23,6 +23,10 @@ const AUDIO_SUBPATH_BANS = [
     message: 'Generic Web Foundation subpaths must never import Audio/Live-Sound subpaths.',
   },
   {
+    prefix: 'src/interconnect/',
+    message: 'Generic Web Foundation subpaths must never import Audio/Live-Sound subpaths.',
+  },
+  {
     prefix: 'src/canvas/',
     message: 'Generic Web Foundation subpaths must never import Audio/Live-Sound subpaths.',
   },
@@ -215,7 +219,7 @@ export default createSbusEslintConfig({
     },
     // Zero-DOM Audio/Contracts universal subpaths: ban lit, UI/canvas/charts/audio-ui, tooling
     {
-      from: ['src/contracts/', 'src/dsp/', 'src/acoustics/'],
+      from: ['src/contracts/', 'src/dsp/', 'src/acoustics/', 'src/interconnect/'],
       disallowResolved: [...UI_AND_RENDERING_BANS, ...TOOLING_SUBPATH_BANS],
       disallowPackages: LIT_PACKAGE_BANS,
     },
@@ -236,6 +240,7 @@ export default createSbusEslintConfig({
         'src/contracts/',
         'src/dsp/',
         'src/acoustics/',
+        'src/interconnect/',
         'src/canvas/',
         'src/charts/',
         'src/audio-ui/',
@@ -257,6 +262,7 @@ export default createSbusEslintConfig({
       'src/contracts/**',
       'src/dsp/**',
       'src/acoustics/**',
+      'src/interconnect/**',
       'src/state/reactive-undo-store.ts',
       'src/state/debounced-autosave.ts',
       'src/state/idb/**',

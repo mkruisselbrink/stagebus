@@ -172,6 +172,10 @@
       "types": "./dist/acoustics/index.d.ts",
       "import": "./dist/acoustics/index.js"
     },
+    "./interconnect": {
+      "types": "./dist/interconnect/index.d.ts",
+      "import": "./dist/interconnect/index.js"
+    },
     "./canvas": {
       "types": "./dist/canvas/index.d.ts",
       "import": "./dist/canvas/index.js"
