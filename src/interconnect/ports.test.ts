@@ -37,6 +37,8 @@ describe('interconnect ports helpers', () => {
       { port: { label: 'In 1–8', count: 8 }, expected: 'In 1–8' },
       { port: { label: 'In 1-8', count: 8 }, expected: 'In 1-8' },
       { port: { label: 'In 1-8', count: 4, startNumber: 9 }, expected: 'In 1-8 9–12' },
+      { port: { label: 'Aux', count: Number.NaN }, expected: 'Aux' },
+      { port: { label: 'Aux', count: 4, startNumber: Number.NaN }, expected: 'Aux 1–4' },
     ])('formats $port as $expected', ({ port, expected }) => {
       expect(formatPortLabel(port)).toBe(expected);
     });
@@ -58,6 +60,15 @@ describe('interconnect ports helpers', () => {
         'In 8',
       ]);
       expect(expandPortNames({ count: 2 })).toEqual(['Port 1', 'Port 2']);
+    });
+
+    it('falls back to 1 when count or startNumber is NaN', () => {
+      expect(expandPortNames({ label: 'Aux', count: Number.NaN })).toEqual(['Aux']);
+      expect(expandPortNames({ label: 'Aux', count: 3, startNumber: Number.NaN })).toEqual([
+        'Aux 1',
+        'Aux 2',
+        'Aux 3',
+      ]);
     });
   });
 

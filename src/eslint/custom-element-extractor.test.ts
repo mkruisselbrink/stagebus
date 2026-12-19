@@ -14,11 +14,16 @@ import {
 const EXPECTED_SBUS_TAGS = [
   'sbus-chart-panel',
   'sbus-confirm-dialog',
+  'sbus-connector-multi-picker',
+  'sbus-connector-picker',
   'sbus-dsp-chain-editor',
   'sbus-entity-tree',
   'sbus-help-modal',
+  'sbus-interconnect-editor',
   'sbus-knob',
   'sbus-modal',
+  'sbus-port-list-editor',
+  'sbus-signal-multi-picker',
   'sbus-speaker-acoustics-card',
   'sbus-status-banner',
   'sbus-toast',
@@ -156,7 +161,7 @@ describe('custom-element-extractor', () => {
     expect(manifest.baseClasses['ZeroPropElement']).toBeUndefined();
   });
 
-  it('emits all 10 sbus-* custom element tags in manifest and dist/eslint/sbus-elements.json', () => {
+  it('emits all 15 sbus-* custom element tags in manifest and dist/eslint/sbus-elements.json', () => {
     const manifest = buildCustomElementsManifest([path.resolve('src')]);
     for (const tag of EXPECTED_SBUS_TAGS) {
       expect(manifest.elements[tag], `Missing ${tag} in live manifest`).toBeDefined();
