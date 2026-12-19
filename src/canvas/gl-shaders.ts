@@ -5,6 +5,7 @@
  * WebGL2 shader compilation, program linking, and texture parameter helpers.
  */
 
+/** Compiles a WebGL2 vertex or fragment shader, returning `null` and cleaning up on failure. */
 export function compileGlShader(
   gl: WebGL2RenderingContext,
   type: number,

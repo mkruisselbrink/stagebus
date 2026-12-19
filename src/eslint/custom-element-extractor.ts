@@ -15,15 +15,17 @@ import path from 'node:path';
 import ts from 'typescript';
 import {
   collectEventsAndSlots,
-  collectNamedImportAliases,
   extractClassProperties,
-  extractDecoratorCalls,
   extractFiresFromJsDoc,
-  getDecoratorName,
   getExtendsClassName,
+} from './lit-element-ast.js';
+import {
+  collectNamedImportAliases,
+  extractDecoratorCalls,
+  getDecoratorName,
   getStringLiteralValue,
   unwrapTypeWrapper,
-} from './ast-utils.js';
+} from './ts-ast-literals.js';
 
 /** Declared reactive property or setter on a custom element class. */
 export interface CustomElementPropertySchema {

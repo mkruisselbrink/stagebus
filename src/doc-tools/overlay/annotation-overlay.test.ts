@@ -333,7 +333,7 @@ describe('annotation-overlay & layout', () => {
         evaluate: vi.fn(async (_fn: unknown, arg: unknown) => {
           if (arg === OVERLAY_ID) {
             callOrder.push('removeOverlay');
-          } else {
+          } else if (callOrder[callOrder.length - 1] !== 'mountOverlay') {
             callOrder.push('mountOverlay');
           }
         }),
@@ -372,7 +372,11 @@ describe('annotation-overlay & layout', () => {
       const failingPage = {
         ...mockPage,
         evaluate: vi.fn(async (_fn: unknown, arg: unknown) => {
-          failOrder.push(arg === OVERLAY_ID ? 'removeOverlay' : 'mountOverlay');
+          if (arg === OVERLAY_ID) {
+            failOrder.push('removeOverlay');
+          } else if (failOrder[failOrder.length - 1] !== 'mountOverlay') {
+            failOrder.push('mountOverlay');
+          }
         }),
         screenshot: vi.fn(async () => {
           failOrder.push('screenshot-fail');

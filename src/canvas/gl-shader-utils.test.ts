@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it, vi } from 'vitest';
-import { compileGlShader, createClampedTexture2D, createGlProgram } from './gl-shader-utils.js';
+import { compileGlShader, createClampedTexture2D, createGlProgram } from './gl-shaders.js';
 
 function createMockGl(options?: { compileOk?: boolean; linkOk?: boolean }) {
   const compileOk = options?.compileOk ?? true;
@@ -35,7 +35,7 @@ function createMockGl(options?: { compileOk?: boolean; linkOk?: boolean }) {
   } as unknown as WebGL2RenderingContext;
 }
 
-describe('gl-shader-utils', () => {
+describe('gl-shaders', () => {
   it('compiles shaders and links programs, cleaning up transient shader handles', () => {
     const gl = createMockGl();
     const prog = createGlProgram(gl, 'void main(){}', 'void main(){}');

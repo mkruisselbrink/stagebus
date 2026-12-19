@@ -1,6 +1,8 @@
 // Copyright (C) 2026 StageBus Contributors
 // SPDX-License-Identifier: MIT
 
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import js from '@eslint/js';
 import { ESLint, Linter } from 'eslint';
@@ -256,11 +258,85 @@ describe('stagebus/eslint', () => {
     expect(linter.verify(sixLinesWithComments, offConfig, { filename: 'src/off.ts' })).toEqual([]);
   });
 
-  describe('known-bad probe fixtures against stagebus/eslint.config.js', () => {
+  describe('known-bad probe fixtures against createSbusEslintConfig from src/eslint/index.ts', () => {
     const repoRoot = path.resolve(import.meta.dirname, '../..');
+    const stagebusLikeConfig = createSbusEslintConfig({
+      js,
+      tseslint,
+      globals,
+      prettierConfig,
+      rootDir: repoRoot,
+      spdxFiles: ['src/**/*.{ts,js,mjs}'],
+      spdxHolder: 'StageBus Contributors',
+      docCommentFiles: ['src/**/*.ts'],
+      maxLines: { level: 'error', max: 500, skipBlankLines: true, skipComments: true },
+      maxLinesPerFunction: { level: 'error', max: 150, skipBlankLines: true, skipComments: true },
+      consistentTypeImports: 'error',
+      boundaries: [
+        {
+          from: ['src/'],
+          disallowPackages: [
+            { pattern: 'stagebus', message: 'Self-import stagebus forbidden.' },
+            { pattern: 'stagebus/*', message: 'Self-import stagebus/* forbidden.' },
+          ],
+        },
+        {
+          from: ['src/ui/', 'src/audio-ui/', 'src/charts/'],
+          exceptFrom: [
+            'src/ui/all.ts',
+            'src/audio-ui/all.ts',
+            'src/ui/overlays/sbus-confirm-dialog.ts',
+            '**/*.test.ts',
+          ],
+          disallowResolved: [
+            { prefix: 'src/define/', message: 'Pure UI modules must not import src/define/.' },
+          ],
+        },
+        {
+          from: ['src/utils/', 'src/state/', 'src/pwa/client/', 'src/pwa/sw/'],
+          disallowResolved: [
+            { prefix: 'src/ui/', message: 'Zero-DOM subpaths must not import UI.' },
+            { prefix: 'src/define/', message: 'Zero-DOM subpaths must not import define/.' },
+          ],
+        },
+        {
+          from: ['src/pwa/sw/'],
+          disallowResolved: [
+            { prefix: 'src/pwa/client/', message: 'SW must not import pwa/client.' },
+          ],
+        },
+        {
+          from: ['src/contracts/', 'src/dsp/', 'src/acoustics/'],
+          disallowResolved: [
+            { prefix: 'src/ui/', message: 'Audio zero-DOM must not import UI.' },
+            { prefix: 'src/charts/', message: 'Audio zero-DOM must not import charts.' },
+          ],
+        },
+        {
+          from: ['src/ui/', 'src/charts/'],
+          disallowResolved: [
+            { prefix: 'src/doc-tools/', message: 'Browser UI must not import doc-tools.' },
+            { prefix: 'src/pwa/vite/', message: 'Browser UI must not import pwa/vite.' },
+          ],
+        },
+      ],
+      disallowDynamicImports: {
+        files: ['src/**/*.ts'],
+        allowFiles: ['src/ui/controllers/lazy-load.ts'],
+      },
+      noDomGlobals: {
+        files: ['src/contracts/**', 'src/dsp/**', 'src/state/reactive-undo-store.ts'],
+        workerFiles: ['src/pwa/sw/**'],
+      },
+      bannedFilenamePatterns: true,
+      pureElementFiles: {
+        files: ['src/ui/**/*.ts', 'src/audio-ui/**/*.ts', 'src/charts/**/*.ts'],
+      },
+    });
     const eslint = new ESLint({
       cwd: repoRoot,
-      overrideConfigFile: path.join(repoRoot, 'eslint.config.js'),
+      overrideConfigFile: true,
+      overrideConfig: stagebusLikeConfig,
     });
 
     const header = [
@@ -622,5 +698,369 @@ describe('stagebus/eslint', () => {
         defineVariants?.messages.filter((m) => m.ruleId === 'sbus/no-custom-element-define'),
       ).toHaveLength(2);
     });
+
+    it('closes all audit round 3 §4 bypasses (root/FS absolute, glob, meta.url, property DOM, workerFiles, rootDir, stagebus/*/all, customElements alias, grab-bag filenames, maxLinesPerFunction)', async () => {
+      const bypassConfig = createSbusEslintConfig({
+        js,
+        tseslint,
+        globals,
+        prettierConfig,
+        rootDir: repoRoot,
+        boundaries: [
+          {
+            from: ['src/features/', 'apps/WebMixDesk/src/features/'],
+            isolateSiblings: { root: 'src/features' },
+            disallowResolved: [
+              { prefix: 'src/ui/', message: 'Features cannot import UI.' },
+              { prefix: 'apps/WebMixDesk/src/ui/', message: 'App features cannot import app UI.' },
+              { prefix: 'src/threads/dsp.worker.ts', message: 'Worker entry restricted.' },
+            ],
+            disallowPackages: [
+              { pattern: 'stagebus', message: 'Self-import banned.' },
+              { pattern: 'stagebus/*', message: 'Self-import subpath banned.' },
+              { pattern: 'stagebus/*/all', message: 'Side-effect stagebus/*/all banned.' },
+            ],
+          },
+          {
+            from: ['src/audio/'],
+            disallowResolved: [
+              { prefix: 'src/threads/', message: 'Audio bridge cannot reach threads.' },
+            ],
+          },
+          {
+            from: ['src/ui/', 'src/audio-ui/', 'src/charts/'],
+            exceptFrom: ['src/ui/all.ts'],
+            disallowResolved: [
+              { prefix: 'src/define/', message: 'Pure UI must not import src/define/.' },
+            ],
+          },
+        ],
+        disallowDynamicImports: {
+          files: ['src/**/*.ts'],
+          allowFiles: ['src/features/allowed/loader.ts'],
+          allowMetaUrlFiles: ['src/audio/bridge.ts'],
+        },
+        noDomGlobals: {
+          files: ['src/zero-dom/**'],
+          workerFiles: ['src/threads/**'],
+        },
+        bannedFilenamePatterns: true,
+        pureElementFiles: {
+          files: ['src/ui/**/*.ts'],
+        },
+        maxLinesPerFunction: {
+          level: 'error',
+          max: 5,
+          skipBlankLines: true,
+          skipComments: true,
+        },
+      });
+
+      const bypassEslint = new ESLint({
+        cwd: repoRoot,
+        overrideConfigFile: true,
+        overrideConfig: bypassConfig,
+      });
+
+      // 1) Root-absolute ('/src/...') and FS-absolute specifiers + workspace-prefixed root-absolute
+      const [rootAbsRes] = await bypassEslint.lintText(
+        [
+          "import { SbusModal } from '/src/ui/overlays/sbus-modal.js';",
+          "import { sib } from '/src/features/beta/mod.js';",
+          `import { SbusToast } from '${toPosixForTest(path.join(repoRoot, 'src/ui/overlays/sbus-toast.js'))}';`,
+          'export { SbusModal, sib, SbusToast };',
+        ].join('\n'),
+        { filePath: path.join(repoRoot, 'src/features/alpha/file.ts') },
+      );
+      expect(
+        rootAbsRes?.messages.filter((m) => m.ruleId === 'sbus/import-boundaries'),
+      ).toHaveLength(3);
+
+      const [wsRootAbsRes] = await bypassEslint.lintText(
+        "import { panel } from '/src/ui/panel.js';\nexport const p = panel;\n",
+        { filePath: path.join(repoRoot, 'apps/WebMixDesk/src/features/alpha/file.ts') },
+      );
+      expect(wsRootAbsRes?.messages.some((m) => m.ruleId === 'sbus/import-boundaries')).toBe(true);
+
+      // 2) import.meta.glob / import.meta.globEager / computed import.meta['glob']
+      const [globRes] = await bypassEslint.lintText(
+        [
+          "export const a = import.meta.glob('../beta/*.ts');",
+          "export const b = import.meta.globEager('../beta/*.ts');",
+          "export const c = import.meta['glob']('../beta/*.ts');",
+        ].join('\n'),
+        { filePath: path.join(repoRoot, 'src/features/alpha/glob-probe.ts') },
+      );
+      expect(globRes?.messages.filter((m) => m.ruleId === 'no-restricted-syntax')).toHaveLength(3);
+
+      // 3) new URL(..., import.meta.url): sbus/no-meta-url-imports + sbus/import-boundaries + allowFiles vs allowMetaUrlFiles
+      const [metaUrlBothRes] = await bypassEslint.lintText(
+        [
+          "export const w1 = new Worker(new URL('../../threads/dsp.worker.ts', import.meta.url));",
+          "export const w2 = new globalThis.URL('../../threads/dsp.worker.ts', import.meta['url']);",
+          "export const w3 = new globalThis['URL']('../../threads/dsp.worker.ts', import.meta.url);",
+          "export const w4 = new globalThis[`URL`]('../../threads/dsp.worker.ts', import.meta.url);",
+        ].join('\n'),
+        { filePath: path.join(repoRoot, 'src/features/alpha/url-probe.ts') },
+      );
+      expect(
+        metaUrlBothRes?.messages.filter((m) => m.ruleId === 'sbus/no-meta-url-imports'),
+      ).toHaveLength(4);
+      expect(
+        metaUrlBothRes?.messages.filter((m) => m.ruleId === 'sbus/import-boundaries'),
+      ).toHaveLength(4);
+
+      // File in allowFiles can use import(), but NOT new URL(..., import.meta.url) when allowMetaUrlFiles differs
+      const [allowFilesNotMetaUrl] = await bypassEslint.lintText(
+        [
+          "export const okDyn = () => import('./sub.js');",
+          "export const badUrl = new URL('./worker.ts', import.meta.url);",
+        ].join('\n'),
+        { filePath: path.join(repoRoot, 'src/features/allowed/loader.ts') },
+      );
+      expect(
+        allowFilesNotMetaUrl?.messages.filter((m) => m.ruleId === 'sbus/no-meta-url-imports'),
+      ).toHaveLength(1);
+      expect(allowFilesNotMetaUrl?.messages.some((m) => m.ruleId === 'no-restricted-syntax')).toBe(
+        false,
+      );
+
+      // File in allowMetaUrlFiles can use new URL(..., import.meta.url) for allowed targets,
+      // but is still blocked from import() and from disallowed boundary targets
+      const [metaUrlAllowedFile] = await bypassEslint.lintText(
+        "export const u = new URL('./worklet.ts', import.meta.url);\n",
+        { filePath: path.join(repoRoot, 'src/audio/bridge.ts') },
+      );
+      expect(metaUrlAllowedFile?.messages.filter((m) => m.severity === 2)).toEqual([]);
+
+      const [metaUrlAllowedFileViolations] = await bypassEslint.lintText(
+        [
+          "export const badDyn = () => import('./other.js');",
+          "export const badBoundary = new URL('../threads/dsp.worker.ts', import.meta.url);",
+        ].join('\n'),
+        { filePath: path.join(repoRoot, 'src/audio/bridge.ts') },
+      );
+      expect(
+        metaUrlAllowedFileViolations?.messages.some((m) => m.ruleId === 'no-restricted-syntax'),
+      ).toBe(true);
+      expect(
+        metaUrlAllowedFileViolations?.messages.some((m) => m.ruleId === 'sbus/import-boundaries'),
+      ).toBe(true);
+
+      // 4) globalThis/self/window property-access DOM bans + workerFiles preset
+      const [zeroDomProps] = await bypassEslint.lintText(
+        'export const readProps = () => [globalThis.document, self.location, window.localStorage, globalThis.navigator];\n',
+        { filePath: path.join(repoRoot, 'src/zero-dom/props.ts') },
+      );
+      expect(
+        zeroDomProps?.messages.filter((m) => m.ruleId === 'no-restricted-properties'),
+      ).toHaveLength(4);
+
+      const [workerAllowed] = await bypassEslint.lintText(
+        "export const okWorker = () => [navigator.userAgent, location.href, self.location, globalThis.navigator, new Event('e'), new CustomEvent('c')];\n",
+        { filePath: path.join(repoRoot, 'src/threads/sw.ts') },
+      );
+      expect(workerAllowed?.messages.filter((m) => m.severity === 2)).toEqual([]);
+
+      const [workerBanned] = await bypassEslint.lintText(
+        "export const badWorker = () => [document.title, window.innerWidth, localStorage.getItem('k'), globalThis.document, self.window, window.localStorage];\n",
+        { filePath: path.join(repoRoot, 'src/threads/sw-bad.ts') },
+      );
+      // 4th no-restricted-globals hit comes from `window` in `window.localStorage`
+      expect(
+        workerBanned?.messages.filter((m) => m.ruleId === 'no-restricted-globals'),
+      ).toHaveLength(4);
+      expect(
+        workerBanned?.messages.filter((m) => m.ruleId === 'no-restricted-properties'),
+      ).toHaveLength(3);
+
+      // 5) rootDir & ancestor eslint.config.* resolution work identically when cwd is a subfolder
+      const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sbus-rootdir-test-'));
+      try {
+        fs.writeFileSync(path.join(tmpRoot, 'eslint.config.js'), 'export default [];\n', 'utf8');
+        const nestedCwd = path.join(tmpRoot, 'apps', 'WebMixDesk');
+        const nestedFile = path.join(nestedCwd, 'src', 'features', 'alpha', 'file.ts');
+        fs.mkdirSync(path.dirname(nestedFile), { recursive: true });
+
+        const sharedBoundaries = [
+          {
+            from: ['apps/WebMixDesk/src/features/'],
+            isolateSiblings: { root: 'apps/WebMixDesk/src/features' },
+          },
+        ];
+
+        const explicitRootEslint = new ESLint({
+          cwd: nestedCwd,
+          overrideConfigFile: true,
+          overrideConfig: createSbusEslintConfig({
+            js,
+            tseslint,
+            globals,
+            prettierConfig,
+            rootDir: tmpRoot,
+            boundaries: sharedBoundaries,
+          }),
+        });
+        const [explicitRes] = await explicitRootEslint.lintText(
+          "import { b } from '../beta/mod.js';\nexport const x = b;\n",
+          { filePath: nestedFile },
+        );
+        expect(explicitRes?.messages.some((m) => m.ruleId === 'sbus/import-boundaries')).toBe(true);
+
+        // Omit rootDir: auto-detects ancestor eslint.config.js in tmpRoot
+        const autoRootEslint = new ESLint({
+          cwd: nestedCwd,
+          overrideConfigFile: true,
+          overrideConfig: createSbusEslintConfig({
+            js,
+            tseslint,
+            globals,
+            prettierConfig,
+            boundaries: sharedBoundaries,
+          }),
+        });
+        const [autoRes] = await autoRootEslint.lintText(
+          "import { b } from '../beta/mod.js';\nexport const x = b;\n",
+          { filePath: nestedFile },
+        );
+        expect(autoRes?.messages.some((m) => m.ruleId === 'sbus/import-boundaries')).toBe(true);
+      } finally {
+        fs.rmSync(tmpRoot, { recursive: true, force: true });
+      }
+
+      // 6) stagebus/*/all ban & stagebus self-import ban
+      const [pkgBanRes] = await bypassEslint.lintText(
+        [
+          "import 'stagebus';",
+          "import { announce } from 'stagebus/ui';",
+          "import 'stagebus/ui/all';",
+          "import 'stagebus/audio-ui/all';",
+          'export const a = announce;',
+        ].join('\n'),
+        { filePath: path.join(repoRoot, 'src/features/alpha/pkg-probe.ts') },
+      );
+      expect(pkgBanRes?.messages.filter((m) => m.ruleId === 'sbus/import-boundaries')).toHaveLength(
+        4,
+      );
+
+      // 7) customElements aliasing & src/define/ import bans
+      const [ceAliasBad] = await bypassEslint.lintText(
+        [
+          'export class AliasEl extends HTMLElement {}',
+          'const reg = customElements;',
+          "reg.define('x-alias', AliasEl);",
+          'const { define } = customElements;',
+          'const winReg = window.customElements;',
+          'const globalReg = globalThis.customElements;',
+          'export { define, winReg, globalReg };',
+        ].join('\n'),
+        { filePath: path.join(repoRoot, 'src/ui/alias-bad.ts') },
+      );
+      expect(
+        ceAliasBad?.messages.filter((m) => m.ruleId === 'sbus/no-custom-element-define'),
+      ).toHaveLength(4);
+
+      const [ceAliasComputedBad] = await bypassEslint.lintText(
+        [
+          "const reflectReg = Reflect.get(globalThis, 'customElements');",
+          'const tplReg = globalThis[`customElements`];',
+          "const { ['customElements']: ce } = globalThis;",
+          'export { reflectReg, tplReg, ce };',
+        ].join('\n'),
+        { filePath: path.join(repoRoot, 'src/ui/alias-computed-bad.ts') },
+      );
+      expect(
+        ceAliasComputedBad?.messages.filter((m) => m.ruleId === 'sbus/no-custom-element-define'),
+      ).toHaveLength(3);
+
+      const [ceAllowed] = await bypassEslint.lintText(
+        [
+          'export type CeType = typeof customElements;',
+          'export const checkCe = (r: CustomElementRegistry | null): boolean =>',
+          "  typeof customElements !== 'undefined' && !customElements.get('x-ok')",
+          "    ? Boolean(globalThis.customElements.get('x-ok'))",
+          '    : Boolean(r);',
+        ].join('\n'),
+        { filePath: path.join(repoRoot, 'src/ui/ce-allowed.ts') },
+      );
+      expect(ceAllowed?.messages.filter((m) => m.severity === 2)).toEqual([]);
+
+      const [defineImportBad] = await bypassEslint.lintText(
+        "import { defineSbusModal } from '../../define/sbus-modal.js';\nexport const d = defineSbusModal;\n",
+        { filePath: path.join(repoRoot, 'src/ui/overlays/define-probe.ts') },
+      );
+      expect(defineImportBad?.messages.some((m) => m.ruleId === 'sbus/import-boundaries')).toBe(
+        true,
+      );
+
+      // 8) Grab-bag filenames across all banned suffixes
+      for (const badFile of [
+        'src/utils/foo-helpers.ts',
+        'src/utils/foo-helper.ts',
+        'src/utils/foo-utils.ts',
+        'src/utils/foo-util.ts',
+        'src/utils/foo-sections.ts',
+        'src/utils/foo.helpers.ts',
+        'src/utils/foo.utils.ts',
+      ]) {
+        const [gbRes] = await bypassEslint.lintText('export const x = 1;\n', {
+          filePath: path.join(repoRoot, badFile),
+        });
+        expect(
+          gbRes?.messages.some((m) => m.ruleId === 'sbus/no-grab-bag-filenames'),
+          badFile,
+        ).toBe(true);
+      }
+
+      // 9) maxLinesPerFunction enforcement (skipBlankLines: true, skipComments: true)
+      const [fnTooLong] = await bypassEslint.lintText(
+        [
+          'export function tooLong(): number {',
+          '  const a = 1;',
+          '  const b = 2;',
+          '  const c = 3;',
+          '  const d = 4;',
+          '  return a + b + c + d;',
+          '}',
+        ].join('\n'),
+        { filePath: path.join(repoRoot, 'src/utils/long-fn.ts') },
+      );
+      expect(
+        fnTooLong?.messages.some((m) => m.ruleId === 'max-lines-per-function' && m.severity === 2),
+      ).toBe(true);
+
+      const [fnIgnoredInTest] = await bypassEslint.lintText(
+        [
+          'export function tooLongInTest(): number {',
+          '  const a = 1;',
+          '  const b = 2;',
+          '  const c = 3;',
+          '  const d = 4;',
+          '  return a + b + c + d;',
+          '}',
+        ].join('\n'),
+        { filePath: path.join(repoRoot, 'src/utils/long-fn.test.ts') },
+      );
+      expect(fnIgnoredInTest?.messages.filter((m) => m.severity === 2)).toEqual([]);
+
+      const [fnWithComments] = await bypassEslint.lintText(
+        [
+          'export function okWithComments(): number {',
+          '  // comment 1',
+          '',
+          '  // comment 2',
+          '  const a = 1;',
+          '  const b = 2;',
+          '  return a + b;',
+          '}',
+        ].join('\n'),
+        { filePath: path.join(repoRoot, 'src/utils/ok-fn.ts') },
+      );
+      expect(fnWithComments?.messages.filter((m) => m.severity === 2)).toEqual([]);
+    });
   });
 });
+
+function toPosixForTest(p: string): string {
+  return p.split(path.sep).join('/');
+}

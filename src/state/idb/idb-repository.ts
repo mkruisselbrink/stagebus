@@ -8,14 +8,12 @@
 
 import { StoragePersistenceError, toStoragePersistenceError } from './errors.js';
 import {
-  awaitReadRequest,
-  awaitWriteTx,
   buildStoreKeyPathMap,
   getOrCreateMemoryMap,
-  openReadwriteTx,
   resolveRecordKey,
   resolveStoreKeyPath,
-} from './idb-transactions.js';
+} from './store-schema.js';
+import { awaitReadRequest, awaitWriteTx, openReadwriteTx } from './tx-promises.js';
 import type {
   IdbDatabaseLike,
   IdbFactoryLike,

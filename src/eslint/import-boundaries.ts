@@ -3,12 +3,14 @@
 
 /**
  * Zero-dependency ESLint rule (`sbus/import-boundaries`) enforcing resolved-path
- * architectural layer boundaries, package/subpath restrictions, and dynamic
- * sibling-folder isolation using Node's `node:path`.
+ * architectural layer boundaries, package/subpath restrictions, `new URL(..., import.meta.url)`
+ * targets, root-absolute/filesystem-absolute specifiers, and sibling-folder isolation.
  */
 
+import fs from 'node:fs';
 import path from 'node:path';
 import type { Rule } from 'eslint';
+import type * as ESTree from 'estree';
 
 /** Resolved repo-relative import target restriction within a boundary layer rule. */
 export interface SbusBoundaryDisallowResolved {
@@ -60,7 +62,16 @@ export interface SbusBoundaryLayerRule {
 export interface SbusImportBoundariesOptions {
   /** Ordered list of boundary layer rules to enforce. */
   readonly rules: readonly SbusBoundaryLayerRule[];
+  /** Explicit repository root directory used to resolve repo-relative paths. */
+  readonly rootDir?: string;
 }
+
+const ESLINT_CONFIG_FILENAMES: readonly string[] = [
+  'eslint.config.js',
+  'eslint.config.mjs',
+  'eslint.config.cjs',
+  'eslint.config.ts',
+];
 
 function toPosixPath(p: string): string {
   return p.split(path.sep).join('/');
@@ -220,55 +231,150 @@ function extractSiblingFolder(
   return null;
 }
 
-interface SpecifierLike {
-  readonly type?: string;
-  readonly importKind?: 'type' | 'value';
-  readonly exportKind?: 'type' | 'value';
+function resolveRootDir(cwd: string, resolvedFilename: string, explicitRootDir?: string): string {
+  if (explicitRootDir) {
+    return path.resolve(cwd, explicitRootDir);
+  }
+  let dir = path.dirname(resolvedFilename);
+  while (true) {
+    for (const cfg of ESLINT_CONFIG_FILENAMES) {
+      if (fs.existsSync(path.join(dir, cfg))) {
+        return dir;
+      }
+    }
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  return cwd;
 }
 
-interface ImportOrExportNodeLike {
-  readonly importKind?: 'type' | 'value';
-  readonly exportKind?: 'type' | 'value';
-  readonly source?: {
-    readonly type?: string;
-    readonly value?: unknown;
-    readonly expressions?: readonly unknown[];
-    readonly quasis?: readonly {
-      readonly value: { readonly cooked?: string; readonly raw: string };
-    }[];
-  } | null;
-  readonly specifiers?: readonly SpecifierLike[];
+function resolveTargetCandidates(
+  cleanSpecifier: string,
+  relFile: string,
+  fileDir: string,
+  rootDir: string,
+): readonly string[] | null {
+  if (isRelativeSpecifier(cleanSpecifier)) {
+    return [toPosixPath(path.relative(rootDir, path.resolve(fileDir, cleanSpecifier)))];
+  }
+  if (cleanSpecifier.startsWith('/')) {
+    const fsRel = toPosixPath(path.relative(rootDir, cleanSpecifier));
+    if (fsRel && !fsRel.startsWith('../') && !path.isAbsolute(fsRel)) {
+      return [fsRel];
+    }
+    const stripped = cleanSpecifier.slice(1);
+    const candidates = [stripped];
+    const wsMatch = /^(apps\/[^/]+|packages\/[^/]+|app)\//.exec(relFile);
+    if (wsMatch) {
+      candidates.push(`${wsMatch[1]}/${stripped}`);
+    }
+    return candidates;
+  }
+  return null;
 }
 
-function getStaticImportExpressionSource(node: ImportOrExportNodeLike): string | null {
-  const src = node.source;
-  if (!src) return null;
-  if (src.type === 'Literal' && typeof src.value === 'string') {
-    return src.value;
+function getStaticStringFromExpr(
+  expr: ESTree.Expression | ESTree.PrivateIdentifier,
+): string | null {
+  if (expr.type === 'Literal' && typeof expr.value === 'string') {
+    return expr.value;
   }
   if (
-    src.type === 'TemplateLiteral' &&
-    Array.isArray(src.expressions) &&
-    src.expressions.length === 0 &&
-    Array.isArray(src.quasis) &&
-    src.quasis.length === 1
+    expr.type === 'TemplateLiteral' &&
+    expr.expressions.length === 0 &&
+    expr.quasis.length === 1
   ) {
-    const q = src.quasis[0];
+    const q = expr.quasis[0];
     return q ? (q.value.cooked ?? q.value.raw) : null;
   }
   return null;
 }
 
-function isImportDeclTypeOnly(node: ImportOrExportNodeLike): boolean {
-  if (node.importKind === 'type') return true;
-  if (!Array.isArray(node.specifiers) || node.specifiers.length === 0) return false;
-  return node.specifiers.every((s) => s.type === 'ImportSpecifier' && s.importKind === 'type');
+function isImportMetaUrlExpr(node: ESTree.Expression | ESTree.SpreadElement): boolean {
+  if (node.type !== 'MemberExpression') return false;
+  if (
+    node.object.type !== 'MetaProperty' ||
+    node.object.meta.name !== 'import' ||
+    node.object.property.name !== 'meta'
+  ) {
+    return false;
+  }
+  if (!node.computed && node.property.type === 'Identifier') {
+    return node.property.name === 'url';
+  }
+  if (node.computed) {
+    return getStaticStringFromExpr(node.property) === 'url';
+  }
+  return false;
 }
 
-function isExportNamedDeclTypeOnly(node: ImportOrExportNodeLike): boolean {
-  if (node.exportKind === 'type') return true;
-  if (!Array.isArray(node.specifiers) || node.specifiers.length === 0) return false;
-  return node.specifiers.every((s) => s.type === 'ExportSpecifier' && s.exportKind === 'type');
+function isUrlConstructorCallee(callee: ESTree.Expression | ESTree.Super): boolean {
+  if (callee.type === 'Identifier' && callee.name === 'URL') return true;
+  if (callee.type !== 'MemberExpression') return false;
+  if (!callee.computed) {
+    return callee.property.type === 'Identifier' && callee.property.name === 'URL';
+  }
+  return getStaticStringFromExpr(callee.property) === 'URL';
+}
+
+function readTsKind(node: object, key: 'importKind' | 'exportKind'): string | undefined {
+  const val = Reflect.get(node, key);
+  return typeof val === 'string' ? val : undefined;
+}
+
+function isImportDeclTypeOnly(node: ESTree.ImportDeclaration): boolean {
+  if (readTsKind(node, 'importKind') === 'type') return true;
+  if (node.specifiers.length === 0) return false;
+  return node.specifiers.every(
+    (s) => s.type === 'ImportSpecifier' && readTsKind(s, 'importKind') === 'type',
+  );
+}
+
+function isExportNamedDeclTypeOnly(node: ESTree.ExportNamedDeclaration): boolean {
+  if (readTsKind(node, 'exportKind') === 'type') return true;
+  if (node.specifiers.length === 0) return false;
+  return node.specifiers.every(
+    (s) => s.type === 'ExportSpecifier' && readTsKind(s, 'exportKind') === 'type',
+  );
+}
+
+function findResolvedViolation(
+  rule: SbusBoundaryLayerRule,
+  relFile: string,
+  relTarget: string,
+  isTypeOnly: boolean,
+): string | null {
+  if (rule.disallowResolved) {
+    for (const ban of rule.disallowResolved) {
+      if (isTypeOnly && ban.allowTypeImports) continue;
+      if (matchResolvedPrefix(relTarget, ban.prefix)) {
+        return ban.message;
+      }
+    }
+  }
+  if (rule.isolateSiblings) {
+    const iso = rule.isolateSiblings;
+    if (!(isTypeOnly && iso.allowTypeImports)) {
+      const normalizedRoot = normalizeRepoPattern(iso.root).replace(/\/+$/, '');
+      const ignoreSet = new Set(iso.ignoreDirs ?? []);
+      const sourceFolder = extractSiblingFolder(relFile, normalizedRoot, false);
+      const targetFolder = extractSiblingFolder(relTarget, normalizedRoot, true);
+      if (
+        sourceFolder &&
+        targetFolder &&
+        !ignoreSet.has(sourceFolder) &&
+        !ignoreSet.has(targetFolder) &&
+        sourceFolder !== targetFolder
+      ) {
+        return (
+          iso.message ??
+          `Sibling folders under '${normalizedRoot}' are isolated: '${sourceFolder}' must not import '${targetFolder}'.`
+        );
+      }
+    }
+  }
+  return null;
 }
 
 /** ESLint rule enforcing resolved-path layer boundaries, package bans, and sibling isolation. */
@@ -283,6 +389,7 @@ export const importBoundariesRule: Rule.RuleModule = {
       {
         type: 'object',
         properties: {
+          rootDir: { type: 'string', minLength: 1 },
           rules: {
             type: 'array',
             items: {
@@ -342,14 +449,15 @@ export const importBoundariesRule: Rule.RuleModule = {
     const rawFilename = context.filename;
     if (!rawFilename || rawFilename === '<input>') return {};
 
+    const opts = (context.options[0] ?? { rules: [] }) as SbusImportBoundariesOptions;
     const cwd = path.resolve(context.cwd);
     const resolvedFilename = path.resolve(cwd, rawFilename);
-    const relFile = toPosixPath(path.relative(cwd, resolvedFilename));
+    const rootDir = resolveRootDir(cwd, resolvedFilename, opts.rootDir);
+    const relFile = toPosixPath(path.relative(rootDir, resolvedFilename));
     if (!relFile || relFile === '..' || relFile.startsWith('../') || path.isAbsolute(relFile)) {
       return {};
     }
 
-    const opts = (context.options[0] ?? { rules: [] }) as SbusImportBoundariesOptions;
     const activeRules = opts.rules.filter(
       (rule) =>
         rule.from.some((pattern) => matchRepoPathPattern(relFile, pattern)) &&
@@ -361,48 +469,18 @@ export const importBoundariesRule: Rule.RuleModule = {
 
     const checkSpecifier = (node: Rule.Node, rawSpecifier: string, isTypeOnly: boolean): void => {
       const cleanSpecifier = stripQueryAndHash(rawSpecifier);
-      const isRelative = isRelativeSpecifier(cleanSpecifier);
-      const relTarget = isRelative
-        ? toPosixPath(path.relative(cwd, path.resolve(fileDir, cleanSpecifier)))
-        : null;
+      const targetCandidates = resolveTargetCandidates(cleanSpecifier, relFile, fileDir, rootDir);
 
       for (const rule of activeRules) {
-        if (isRelative && relTarget !== null) {
-          if (rule.disallowResolved) {
-            for (const ban of rule.disallowResolved) {
-              if (isTypeOnly && ban.allowTypeImports) continue;
-              if (matchResolvedPrefix(relTarget, ban.prefix)) {
-                context.report({ node, message: ban.message });
-                return;
-              }
+        if (targetCandidates !== null) {
+          for (const relTarget of targetCandidates) {
+            const violation = findResolvedViolation(rule, relFile, relTarget, isTypeOnly);
+            if (violation) {
+              context.report({ node, message: violation });
+              return;
             }
           }
-
-          if (rule.isolateSiblings) {
-            const iso = rule.isolateSiblings;
-            if (!(isTypeOnly && iso.allowTypeImports)) {
-              const normalizedRoot = normalizeRepoPattern(iso.root).replace(/\/+$/, '');
-              const ignoreSet = new Set(iso.ignoreDirs ?? []);
-              const sourceFolder = extractSiblingFolder(relFile, normalizedRoot, false);
-              const targetFolder = extractSiblingFolder(relTarget, normalizedRoot, true);
-              if (
-                sourceFolder &&
-                targetFolder &&
-                !ignoreSet.has(sourceFolder) &&
-                !ignoreSet.has(targetFolder) &&
-                sourceFolder !== targetFolder
-              ) {
-                context.report({
-                  node,
-                  message:
-                    iso.message ??
-                    `Sibling folders under '${normalizedRoot}' are isolated: '${sourceFolder}' must not import '${targetFolder}'.`,
-                });
-                return;
-              }
-            }
-          }
-        } else if (!isRelative && rule.disallowPackages) {
+        } else if (rule.disallowPackages) {
           for (const ban of rule.disallowPackages) {
             if (isTypeOnly && ban.allowTypeImports) continue;
             if (matchPackagePattern(cleanSpecifier, ban.pattern)) {
@@ -415,26 +493,32 @@ export const importBoundariesRule: Rule.RuleModule = {
     };
 
     return {
-      ImportDeclaration(rawNode) {
-        const node = rawNode as unknown as ImportOrExportNodeLike;
-        if (typeof node.source?.value !== 'string') return;
-        checkSpecifier(rawNode, node.source.value, isImportDeclTypeOnly(node));
+      ImportDeclaration(node) {
+        if (typeof node.source.value !== 'string') return;
+        checkSpecifier(node, node.source.value, isImportDeclTypeOnly(node));
       },
-      ExportNamedDeclaration(rawNode) {
-        const node = rawNode as unknown as ImportOrExportNodeLike;
+      ExportNamedDeclaration(node) {
         if (!node.source || typeof node.source.value !== 'string') return;
-        checkSpecifier(rawNode, node.source.value, isExportNamedDeclTypeOnly(node));
+        checkSpecifier(node, node.source.value, isExportNamedDeclTypeOnly(node));
       },
-      ExportAllDeclaration(rawNode) {
-        const node = rawNode as unknown as ImportOrExportNodeLike;
-        if (typeof node.source?.value !== 'string') return;
-        checkSpecifier(rawNode, node.source.value, node.exportKind === 'type');
+      ExportAllDeclaration(node) {
+        if (typeof node.source.value !== 'string') return;
+        checkSpecifier(node, node.source.value, readTsKind(node, 'exportKind') === 'type');
       },
-      ImportExpression(rawNode) {
-        const node = rawNode as unknown as ImportOrExportNodeLike;
-        const spec = getStaticImportExpressionSource(node);
+      ImportExpression(node) {
+        const spec = getStaticStringFromExpr(node.source);
         if (spec === null) return;
-        checkSpecifier(rawNode, spec, false);
+        checkSpecifier(node, spec, false);
+      },
+      NewExpression(node) {
+        if (!isUrlConstructorCallee(node.callee) || node.arguments.length < 2) return;
+        const firstArg = node.arguments[0];
+        const secondArg = node.arguments[1];
+        if (!firstArg || firstArg.type === 'SpreadElement' || !secondArg) return;
+        if (!isImportMetaUrlExpr(secondArg)) return;
+        const spec = getStaticStringFromExpr(firstArg);
+        if (spec === null) return;
+        checkSpecifier(node, spec, false);
       },
     };
   },

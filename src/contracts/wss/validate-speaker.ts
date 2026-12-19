@@ -32,122 +32,90 @@ export function checkVec3(value: unknown, path: string, issues: ValidationIssue[
   }
 }
 
-/** Validates a `WssSpeakerJson` object at `prefix` and pushes structured diagnostics into `issues`. */
-export function checkWssSpeaker(input: unknown, prefix: string, issues: ValidationIssue[]): void {
-  const p = (field: string): string => (prefix ? `${prefix}.${field}` : field);
-  if (!isRecord(input)) {
-    issues.push({ path: prefix || '$', message: 'Expected a JSON object.' });
+function fieldPath(prefix: string, field: string): string {
+  return prefix ? `${prefix}.${field}` : field;
+}
+
+function checkSpeakerDimensions(dim: unknown, prefix: string, issues: ValidationIssue[]): void {
+  const p = (f: string) => fieldPath(prefix, f);
+  if (!isRecord(dim)) {
+    issues.push({ path: p('dimensionsMeters'), message: 'Expected an object.' });
     return;
   }
-  if (input.format !== undefined && input.format !== 'wss-speaker-v1') {
-    issues.push({ path: p('format'), message: 'Expected "wss-speaker-v1" when present.' });
-  }
-  if (!isNonEmptyString(input.id)) {
-    issues.push({ path: p('id'), message: 'Expected a non-empty string.' });
-  }
-  if (!isNonEmptyString(input.name)) {
-    issues.push({ path: p('name'), message: 'Expected a non-empty string.' });
-  }
-  if (!isNonEmptyString(input.manufacturer)) {
-    issues.push({ path: p('manufacturer'), message: 'Expected a non-empty string.' });
-  }
-  if (input.category !== 'point-source' && input.category !== 'subwoofer') {
-    issues.push({ path: p('category'), message: 'Expected "point-source" or "subwoofer".' });
-  }
-
-  if (!isRecord(input.dimensionsMeters)) {
-    issues.push({ path: p('dimensionsMeters'), message: 'Expected an object.' });
-  } else {
-    const dim = input.dimensionsMeters;
-    if (!isFiniteNumber(dim.width) || dim.width <= 0) {
+  for (const key of ['width', 'height', 'depth'] as const) {
+    if (!isFiniteNumber(dim[key]) || dim[key] <= 0) {
       issues.push({
-        path: p('dimensionsMeters.width'),
-        message: 'Expected a positive finite number.',
-      });
-    }
-    if (!isFiniteNumber(dim.height) || dim.height <= 0) {
-      issues.push({
-        path: p('dimensionsMeters.height'),
-        message: 'Expected a positive finite number.',
-      });
-    }
-    if (!isFiniteNumber(dim.depth) || dim.depth <= 0) {
-      issues.push({
-        path: p('dimensionsMeters.depth'),
+        path: p(`dimensionsMeters.${key}`),
         message: 'Expected a positive finite number.',
       });
     }
   }
+}
 
-  checkVec3(input.acousticCenterOffset, p('acousticCenterOffset'), issues);
-
-  if (!isRecord(input.nominalDispersionDeg)) {
+function checkSpeakerDispersion(disp: unknown, prefix: string, issues: ValidationIssue[]): void {
+  const p = (f: string) => fieldPath(prefix, f);
+  if (!isRecord(disp)) {
     issues.push({ path: p('nominalDispersionDeg'), message: 'Expected an object.' });
-  } else {
-    const disp = input.nominalDispersionDeg;
-    if (!isFiniteNumber(disp.horizontal) || disp.horizontal < 0) {
+    return;
+  }
+  if (!isFiniteNumber(disp.horizontal) || disp.horizontal < 0) {
+    issues.push({
+      path: p('nominalDispersionDeg.horizontal'),
+      message: 'Expected a non-negative finite number.',
+    });
+  }
+  if (!isFiniteNumber(disp.vertical) || disp.vertical < 0) {
+    issues.push({
+      path: p('nominalDispersionDeg.vertical'),
+      message: 'Expected a non-negative finite number.',
+    });
+  }
+  if (disp.asymmetricVertical !== undefined) {
+    if (!isRecord(disp.asymmetricVertical)) {
       issues.push({
-        path: p('nominalDispersionDeg.horizontal'),
-        message: 'Expected a non-negative finite number.',
+        path: p('nominalDispersionDeg.asymmetricVertical'),
+        message: 'Expected an object when present.',
+      });
+      return;
+    }
+    if (!isFiniteNumber(disp.asymmetricVertical.upDeg)) {
+      issues.push({
+        path: p('nominalDispersionDeg.asymmetricVertical.upDeg'),
+        message: 'Expected a finite number.',
       });
     }
-    if (!isFiniteNumber(disp.vertical) || disp.vertical < 0) {
+    if (!isFiniteNumber(disp.asymmetricVertical.downDeg)) {
       issues.push({
-        path: p('nominalDispersionDeg.vertical'),
-        message: 'Expected a non-negative finite number.',
+        path: p('nominalDispersionDeg.asymmetricVertical.downDeg'),
+        message: 'Expected a finite number.',
       });
-    }
-    if (disp.asymmetricVertical !== undefined) {
-      if (!isRecord(disp.asymmetricVertical)) {
-        issues.push({
-          path: p('nominalDispersionDeg.asymmetricVertical'),
-          message: 'Expected an object when present.',
-        });
-      } else {
-        if (!isFiniteNumber(disp.asymmetricVertical.upDeg)) {
-          issues.push({
-            path: p('nominalDispersionDeg.asymmetricVertical.upDeg'),
-            message: 'Expected a finite number.',
-          });
-        }
-        if (!isFiniteNumber(disp.asymmetricVertical.downDeg)) {
-          issues.push({
-            path: p('nominalDispersionDeg.asymmetricVertical.downDeg'),
-            message: 'Expected a finite number.',
-          });
-        }
-      }
     }
   }
+}
 
-  if (!isRecord(input.passbandHz)) {
+function checkSpeakerPassband(pb: unknown, prefix: string, issues: ValidationIssue[]): void {
+  const p = (f: string) => fieldPath(prefix, f);
+  if (!isRecord(pb)) {
     issues.push({ path: p('passbandHz'), message: 'Expected an object.' });
-  } else {
-    const pb = input.passbandHz;
-    if (!isFiniteNumber(pb.low3dB) || pb.low3dB <= 0) {
-      issues.push({ path: p('passbandHz.low3dB'), message: 'Expected a positive finite number.' });
-    }
-    if (!isFiniteNumber(pb.high3dB) || pb.high3dB <= 0) {
-      issues.push({ path: p('passbandHz.high3dB'), message: 'Expected a positive finite number.' });
-    }
-    if (isFiniteNumber(pb.low3dB) && isFiniteNumber(pb.high3dB) && pb.low3dB > pb.high3dB) {
-      issues.push({ path: p('passbandHz'), message: 'low3dB must be <= high3dB.' });
-    }
+    return;
   }
+  if (!isFiniteNumber(pb.low3dB) || pb.low3dB <= 0) {
+    issues.push({ path: p('passbandHz.low3dB'), message: 'Expected a positive finite number.' });
+  }
+  if (!isFiniteNumber(pb.high3dB) || pb.high3dB <= 0) {
+    issues.push({ path: p('passbandHz.high3dB'), message: 'Expected a positive finite number.' });
+  }
+  if (isFiniteNumber(pb.low3dB) && isFiniteNumber(pb.high3dB) && pb.low3dB > pb.high3dB) {
+    issues.push({ path: p('passbandHz'), message: 'low3dB must be <= high3dB.' });
+  }
+}
 
-  if (!isFiniteNumber(input.sensitivity1W1mDbSpl)) {
-    issues.push({ path: p('sensitivity1W1mDbSpl'), message: 'Expected a finite number.' });
-  }
-  if (!isFiniteNumber(input.maxContinuousSpl1mDb)) {
-    issues.push({ path: p('maxContinuousSpl1mDb'), message: 'Expected a finite number.' });
-  }
-
-  if (!isRecord(input.balloon)) {
+function checkSpeakerBalloon(b: unknown, prefix: string, issues: ValidationIssue[]): void {
+  const p = (f: string) => fieldPath(prefix, f);
+  if (!isRecord(b)) {
     issues.push({ path: p('balloon'), message: 'Expected a directivity balloon object.' });
     return;
   }
-
-  const b = input.balloon;
   if (b.symmetry !== 'axial' && b.symmetry !== 'quadrant' && b.symmetry !== 'none') {
     issues.push({
       path: p('balloon.symmetry'),
@@ -220,6 +188,41 @@ export function checkWssSpeaker(input: unknown, prefix: string, issues: Validati
       }
     }
   }
+}
+
+/** Validates a `WssSpeakerJson` object at `prefix` and pushes structured diagnostics into `issues`. */
+export function checkWssSpeaker(input: unknown, prefix: string, issues: ValidationIssue[]): void {
+  const p = (field: string): string => fieldPath(prefix, field);
+  if (!isRecord(input)) {
+    issues.push({ path: prefix || '$', message: 'Expected a JSON object.' });
+    return;
+  }
+  if (input.format !== undefined && input.format !== 'wss-speaker-v1') {
+    issues.push({ path: p('format'), message: 'Expected "wss-speaker-v1" when present.' });
+  }
+  if (!isNonEmptyString(input.id)) {
+    issues.push({ path: p('id'), message: 'Expected a non-empty string.' });
+  }
+  if (!isNonEmptyString(input.name)) {
+    issues.push({ path: p('name'), message: 'Expected a non-empty string.' });
+  }
+  if (!isNonEmptyString(input.manufacturer)) {
+    issues.push({ path: p('manufacturer'), message: 'Expected a non-empty string.' });
+  }
+  if (input.category !== 'point-source' && input.category !== 'subwoofer') {
+    issues.push({ path: p('category'), message: 'Expected "point-source" or "subwoofer".' });
+  }
+  checkSpeakerDimensions(input.dimensionsMeters, prefix, issues);
+  checkVec3(input.acousticCenterOffset, p('acousticCenterOffset'), issues);
+  checkSpeakerDispersion(input.nominalDispersionDeg, prefix, issues);
+  checkSpeakerPassband(input.passbandHz, prefix, issues);
+  if (!isFiniteNumber(input.sensitivity1W1mDbSpl)) {
+    issues.push({ path: p('sensitivity1W1mDbSpl'), message: 'Expected a finite number.' });
+  }
+  if (!isFiniteNumber(input.maxContinuousSpl1mDb)) {
+    issues.push({ path: p('maxContinuousSpl1mDb'), message: 'Expected a finite number.' });
+  }
+  checkSpeakerBalloon(input.balloon, prefix, issues);
 }
 
 /** Validates an unknown payload against the `wss-speaker-v1` contract. */

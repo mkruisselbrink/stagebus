@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Rule } from 'eslint';
+import type * as ESTree from 'estree';
 import {
   buildCustomElementsManifest,
   type CustomElementSchema,
@@ -225,27 +226,12 @@ function isGlobalHtmlAttribute(lowerName: string): boolean {
   );
 }
 
-interface TemplateQuasiNode {
-  readonly value: { readonly raw: string };
-  readonly range?: readonly [number, number];
-}
-
-interface TaggedTemplateNode {
-  readonly tag: {
-    readonly type: string;
-    readonly name?: string;
-    readonly property?: { readonly type: string; readonly name?: string };
-  };
-  readonly quasi: {
-    readonly quasis: readonly TemplateQuasiNode[];
-  };
-}
-
-function isHtmlTaggedTemplate(node: TaggedTemplateNode): boolean {
+function isHtmlTaggedTemplate(node: ESTree.TaggedTemplateExpression): boolean {
   if (node.tag.type === 'Identifier' && node.tag.name === 'html') return true;
   if (
     node.tag.type === 'MemberExpression' &&
-    node.tag.property?.type === 'Identifier' &&
+    !node.tag.computed &&
+    node.tag.property.type === 'Identifier' &&
     node.tag.property.name === 'html'
   ) {
     return true;
@@ -255,7 +241,7 @@ function isHtmlTaggedTemplate(node: TaggedTemplateNode): boolean {
 
 function resolveQuasiLoc(
   context: Rule.RuleContext,
-  quasi: TemplateQuasiNode | undefined,
+  quasi: ESTree.TemplateElement | undefined,
   offsetInQuasi: number,
   length: number,
 ) {
@@ -327,8 +313,7 @@ export const validCustomElementBindingsRule: Rule.RuleModule = {
     };
 
     return {
-      TaggedTemplateExpression(rawNode: Rule.Node) {
-        const node = rawNode as unknown as TaggedTemplateNode;
+      TaggedTemplateExpression(node) {
         if (!isHtmlTaggedTemplate(node)) return;
 
         const quasis = node.quasi.quasis;
@@ -348,7 +333,7 @@ export const validCustomElementBindingsRule: Rule.RuleModule = {
                 ) {
                   const validList = [...parentLookup.validSlots].join(', ') || 'none';
                   context.report({
-                    node: rawNode,
+                    node,
                     loc: resolveQuasiLoc(context, quasis[b.quasiIndex], b.offsetInQuasi, b.length),
                     message: `Unknown slot '${b.staticValue}' on <${tag.parentCustomElement}> (valid named slots: ${validList}).`,
                   });
@@ -363,7 +348,7 @@ export const validCustomElementBindingsRule: Rule.RuleModule = {
           const lookup = getLookup(tag.tagName);
           if (!lookup) {
             context.report({
-              node: rawNode,
+              node,
               loc: resolveQuasiLoc(
                 context,
                 quasis[tag.quasiIndex],
@@ -384,13 +369,13 @@ export const validCustomElementBindingsRule: Rule.RuleModule = {
               const jsOnlyProp = lookup.propOnlyByLower.get(lower);
               if (jsOnlyProp) {
                 context.report({
-                  node: rawNode,
+                  node,
                   loc,
                   message: `Property '${jsOnlyProp}' on <${tag.tagName}> has attribute: false; bind it with '.${jsOnlyProp}=\${...}' instead.`,
                 });
               } else {
                 context.report({
-                  node: rawNode,
+                  node,
                   loc,
                   message: `Unknown attribute '${b.name}' on <${tag.tagName}>.`,
                 });
@@ -400,14 +385,14 @@ export const validCustomElementBindingsRule: Rule.RuleModule = {
                 continue;
               }
               context.report({
-                node: rawNode,
+                node,
                 loc,
                 message: `Unknown property '.${b.name}' on <${tag.tagName}>.`,
               });
             } else if (b.kind === 'event') {
               if (STANDARD_DOM_EVENTS.has(b.name) || lookup.validEvents.has(b.name)) continue;
               context.report({
-                node: rawNode,
+                node,
                 loc,
                 message: `Unknown event '@${b.name}' on <${tag.tagName}> (not dispatched by this element or declared with @fires).`,
               });

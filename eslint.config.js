@@ -101,6 +101,7 @@ export default createSbusEslintConfig({
   tseslint,
   globals,
   prettierConfig,
+  rootDir: import.meta.dirname,
   spdxFiles: ['src/**/*.{ts,js,mjs}', '*.config.{ts,js}'],
   spdxHolder: 'StageBus Contributors',
   docCommentFiles: ['src/**/*.ts'],
@@ -110,8 +111,45 @@ export default createSbusEslintConfig({
     skipBlankLines: true,
     skipComments: true,
   },
+  maxLinesPerFunction: {
+    level: 'error',
+    max: 150,
+    skipBlankLines: true,
+    skipComments: true,
+  },
   consistentTypeImports: 'error',
   boundaries: [
+    // Internal stagebus modules must never self-import the stagebus package or subpaths
+    {
+      from: ['src/'],
+      disallowPackages: [
+        {
+          pattern: 'stagebus',
+          message: 'Internal stagebus modules must not import the stagebus package.',
+        },
+        {
+          pattern: 'stagebus/*',
+          message: 'Internal stagebus modules must not import stagebus/* subpaths.',
+        },
+      ],
+    },
+    // Pure element and UI modules must not import custom-element definition modules
+    {
+      from: ['src/ui/', 'src/audio-ui/', 'src/charts/'],
+      exceptFrom: [
+        'src/ui/all.ts',
+        'src/audio-ui/all.ts',
+        'src/ui/overlays/sbus-confirm-dialog.ts',
+        '**/*.test.ts',
+      ],
+      disallowResolved: [
+        {
+          prefix: 'src/define/',
+          message:
+            'Pure element and UI modules must not import custom-element definition modules under src/define/.',
+        },
+      ],
+    },
     // Zero-DOM generic browser/universal subpaths: ban lit, audio subpaths, UI/tooling
     {
       from: ['src/utils/', 'src/state/', 'src/pwa/client/', 'src/pwa/sw/'],
@@ -219,7 +257,6 @@ export default createSbusEslintConfig({
       'src/contracts/**',
       'src/dsp/**',
       'src/acoustics/**',
-      'src/pwa/sw/**',
       'src/state/reactive-undo-store.ts',
       'src/state/debounced-autosave.ts',
       'src/state/idb/**',
@@ -228,6 +265,7 @@ export default createSbusEslintConfig({
       'src/utils/time.ts',
       'src/utils/units.ts',
     ],
+    workerFiles: ['src/pwa/sw/**'],
   },
   bannedFilenamePatterns: true,
   pureElementFiles: {

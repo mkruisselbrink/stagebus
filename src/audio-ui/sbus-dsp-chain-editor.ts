@@ -243,13 +243,9 @@ export class SbusDspChainEditor extends LitElement {
     `;
   }
 
-  protected render() {
-    const dsp = this.dsp;
-    if (!dsp) return nothing;
-
+  private renderGainDelayPolaritySection(dsp: SourceDspConfig) {
     const entityId = this.entityId;
     const testIds = this.testIds;
-    const maxBands = this.maxEqBands;
     const minDelay = this.allowNegativeDelay ? undefined : 0;
     const muteLabel = this.muteLabel || 'Mute';
 
@@ -320,12 +316,129 @@ export class SbusDspChainEditor extends LitElement {
           </label>
         </div>
       </div>
+    `;
+  }
 
-      <div class="sbus-form-section">
-        <div class="sbus-form-section-title">High-Pass & Low-Pass Crossovers</div>
-        ${this.renderCrossoverRow(dsp, 'highPass')} ${this.renderCrossoverRow(dsp, 'lowPass')}
+  private renderEqBandCard(band: ParametricEqBand, idx: number) {
+    const entityId = this.entityId;
+    const cardPrefix = this.testIds?.eqBandCardPrefix ?? 'eq-band-';
+    return html`
+      <div class="sbus-eq-card" data-testid="${cardPrefix}${idx}">
+        <div class="sbus-eq-card-top">
+          <label class="sbus-check-label">
+            <input
+              type="checkbox"
+              name="eq-enabled-${entityId}-${idx}"
+              aria-label="Enable EQ Band ${idx + 1}"
+              .checked=${band.enabled}
+              @change=${(ev: Event) =>
+                this.emitEqBandPatch(idx, band.id, {
+                  enabled: (ev.target as HTMLInputElement).checked,
+                })}
+            />
+            #${idx + 1}
+          </label>
+          <select
+            name="eq-type-${entityId}-${idx}"
+            aria-label="EQ Band ${idx + 1} Type"
+            .value=${band.type}
+            @change=${(ev: Event) =>
+              this.emitEqBandPatch(idx, band.id, {
+                type: (ev.target as HTMLSelectElement).value as BiquadFilterType,
+              })}
+          >
+            ${EQ_FILTER_TYPE_OPTIONS.map(
+              (t) => html`
+                <option value=${t.value} ?selected=${t.value === band.type}>${t.label}</option>
+              `,
+            )}
+          </select>
+          ${
+            this.canRemoveEqBand
+              ? html`
+                  <button
+                    type="button"
+                    class="sbus-btn sbus-btn-xs sbus-btn-danger"
+                    aria-label="Remove EQ Band ${idx + 1}"
+                    @click=${() => this.emitEqBandRemove(idx, band.id)}
+                  >
+                    ×
+                  </button>
+                `
+              : nothing
+          }
+        </div>
+        <div class="sbus-xyz-grid">
+          <label class="sbus-mini-field">
+            <span>Freq (Hz)</span>
+            <input
+              type="number"
+              name="eq-freq-${entityId}-${idx}"
+              min="20"
+              max="20000"
+              step="10"
+              aria-label="EQ Band ${idx + 1} Frequency (Hz)"
+              .value=${String(band.frequencyHz)}
+              @input=${(ev: Event) =>
+                this.emitEqBandPatch(
+                  idx,
+                  band.id,
+                  { frequencyHz: Math.max(20, numVal(ev, band.frequencyHz)) },
+                  `eq-f-${entityId}-${band.id}`,
+                )}
+            />
+          </label>
+          <label class="sbus-mini-field">
+            <span>Gain (dB)</span>
+            <input
+              type="number"
+              name="eq-gain-${entityId}-${idx}"
+              min="-24"
+              max="18"
+              step="0.5"
+              aria-label="EQ Band ${idx + 1} Gain (dB)"
+              ?disabled=${
+                band.type !== 'peaking' && band.type !== 'lowshelf' && band.type !== 'highshelf'
+              }
+              .value=${String(band.gainDb)}
+              @input=${(ev: Event) =>
+                this.emitEqBandPatch(
+                  idx,
+                  band.id,
+                  { gainDb: numVal(ev, band.gainDb) },
+                  `eq-g-${entityId}-${band.id}`,
+                )}
+            />
+          </label>
+          <label class="sbus-mini-field">
+            <span>Q</span>
+            <input
+              type="number"
+              name="eq-q-${entityId}-${idx}"
+              min="0.1"
+              max="30"
+              step="0.1"
+              aria-label="EQ Band ${idx + 1} Q Factor"
+              .value=${String(band.q)}
+              @input=${(ev: Event) =>
+                this.emitEqBandPatch(
+                  idx,
+                  band.id,
+                  { q: Math.max(0.1, numVal(ev, band.q)) },
+                  `eq-q-${entityId}-${band.id}`,
+                )}
+            />
+          </label>
+        </div>
       </div>
+    `;
+  }
 
+  private renderEqSection(dsp: SourceDspConfig) {
+    const maxBands = this.maxEqBands;
+    const addBtnTestId = this.testIds?.addEqBand ?? 'btn-add-eq-band';
+
+    return html`
       <div class="sbus-form-section">
         <div class="sbus-form-section-title">
           <span
@@ -337,7 +450,7 @@ export class SbusDspChainEditor extends LitElement {
                   <button
                     type="button"
                     class="sbus-btn sbus-btn-xs"
-                    data-testid=${testIds?.addEqBand ?? 'btn-add-eq-band'}
+                    data-testid=${addBtnTestId}
                     ?disabled=${dsp.eqBands.length >= maxBands}
                     @click=${() => this.emitEqBandAdd()}
                   >
@@ -347,128 +460,23 @@ export class SbusDspChainEditor extends LitElement {
               : nothing
           }
         </div>
-
         ${this.tipText ? html`<div class="sbus-eq-tip">${this.tipText}</div>` : nothing}
-        ${dsp.eqBands.map(
-          (band, idx) => html`
-            <div
-              class="sbus-eq-card"
-              data-testid="${testIds?.eqBandCardPrefix ?? 'eq-band-'}${idx}"
-            >
-              <div class="sbus-eq-card-top">
-                <label class="sbus-check-label">
-                  <input
-                    type="checkbox"
-                    name="eq-enabled-${entityId}-${idx}"
-                    aria-label="Enable EQ Band ${idx + 1}"
-                    .checked=${band.enabled}
-                    @change=${(ev: Event) =>
-                      this.emitEqBandPatch(idx, band.id, {
-                        enabled: (ev.target as HTMLInputElement).checked,
-                      })}
-                  />
-                  #${idx + 1}
-                </label>
-                <select
-                  name="eq-type-${entityId}-${idx}"
-                  aria-label="EQ Band ${idx + 1} Type"
-                  .value=${band.type}
-                  @change=${(ev: Event) =>
-                    this.emitEqBandPatch(idx, band.id, {
-                      type: (ev.target as HTMLSelectElement).value as BiquadFilterType,
-                    })}
-                >
-                  ${EQ_FILTER_TYPE_OPTIONS.map(
-                    (t) => html`
-                      <option value=${t.value} ?selected=${t.value === band.type}>
-                        ${t.label}
-                      </option>
-                    `,
-                  )}
-                </select>
-                ${
-                  this.canRemoveEqBand
-                    ? html`
-                        <button
-                          type="button"
-                          class="sbus-btn sbus-btn-xs sbus-btn-danger"
-                          aria-label="Remove EQ Band ${idx + 1}"
-                          @click=${() => this.emitEqBandRemove(idx, band.id)}
-                        >
-                          ×
-                        </button>
-                      `
-                    : nothing
-                }
-              </div>
-              <div class="sbus-xyz-grid">
-                <label class="sbus-mini-field">
-                  <span>Freq (Hz)</span>
-                  <input
-                    type="number"
-                    name="eq-freq-${entityId}-${idx}"
-                    min="20"
-                    max="20000"
-                    step="10"
-                    aria-label="EQ Band ${idx + 1} Frequency (Hz)"
-                    .value=${String(band.frequencyHz)}
-                    @input=${(ev: Event) =>
-                      this.emitEqBandPatch(
-                        idx,
-                        band.id,
-                        { frequencyHz: Math.max(20, numVal(ev, band.frequencyHz)) },
-                        `eq-f-${entityId}-${band.id}`,
-                      )}
-                  />
-                </label>
-                <label class="sbus-mini-field">
-                  <span>Gain (dB)</span>
-                  <input
-                    type="number"
-                    name="eq-gain-${entityId}-${idx}"
-                    min="-24"
-                    max="18"
-                    step="0.5"
-                    aria-label="EQ Band ${idx + 1} Gain (dB)"
-                    ?disabled=${
-                      band.type !== 'peaking' &&
-                      band.type !== 'lowshelf' &&
-                      band.type !== 'highshelf'
-                    }
-                    .value=${String(band.gainDb)}
-                    @input=${(ev: Event) =>
-                      this.emitEqBandPatch(
-                        idx,
-                        band.id,
-                        { gainDb: numVal(ev, band.gainDb) },
-                        `eq-g-${entityId}-${band.id}`,
-                      )}
-                  />
-                </label>
-                <label class="sbus-mini-field">
-                  <span>Q</span>
-                  <input
-                    type="number"
-                    name="eq-q-${entityId}-${idx}"
-                    min="0.1"
-                    max="30"
-                    step="0.1"
-                    aria-label="EQ Band ${idx + 1} Q Factor"
-                    .value=${String(band.q)}
-                    @input=${(ev: Event) =>
-                      this.emitEqBandPatch(
-                        idx,
-                        band.id,
-                        { q: Math.max(0.1, numVal(ev, band.q)) },
-                        `eq-q-${entityId}-${band.id}`,
-                      )}
-                  />
-                </label>
-              </div>
-            </div>
-          `,
-        )}
+        ${dsp.eqBands.map((band, idx) => this.renderEqBandCard(band, idx))}
       </div>
+    `;
+  }
+
+  protected render() {
+    const dsp = this.dsp;
+    if (!dsp) return nothing;
+
+    return html`
+      ${this.renderGainDelayPolaritySection(dsp)}
+      <div class="sbus-form-section">
+        <div class="sbus-form-section-title">High-Pass & Low-Pass Crossovers</div>
+        ${this.renderCrossoverRow(dsp, 'highPass')} ${this.renderCrossoverRow(dsp, 'lowPass')}
+      </div>
+      ${this.renderEqSection(dsp)}
     `;
   }
 }

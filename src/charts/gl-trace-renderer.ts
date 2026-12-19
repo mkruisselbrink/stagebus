@@ -7,7 +7,7 @@
  */
 
 import { parseCssColorToRgba } from '../canvas/color-rgba.js';
-import { createGlProgram } from '../canvas/gl-shader-utils.js';
+import { createGlProgram } from '../canvas/gl-shaders.js';
 
 const VERTEX_SHADER_SRC = `#version 300 es
 layout(location = 0) in vec3 a_posAlpha;
