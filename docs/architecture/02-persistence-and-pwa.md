@@ -21,7 +21,7 @@ Consuming SoundTools applications (`WebSoundMeter`, `WebSpeakerSim`, `StageManif
 
 ### Headless & In-Memory Fallback (`IdbRepository`)
 
-`src/state/idb/` splits IndexedDB persistence into `idb-repository.ts`, `in-memory-repository.ts`, `idb-transactions.ts`, `types.ts`, and `errors.ts`. When `indexedDB` is unavailable (Node tests, restricted frames), `IdbRepository` supports configurable `'memory'`, `'noop'`, or strict error fallback modes.
+`src/state/idb/` splits IndexedDB persistence into `idb-repository.ts`, `in-memory-repository.ts`, `store-schema.ts`, `tx-promises.ts`, `types.ts`, and `errors.ts`. When `indexedDB` is unavailable (Node tests, restricted frames), `IdbRepository` supports configurable `'memory'`, `'noop'`, or strict error fallback modes.
 
 ---
 
