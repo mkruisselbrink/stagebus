@@ -40,9 +40,6 @@ export function supportsOpenFilePicker(
   return Boolean(target && typeof target.showOpenFilePicker === 'function');
 }
 
-/** Alias for {@link supportsOpenFilePicker} retained for backwards compatibility. */
-export const supportsOpenTextFilePicker = supportsOpenFilePicker;
-
 /**
  * Prompts the user to open a single UTF-8 text file via `showOpenFilePicker`.
  * Returns `null` when the API is unavailable or the user cancels (`AbortError`).

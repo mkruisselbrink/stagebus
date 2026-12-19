@@ -10,9 +10,7 @@ import {
   saveTextFileAs,
   saveTextFileToHandle,
   supportsOpenFilePicker,
-  supportsOpenTextFilePicker,
   supportsSaveFilePicker,
-  supportsSaveTextFilePicker,
   type BinaryFileHandleLike,
   type BinaryFilePayloadLike,
   type BinaryFilePickerWindowLike,
@@ -67,8 +65,6 @@ describe('stagebus/utils file-picker', () => {
       expect(supportsSaveFilePicker(null)).toBe(false);
       expect(supportsOpenFilePicker({})).toBe(false);
       expect(supportsSaveFilePicker({})).toBe(false);
-      expect(supportsOpenTextFilePicker).toBe(supportsOpenFilePicker);
-      expect(supportsSaveTextFilePicker).toBe(supportsSaveFilePicker);
 
       const mockWin = {
         showOpenFilePicker: vi.fn(),
@@ -76,8 +72,6 @@ describe('stagebus/utils file-picker', () => {
       };
       expect(supportsOpenFilePicker(mockWin)).toBe(true);
       expect(supportsSaveFilePicker(mockWin)).toBe(true);
-      expect(supportsOpenTextFilePicker(mockWin)).toBe(true);
-      expect(supportsSaveTextFilePicker(mockWin)).toBe(true);
 
       const binaryWin: BinaryFilePickerWindowLike = {
         showOpenFilePicker: vi.fn(),

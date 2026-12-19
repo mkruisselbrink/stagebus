@@ -5,19 +5,13 @@
  * File System Access API text and binary file open/save helpers (`stagebus/utils/file-picker`).
  */
 
-export {
-  openBinaryFileViaPicker,
-  openTextFileViaPicker,
-  supportsOpenFilePicker,
-  supportsOpenTextFilePicker,
-} from './open.js';
+export { openBinaryFileViaPicker, openTextFileViaPicker, supportsOpenFilePicker } from './open.js';
 export {
   saveBinaryFileAs,
   saveBinaryFileToHandle,
   saveTextFileAs,
   saveTextFileToHandle,
   supportsSaveFilePicker,
-  supportsSaveTextFilePicker,
 } from './save.js';
 export type {
   BinaryFileHandleLike,

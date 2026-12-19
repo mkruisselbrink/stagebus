@@ -41,9 +41,6 @@ export function supportsSaveFilePicker(
   return Boolean(target && typeof target.showSaveFilePicker === 'function');
 }
 
-/** Alias for {@link supportsSaveFilePicker} retained for backwards compatibility. */
-export const supportsSaveTextFilePicker = supportsSaveFilePicker;
-
 /**
  * Writes UTF-8 text directly to an existing {@link TextFileHandleLike}.
  * Checks and requests `readwrite` permission when supported by the handle.

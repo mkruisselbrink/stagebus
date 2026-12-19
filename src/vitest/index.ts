@@ -15,11 +15,7 @@ import {
 } from 'vitest/config';
 
 /** Default glob patterns for DOM-dependent component tests executed in `happy-dom`. */
-export const SBUS_DEFAULT_DOM_TEST_INCLUDES = [
-  'src/{ui,audio-ui,charts}/**/*.test.ts',
-  'apps/**/src/ui/**/*.test.ts',
-  'packages/ui/src/**/*.test.ts',
-] as const;
+export const SBUS_DEFAULT_DOM_TEST_INCLUDES = ['src/{ui,audio-ui,charts}/**/*.test.ts'] as const;
 
 /** Options configuring {@link createSbusVitestProjects}. */
 export interface SbusVitestProjectsOptions {

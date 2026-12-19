@@ -13,7 +13,6 @@ export {
   openBinaryFileViaPicker,
   openTextFileViaPicker,
   supportsOpenFilePicker,
-  supportsOpenTextFilePicker,
 } from './file-picker/open.js';
 export {
   saveBinaryFileAs,
@@ -21,7 +20,6 @@ export {
   saveTextFileAs,
   saveTextFileToHandle,
   supportsSaveFilePicker,
-  supportsSaveTextFilePicker,
 } from './file-picker/save.js';
 export type {
   BinaryFileHandleLike,
