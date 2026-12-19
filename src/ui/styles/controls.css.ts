@@ -25,16 +25,16 @@ export const sbusControlsCss = css`
     outline-offset: 2px;
   }
 
-  select,
-  input[type='text'],
-  input[type='number'] {
+  :where(select, input[type='text'], input[type='number']) {
     background-color: var(--_sbus-bg-input);
     color: var(--_sbus-text-primary);
-    border: 1px solid var(--_sbus-border-strong);
+    border: 1px solid var(--sbus-input-border, var(--_sbus-border-strong));
     border-radius: var(--_sbus-radius-sm, 3px);
-    box-shadow: inset 0 1px 2px var(--_sbus-inset-shadow);
-    padding: 3px 6px;
-    font-size: 11.5px;
+    box-shadow: var(--sbus-input-shadow, inset 0 1px 2px var(--_sbus-inset-shadow));
+    padding: var(--sbus-control-padding, 3px 6px);
+    font-size: var(--sbus-control-font-size, 11.5px);
+    min-height: var(--sbus-control-min-height, auto);
+    box-sizing: border-box;
   }
 
   input[type='number'] {
@@ -64,7 +64,7 @@ export const sbusControlsCss = css`
     background-repeat: no-repeat;
     background-position: right 8px center;
     background-size: 10px 6px;
-    padding-inline-start: 7px;
+    padding-inline-start: var(--sbus-select-padding-start, 7px);
     padding-inline-end: 26px;
     cursor: pointer;
   }
@@ -93,15 +93,18 @@ export const sbusControlsCss = css`
     justify-content: center;
     gap: 5px;
     font: inherit;
-    background: var(--_sbus-bg-elevated);
-    color: var(--_sbus-text-secondary);
-    border: 1px solid var(--_sbus-border-strong);
+    background: var(--sbus-btn-bg, var(--_sbus-bg-elevated));
+    color: var(--sbus-btn-color, var(--_sbus-text-secondary));
+    border: 1px solid var(--sbus-btn-border, var(--_sbus-border-strong));
     border-radius: var(--_sbus-radius-sm, 3px);
-    box-shadow:
+    box-shadow: var(
+      --sbus-btn-shadow,
       inset 0 1px 0 var(--_sbus-bevel-top),
-      0 1px 1px var(--_sbus-bevel-bottom);
-    padding: 3px 8px;
-    font-size: 11px;
+      0 1px 1px var(--_sbus-bevel-bottom)
+    );
+    padding: var(--sbus-btn-padding, 3px 8px);
+    font-size: var(--sbus-btn-font-size, 11px);
+    min-height: var(--sbus-btn-min-height, auto);
     font-weight: 500;
     cursor: pointer;
     white-space: nowrap;
@@ -185,8 +188,9 @@ export const sbusControlsCss = css`
   }
 
   .sbus-btn-xs {
-    padding: 1px 6px;
-    font-size: 10.5px;
+    padding: var(--sbus-btn-sm-padding, 1px 6px);
+    font-size: var(--sbus-btn-sm-font-size, 10.5px);
+    min-height: var(--sbus-btn-sm-min-height, auto);
   }
 
   .sbus-btn-link {
@@ -287,14 +291,15 @@ export const sbusControlsCss = css`
   }
 
   .sbus-badge {
-    font-family: var(--_sbus-font-mono, monospace);
-    font-size: 9.5px;
-    color: var(--_sbus-text-muted);
-    background: var(--_sbus-bg-input);
+    font-family: var(--sbus-badge-font-family, var(--_sbus-font-mono, monospace));
+    font-size: var(--sbus-badge-font-size, 9.5px);
+    font-weight: var(--sbus-badge-font-weight, 500);
+    color: var(--sbus-badge-color, var(--_sbus-text-muted));
+    background: var(--sbus-badge-bg, var(--_sbus-bg-input));
     border: 1px solid var(--_sbus-border-subtle);
-    border-radius: 3px;
-    padding: 0 5px;
-    text-transform: uppercase;
+    border-radius: var(--sbus-badge-radius, 3px);
+    padding: var(--sbus-badge-padding, 0 5px);
+    text-transform: var(--sbus-badge-transform, uppercase);
     flex-shrink: 0;
   }
 

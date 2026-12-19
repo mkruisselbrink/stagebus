@@ -22,12 +22,12 @@ export const sbusPortListEditorCss = css`
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    padding: 6px 10px;
+    padding: var(--sbus-row-padding, 6px 10px);
     border: 1px solid var(--_sbus-border-subtle);
     border-radius: var(--_sbus-radius-sm, 3px);
-    background: var(--_sbus-bg-elevated);
+    background: var(--sbus-editor-surface, var(--_sbus-bg-elevated));
     color: var(--_sbus-text-primary);
-    font-size: 12px;
+    font-size: var(--sbus-body-font-size, 12px);
   }
 
   .sbus-port-row-main {
@@ -50,7 +50,7 @@ export const sbusPortListEditorCss = css`
 
   .sbus-port-empty {
     color: var(--_sbus-text-muted);
-    font-size: 12px;
+    font-size: var(--sbus-body-font-size, 12px);
   }
 
   .sbus-port-add-row {
@@ -61,10 +61,10 @@ export const sbusPortListEditorCss = css`
 
   .sbus-port-editor {
     container-type: inline-size;
-    padding: 10px 12px;
+    padding: var(--sbus-editor-padding, 10px 12px);
     border: 1px solid var(--_sbus-border-strong);
     border-radius: var(--_sbus-radius-sm, 3px);
-    background: var(--_sbus-bg-elevated);
+    background: var(--sbus-editor-surface, var(--_sbus-bg-elevated));
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -78,7 +78,7 @@ export const sbusPortListEditorCss = css`
   }
 
   .sbus-port-field label {
-    font-size: 11px;
+    font-size: var(--sbus-label-font-size, 11px);
     font-weight: 600;
     color: var(--_sbus-text-muted);
   }
@@ -113,7 +113,7 @@ export const sbusPortListEditorCss = css`
   }
 
   .sbus-port-bank-preview {
-    font-size: 11px;
+    font-size: var(--sbus-sub-font-size, 11px);
     color: var(--_sbus-text-muted);
     margin-top: -2px;
   }
@@ -129,7 +129,7 @@ export const sbusPortListEditorCss = css`
   }
 
   .sbus-port-caption {
-    font-size: 11px;
+    font-size: var(--sbus-label-font-size, 11px);
     font-weight: 600;
     color: var(--_sbus-text-muted);
   }

@@ -14,7 +14,7 @@ export const sbusConnectorMultiPickerCss = css`
   }
 
   .sbus-conn-empty {
-    font-size: 11px;
+    font-size: var(--sbus-sub-font-size, 11px);
     color: var(--_sbus-text-muted);
   }
 
@@ -28,11 +28,11 @@ export const sbusConnectorMultiPickerCss = css`
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 2px 8px;
+    padding: var(--sbus-chip-padding, 2px 8px);
     border-radius: 999px;
-    font-size: 11.5px;
+    font-size: var(--sbus-token-font-size, 11.5px);
     border: 1px solid var(--_sbus-border-strong);
-    background: var(--_sbus-bg-elevated);
+    background: var(--sbus-editor-surface, var(--_sbus-bg-elevated));
     color: var(--_sbus-text-primary);
   }
 

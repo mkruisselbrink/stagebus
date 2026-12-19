@@ -22,7 +22,7 @@ export const sbusComboboxCss = css`
   }
 
   .sbus-combo-label {
-    font-size: 11px;
+    font-size: var(--sbus-label-font-size, 11px);
     font-weight: 600;
     color: var(--_sbus-text-muted);
   }
@@ -39,12 +39,14 @@ export const sbusComboboxCss = css`
     width: 100%;
     min-width: 0;
     box-sizing: border-box;
-    padding: 5px 2.3rem 5px 8px;
+    padding: var(--sbus-combo-input-padding, 5px 2.3rem 5px 8px);
     background-color: var(--_sbus-bg-input);
     color: var(--_sbus-text-primary);
-    border: 1px solid var(--_sbus-border-strong);
+    border: 1px solid var(--sbus-input-border, var(--_sbus-border-strong));
     border-radius: var(--_sbus-radius-sm, 4px);
-    font-size: 12px;
+    box-shadow: var(--sbus-input-shadow, none);
+    font-size: var(--sbus-control-font-size, 12px);
+    min-height: var(--sbus-control-min-height, auto);
     overflow: hidden;
     text-overflow: ellipsis;
   }
@@ -186,10 +188,10 @@ export const sbusComboboxCss = css`
     gap: 12px;
     width: 100%;
     text-align: left;
-    padding: 5px 8px;
+    padding: var(--sbus-combo-option-padding, 5px 8px);
     border-radius: var(--_sbus-radius-sm, 4px);
     cursor: pointer;
-    font-size: 12px;
+    font-size: var(--sbus-control-font-size, 12px);
     line-height: 1.3;
     color: var(--_sbus-text-primary);
     box-sizing: border-box;
@@ -222,7 +224,7 @@ export const sbusComboboxCss = css`
   .sbus-combo-sub {
     flex: 0 0 auto;
     max-width: 42%;
-    font-size: 10.5px;
+    font-size: var(--sbus-sub-font-size, 10.5px);
     color: var(--_sbus-text-muted);
     text-align: right;
     white-space: nowrap;

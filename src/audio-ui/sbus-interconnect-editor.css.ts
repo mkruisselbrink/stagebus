@@ -20,10 +20,10 @@ export const sbusInterconnectEditorCss = css`
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
-    padding: 8px 10px;
+    padding: var(--sbus-row-padding, 8px 10px);
     border: 1px solid var(--_sbus-border-subtle);
     border-radius: var(--_sbus-radius-sm, 3px);
-    background: var(--_sbus-bg-elevated);
+    background: var(--sbus-editor-surface, var(--_sbus-bg-elevated));
     color: var(--_sbus-text-primary);
   }
 
@@ -34,16 +34,16 @@ export const sbusInterconnectEditorCss = css`
   }
 
   .sbus-ic-summary-readonly {
-    font-size: 12.5px;
+    font-size: var(--sbus-body-font-size, 12.5px);
   }
 
   .sbus-ic-summary {
-    font-size: 12px;
+    font-size: var(--sbus-body-font-size, 12px);
     font-weight: 600;
   }
 
   .sbus-ic-diagram-muted {
-    font-size: 12px;
+    font-size: var(--sbus-body-font-size, 12px);
     color: var(--_sbus-text-muted);
   }
 
@@ -57,7 +57,7 @@ export const sbusInterconnectEditorCss = css`
   .sbus-ic-end-card {
     border: 1px solid var(--_sbus-border-subtle);
     border-radius: var(--_sbus-radius-sm, 3px);
-    padding: 8px 10px;
+    padding: var(--sbus-editor-padding, 8px 10px);
     background: var(--_sbus-bg-panel);
   }
 
@@ -69,15 +69,16 @@ export const sbusInterconnectEditorCss = css`
   }
 
   .sbus-ic-end-title {
-    font-size: 12px;
+    font-size: var(--sbus-body-font-size, 12px);
     color: var(--_sbus-text-primary);
   }
 
   .sbus-ic-end-form-select {
     width: auto;
+    min-height: var(--sbus-btn-sm-min-height, auto);
     padding-top: 3px;
     padding-bottom: 3px;
-    font-size: 11px;
+    font-size: var(--sbus-btn-sm-font-size, 11px);
   }
 
   .sbus-ic-conn-head {
@@ -85,7 +86,7 @@ export const sbusInterconnectEditorCss = css`
     grid-template-columns: 1fr 64px 32px;
     gap: 6px;
     margin-top: 6px;
-    font-size: 10.5px;
+    font-size: var(--sbus-sub-font-size, 10.5px);
     font-weight: 600;
     color: var(--_sbus-text-muted);
   }
@@ -114,7 +115,7 @@ export const sbusInterconnectEditorCss = css`
 
   .sbus-ic-end-empty-hint {
     margin-top: 6px;
-    font-size: 11px;
+    font-size: var(--sbus-sub-font-size, 11px);
     color: var(--_sbus-text-muted);
   }
 
@@ -141,7 +142,7 @@ export const sbusInterconnectEditorCss = css`
   }
 
   .sbus-ic-len-field > label {
-    font-size: 11px;
+    font-size: var(--sbus-label-font-size, 11px);
     font-weight: 600;
     color: var(--_sbus-text-muted);
   }
@@ -168,7 +169,7 @@ export const sbusInterconnectEditorCss = css`
     align-items: center;
     gap: 5px;
     font-weight: 500;
-    font-size: 12px;
+    font-size: var(--sbus-body-font-size, 12px);
     color: var(--_sbus-text-secondary);
     cursor: pointer;
     white-space: nowrap;
@@ -176,7 +177,7 @@ export const sbusInterconnectEditorCss = css`
 
   .sbus-ic-taps-readonly {
     margin-top: 6px;
-    font-size: 11.5px;
+    font-size: var(--sbus-body-font-size, 11.5px);
     color: var(--_sbus-text-muted);
   }
 
@@ -195,7 +196,7 @@ export const sbusInterconnectEditorCss = css`
   }
 
   .sbus-ic-taps-title {
-    font-size: 11.5px;
+    font-size: var(--sbus-label-font-size, 11.5px);
     font-weight: 600;
     color: var(--_sbus-text-muted);
   }
@@ -211,7 +212,7 @@ export const sbusInterconnectEditorCss = css`
     display: flex;
     gap: 6px;
     align-items: center;
-    font-size: 10.5px;
+    font-size: var(--sbus-sub-font-size, 10.5px);
     font-weight: 600;
     color: var(--_sbus-text-muted);
   }

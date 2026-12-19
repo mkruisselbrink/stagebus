@@ -11,6 +11,7 @@ describe('sbusControlsCss & sbusPanelsCss select styling', () => {
     expect(SBUS_SELECT_CHEVRON_DATA_URI).toContain('data:image/svg+xml');
     const controlsCss = sbusControlsCss.toString();
     expect(controlsCss).toContain('appearance: none');
+    expect(controlsCss).toContain(":where(select, input[type='text'], input[type='number'])");
     expect(controlsCss).toContain(SBUS_SELECT_CHEVRON_DATA_URI);
     expect(controlsCss).toContain('padding-inline-end: 26px');
     expect(controlsCss).toContain('.sbus-tabs');

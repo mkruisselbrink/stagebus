@@ -26,15 +26,15 @@ export const sbusSignalMultiPickerCss = css`
     flex-wrap: wrap;
     align-items: center;
     gap: 4px;
-    min-height: 32px;
+    min-height: var(--sbus-control-min-height, 32px);
     width: 100%;
     box-sizing: border-box;
-    padding: 3px 32px 3px 6px;
+    padding: var(--sbus-token-box-padding, 3px 32px 3px 6px);
     border-radius: var(--_sbus-radius-sm, 3px);
-    border: 1px solid var(--_sbus-border-strong);
+    border: 1px solid var(--sbus-input-border, var(--_sbus-border-strong));
     background-color: var(--_sbus-bg-input);
     color: var(--_sbus-text-primary);
-    box-shadow: inset 0 1px 2px var(--_sbus-inset-shadow);
+    box-shadow: var(--sbus-input-shadow, inset 0 1px 2px var(--_sbus-inset-shadow));
     cursor: text;
   }
 
@@ -59,12 +59,12 @@ export const sbusSignalMultiPickerCss = css`
     align-items: center;
     gap: 3px;
     max-width: 100%;
-    padding: 1px 4px 1px 7px;
+    padding: var(--sbus-token-padding, 1px 4px 1px 7px);
     border-radius: 999px;
     border: 1px solid var(--_sbus-border-strong);
-    background: var(--_sbus-bg-elevated);
+    background: var(--sbus-editor-surface, var(--_sbus-bg-elevated));
     color: var(--_sbus-text-primary);
-    font-size: 11px;
+    font-size: var(--sbus-token-font-size, 11px);
     font-weight: 500;
     line-height: 1.3;
   }
@@ -105,28 +105,32 @@ export const sbusSignalMultiPickerCss = css`
     outline-offset: 1px;
   }
 
-  .sbus-token-input {
+  input[type='text'].sbus-token-input {
     flex: 1 1 56px;
     min-width: 44px;
+    min-height: auto;
     border: none;
     background: transparent;
     color: inherit;
     font: inherit;
-    font-size: 11.5px;
+    font-size: var(--sbus-control-font-size, 11.5px);
     padding: 2px 4px;
     outline: none;
     line-height: 1.3;
     box-shadow: none;
   }
 
-  .sbus-token-input.minimal {
+  input[type='text'].sbus-token-input.minimal {
     flex: 0 1 4px;
     min-width: 4px;
     width: 4px;
     padding: 0;
+    border: none;
+    background: transparent;
+    box-shadow: none;
   }
 
-  .sbus-token-input:disabled {
+  input[type='text'].sbus-token-input:disabled {
     cursor: not-allowed;
   }
 
