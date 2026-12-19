@@ -3,9 +3,11 @@
 
 /**
  * Audio-specific Lit UI components (`stagebus/audio-ui`) that depend on
- * `stagebus/dsp` or `stagebus/contracts`, keeping `stagebus/ui` domain-agnostic.
+ * `stagebus/dsp`, `stagebus/contracts`, or `stagebus/interconnect`, keeping `stagebus/ui` domain-agnostic.
  */
 
+export { SbusConnectorMultiPicker } from './sbus-connector-multi-picker.js';
+export { SbusConnectorPicker } from './sbus-connector-picker.js';
 export {
   CROSSOVER_TOPOLOGY_OPTIONS,
   EQ_FILTER_TYPE_OPTIONS,
@@ -16,7 +18,11 @@ export {
   type EqBandPatchEventDetail,
   type EqBandRemoveEventDetail,
 } from './sbus-dsp-chain-editor.js';
+export { SbusInterconnectEditor } from './sbus-interconnect-editor.js';
+export { renderMidTapsEditor, type MidTapsEditorProps } from './sbus-interconnect-midtaps.js';
 export { SbusKnob, knobNormToValue, valueToKnobNorm } from './sbus-knob.js';
+export { SbusPortListEditor } from './sbus-port-list-editor.js';
+export { SbusSignalMultiPicker } from './sbus-signal-multi-picker.js';
 export {
   SbusSpeakerAcousticsCard,
   buildFrPolyline,

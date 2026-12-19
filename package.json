@@ -203,6 +203,26 @@
     "./audio-ui/dsp-chain-editor": {
       "types": "./dist/audio-ui/sbus-dsp-chain-editor.d.ts",
       "import": "./dist/audio-ui/sbus-dsp-chain-editor.js"
+    },
+    "./audio-ui/connector-picker": {
+      "types": "./dist/audio-ui/sbus-connector-picker.d.ts",
+      "import": "./dist/audio-ui/sbus-connector-picker.js"
+    },
+    "./audio-ui/connector-multi-picker": {
+      "types": "./dist/audio-ui/sbus-connector-multi-picker.d.ts",
+      "import": "./dist/audio-ui/sbus-connector-multi-picker.js"
+    },
+    "./audio-ui/signal-multi-picker": {
+      "types": "./dist/audio-ui/sbus-signal-multi-picker.d.ts",
+      "import": "./dist/audio-ui/sbus-signal-multi-picker.js"
+    },
+    "./audio-ui/port-list-editor": {
+      "types": "./dist/audio-ui/sbus-port-list-editor.d.ts",
+      "import": "./dist/audio-ui/sbus-port-list-editor.js"
+    },
+    "./audio-ui/interconnect-editor": {
+      "types": "./dist/audio-ui/sbus-interconnect-editor.d.ts",
+      "import": "./dist/audio-ui/sbus-interconnect-editor.js"
     }
   },
   "scripts": {
