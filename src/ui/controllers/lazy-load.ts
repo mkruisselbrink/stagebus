@@ -13,11 +13,17 @@ import {
   type ReactiveControllerHost,
   type TemplateResult,
 } from 'lit';
+import { sbusLazyFallbackCss } from '../styles/lazy-fallback.css.js';
+
+export { sbusLazyFallbackCss };
 
 /** Lifecycle status of a lazy-loaded module entry. */
 export type LazyLoadStatus = 'idle' | 'loading' | 'loaded' | 'error';
 
-/** Exponential-backoff retry configuration for {@link loadOnce}. */
+/** Origin classifying a lazy-load request (`'ensure'` for user/render-initiated, `'prefetch'` for speculative). */
+export type LazyLoadOrigin = 'ensure' | 'prefetch';
+
+/** Exponential-backoff retry and validation configuration for {@link loadOnce}. */
 export interface LazyLoadRetryOptions {
   /** Retry attempts after initial failure (default: 2; total attempts = 1 + maxRetries). */
   readonly maxRetries?: number;
@@ -27,6 +33,12 @@ export interface LazyLoadRetryOptions {
   readonly maxDelayMs?: number;
   /** Exponential multiplier per retry (default: 2). */
   readonly backoffFactor?: number;
+  /** Allow the loader to resolve to `undefined` without treating it as an error (default: `false`). */
+  readonly allowUndefined?: boolean;
+  /** Optional custom-element tag name verified via `customElements.get(expectedTag)` after loading. */
+  readonly expectedTag?: string;
+  /** Request origin; `'prefetch'` failures do not poison the key into sticky `'error'` status. */
+  readonly origin?: LazyLoadOrigin;
 }
 
 /** Snapshot of a lazy-load entry's current status, last error, and attempt count. */
@@ -48,15 +60,19 @@ export interface PrefetchIdleOptions {
 export interface LazyElementControllerOptions<K extends string = string> {
   /** Map of lazy chunk keys to dynamic loader functions. */
   readonly loaders?: Partial<Readonly<Record<K, () => Promise<unknown>>>>;
+  /** Map of lazy chunk keys to expected custom-element tag names checked on load and `isReady`. */
+  readonly tags?: Partial<Readonly<Record<K, string>>>;
   /** Default retry options applied to `ensure`, `retry`, `prefetchIdle`, and `prefetchHover`. */
   readonly retry?: LazyLoadRetryOptions;
-  /** Optional error callback invoked when a loader fails after all retries. */
+  /** Optional error callback invoked when an `'ensure'` load fails after all retries. */
   readonly onError?: (key: K, error: Error) => void;
+  /** Automatically retry failed `ensure()` keys when `window` fires `'online'` (default: `true`). */
+  readonly retryOnOnline?: boolean;
 }
 
 /** Options configuring {@link LazyElementController.renderFallback}. */
 export interface LazyFallbackRenderOptions {
-  /** Custom user-facing error message (defaults to {@link LAZY_LOAD_FALLBACK_MESSAGE}). */
+  /** Custom user-facing error message (defaults to offline or update fallback message). */
   readonly message?: string;
   /** Custom retry button click handler (defaults to calling `this.retry(key)`). */
   readonly onRetry?: () => void;
@@ -66,8 +82,23 @@ export interface LazyFallbackRenderOptions {
   readonly testId?: string;
 }
 
-/** Default user-facing fallback message rendered when a lazy module fails to load. */
+/** Default user-facing fallback message rendered when a lazy module fails to load online. */
 export const LAZY_LOAD_FALLBACK_MESSAGE = "Couldn't load. Reload to update";
+
+/** Default user-facing fallback message rendered when a lazy module fails while offline. */
+export const LAZY_LOAD_OFFLINE_MESSAGE =
+  "You're offline — couldn't load this section. Check your connection and retry.";
+
+/** Resolves the fallback message from an explicit override or current `navigator.onLine` state. */
+export function resolveLazyFallbackMessage(explicitMessage?: string): string {
+  if (explicitMessage !== undefined) {
+    return explicitMessage;
+  }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return LAZY_LOAD_OFFLINE_MESSAGE;
+  }
+  return LAZY_LOAD_FALLBACK_MESSAGE;
+}
 
 interface LazyCacheEntry {
   status: LazyLoadStatus;
@@ -75,6 +106,10 @@ interface LazyCacheEntry {
   attempts: number;
   promise: Promise<unknown> | null;
   value: unknown;
+  origin: LazyLoadOrigin;
+  prefetchFailed: boolean;
+  allowUndefined: boolean;
+  expectedTag: string | undefined;
 }
 
 const IDLE_STATE: LazyLoadEntryState = {
@@ -82,6 +117,30 @@ const IDLE_STATE: LazyLoadEntryState = {
   error: null,
   attempts: 0,
 };
+
+const FALLBACK_CONTAINER_STYLE =
+  'display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;' +
+  'border-radius:var(--_sbus-radius-md,var(--sbus-radius-md,6px));' +
+  'border:1px solid var(--_sbus-danger,var(--sbus-danger,#ef4444));' +
+  'background:var(--_sbus-danger-bg,var(--sbus-danger-bg,rgba(239,68,68,0.12)));' +
+  'color:var(--_sbus-danger-text,var(--sbus-danger-text,#fecaca));font-size:12px;';
+
+const FALLBACK_BTN_BASE_STYLE =
+  'display:inline-flex;align-items:center;justify-content:center;gap:5px;font:inherit;' +
+  'font-size:11px;font-weight:500;padding:3px 8px;cursor:pointer;white-space:nowrap;' +
+  'border-radius:var(--_sbus-radius-sm,var(--sbus-radius-sm,3px));';
+
+const FALLBACK_BTN_SECONDARY_STYLE =
+  FALLBACK_BTN_BASE_STYLE +
+  'border:1px solid var(--_sbus-border-strong,var(--sbus-border-strong,#444b59));' +
+  'background:var(--_sbus-bg-elevated,var(--sbus-bg-elevated,#23272f));' +
+  'color:var(--_sbus-text-secondary,var(--sbus-text-secondary,#c8cdd6));';
+
+const FALLBACK_BTN_PRIMARY_STYLE =
+  FALLBACK_BTN_BASE_STYLE +
+  'border:1px solid var(--_sbus-accent-bright,var(--sbus-accent-bright,#d08c54));' +
+  'background:var(--_sbus-accent,var(--sbus-accent,#241e1a));' +
+  'color:var(--_sbus-text-on-accent,var(--sbus-text-on-accent,#f2d3b6));';
 
 const lazyCache = new Map<string, LazyCacheEntry>();
 
@@ -97,20 +156,50 @@ function waitDelay(ms: number): Promise<void> {
   });
 }
 
+function shouldSkipPrefetch(key: string): boolean {
+  const entry = lazyCache.get(key);
+  if (!entry) return false;
+  return (
+    entry.status === 'loaded' ||
+    entry.status === 'loading' ||
+    entry.status === 'error' ||
+    entry.prefetchFailed
+  );
+}
+
+function clearPrefetchFailedFlags(): void {
+  for (const entry of lazyCache.values()) {
+    entry.prefetchFailed = false;
+  }
+}
+
 /**
  * Loads a lazy module once by `key`, deduplicating concurrent in-flight promises,
- * caching resolved values, and retrying transient failures with exponential backoff.
+ * caching resolved values, validating non-undefined / registered custom elements,
+ * promoting in-flight `'prefetch'` entries to `'ensure'`, and retrying transient
+ * failures with exponential backoff.
  */
 export function loadOnce<T = unknown>(
   key: string,
   loader: () => Promise<T>,
   options?: LazyLoadRetryOptions,
 ): Promise<T> {
+  const origin: LazyLoadOrigin = options?.origin ?? 'ensure';
   const existing = lazyCache.get(key);
   if (existing?.status === 'loaded') {
     return Promise.resolve(existing.value as T);
   }
   if (existing?.promise) {
+    if (origin === 'ensure') {
+      existing.origin = 'ensure';
+      existing.prefetchFailed = false;
+    }
+    if (options?.allowUndefined !== undefined) {
+      existing.allowUndefined = options.allowUndefined;
+    }
+    if (options?.expectedTag !== undefined) {
+      existing.expectedTag = options.expectedTag;
+    }
     return existing.promise as Promise<T>;
   }
 
@@ -125,10 +214,18 @@ export function loadOnce<T = unknown>(
     attempts: 0,
     promise: null,
     value: undefined,
+    origin,
+    prefetchFailed: false,
+    allowUndefined: options?.allowUndefined ?? false,
+    expectedTag: options?.expectedTag,
   };
   entry.status = 'loading';
   entry.error = null;
   entry.attempts = 0;
+  entry.origin = origin;
+  entry.prefetchFailed = false;
+  entry.allowUndefined = options?.allowUndefined ?? false;
+  entry.expectedTag = options?.expectedTag;
   lazyCache.set(key, entry);
 
   const run = (async (): Promise<T> => {
@@ -137,11 +234,24 @@ export function loadOnce<T = unknown>(
       entry.attempts += 1;
       try {
         const result = await loader();
+        if (result === undefined && !entry.allowUndefined) {
+          throw new Error('Lazy module loader resolved to undefined.');
+        }
+        if (
+          entry.expectedTag &&
+          typeof customElements !== 'undefined' &&
+          !customElements.get(entry.expectedTag)
+        ) {
+          throw new Error(
+            `Custom element <${entry.expectedTag}> was not registered after loading "${key}".`,
+          );
+        }
         if (lazyCache.get(key) === entry) {
           entry.status = 'loaded';
           entry.error = null;
           entry.value = result;
           entry.promise = null;
+          entry.prefetchFailed = false;
         }
         return result;
       } catch (err) {
@@ -155,9 +265,16 @@ export function loadOnce<T = unknown>(
     }
     const finalError = lastError ?? new Error('Failed to load module.');
     if (lazyCache.get(key) === entry) {
-      entry.status = 'error';
-      entry.error = finalError;
       entry.promise = null;
+      if (entry.origin === 'prefetch') {
+        entry.status = 'idle';
+        entry.error = null;
+        entry.prefetchFailed = true;
+      } else {
+        entry.status = 'error';
+        entry.error = finalError;
+        entry.prefetchFailed = false;
+      }
     }
     throw finalError;
   })();
@@ -184,33 +301,26 @@ export function clearLazyLoadEntry(key: string): void {
   lazyCache.delete(key);
 }
 
-/** Resets the entire lazy-load module cache (for unit tests). */
-export function resetLazyLoadCacheForTests(): void {
-  lazyCache.clear();
-}
-
 /**
  * Schedules a best-effort idle prefetch for `key` via `requestIdleCallback` (or `setTimeout`
- * fallback), returning a cancellation callback. Swallows loader errors to avoid unhandled rejections.
+ * fallback), returning a cancellation callback. Swallows loader errors and does not poison
+ * subsequent user-initiated loads.
  */
 export function prefetchIdle(
   key: string,
   loader: () => Promise<unknown>,
   options?: PrefetchIdleOptions,
 ): () => void {
-  const status = getLazyLoadState(key).status;
-  if (status === 'loaded' || status === 'loading' || status === 'error') {
+  if (shouldSkipPrefetch(key)) {
     return () => {};
   }
 
   let cancelled = false;
   const runPrefetch = (): void => {
-    if (cancelled) return;
-    const currentStatus = getLazyLoadState(key).status;
-    if (currentStatus === 'loaded' || currentStatus === 'loading' || currentStatus === 'error') {
+    if (cancelled || shouldSkipPrefetch(key)) {
       return;
     }
-    void loadOnce(key, loader, options?.retry).catch(() => {});
+    void loadOnce(key, loader, { ...options?.retry, origin: 'prefetch' }).catch(() => {});
   };
 
   if (typeof globalThis.requestIdleCallback === 'function') {
@@ -232,29 +342,43 @@ export function prefetchIdle(
 
 /**
  * Triggers a best-effort hover/intent prefetch for `key`, skipping keys that are already
- * loaded, loading, or errored and swallowing rejections to avoid unhandled rejections.
+ * loaded, loading, errored, or failed a prior prefetch, and swallowing rejections.
  */
 export function prefetchOnHover(
   key: string,
   loader: () => Promise<unknown>,
   options?: LazyLoadRetryOptions,
 ): void {
-  const status = getLazyLoadState(key).status;
-  if (status === 'loaded' || status === 'loading' || status === 'error') {
+  if (shouldSkipPrefetch(key)) {
     return;
   }
-  void loadOnce(key, loader, options).catch(() => {});
+  void loadOnce(key, loader, { ...options, origin: 'prefetch' }).catch(() => {});
 }
 
 /**
  * Lit `ReactiveController` managing lazy module readiness, error gating (preventing reactive
- * update-loop retry storms), idle/hover prefetch cancellation, and accessible fallback UI.
+ * update-loop retry storms), idle/hover prefetch cancellation, `'online'` auto-retry, and
+ * self-contained accessible fallback UI.
  */
 export class LazyElementController<K extends string = string> implements ReactiveController {
   private readonly host: ReactiveControllerHost;
   private readonly options: LazyElementControllerOptions<K>;
   private readonly cancelPrefetches = new Set<() => void>();
+  private readonly ensuredLoaders = new Map<K, () => Promise<unknown>>();
   private disconnected = false;
+  private onlineListenerAttached = false;
+
+  private readonly handleOnline = (): void => {
+    clearPrefetchFailedFlags();
+    for (const [key, loader] of this.ensuredLoaders) {
+      if (this.hasError(key)) {
+        void this.retry(key, loader);
+      }
+    }
+    if (!this.disconnected) {
+      this.host.requestUpdate();
+    }
+  };
 
   constructor(host: ReactiveControllerHost, options: LazyElementControllerOptions<K> = {}) {
     this.host = host;
@@ -262,23 +386,42 @@ export class LazyElementController<K extends string = string> implements Reactiv
     host.addController(this);
   }
 
-  /** Marks controller as connected. */
+  /** Marks controller as connected and attaches the `'online'` auto-retry listener. */
   public hostConnected(): void {
     this.disconnected = false;
+    if (
+      this.options.retryOnOnline !== false &&
+      typeof window !== 'undefined' &&
+      !this.onlineListenerAttached
+    ) {
+      this.onlineListenerAttached = true;
+      window.addEventListener('online', this.handleOnline);
+    }
   }
 
-  /** Cancels all pending idle/timeout prefetch handles when the host disconnects. */
+  /** Cancels pending prefetch handles and removes `'online'` listener when the host disconnects. */
   public hostDisconnected(): void {
     this.disconnected = true;
     for (const cancel of this.cancelPrefetches) {
       cancel();
     }
     this.cancelPrefetches.clear();
+    if (this.onlineListenerAttached && typeof window !== 'undefined') {
+      this.onlineListenerAttached = false;
+      window.removeEventListener('online', this.handleOnline);
+    }
   }
 
-  /** Returns `true` when `key` has finished loading successfully. */
+  /** Returns `true` when `key` has finished loading and any configured `tags[key]` is defined. */
   public isReady(key: K): boolean {
-    return getLazyLoadState(key).status === 'loaded';
+    if (getLazyLoadState(key).status !== 'loaded') {
+      return false;
+    }
+    const tag = this.options.tags?.[key];
+    if (tag && typeof customElements !== 'undefined' && !customElements.get(tag)) {
+      return false;
+    }
+    return true;
   }
 
   /** Returns `true` while `key` is currently loading. */
@@ -314,7 +457,9 @@ export class LazyElementController<K extends string = string> implements Reactiv
     if (!resolvedLoader) {
       return;
     }
-    const isInitiator = state.status === 'idle';
+    this.ensuredLoaders.set(key, resolvedLoader);
+    const existing = lazyCache.get(key);
+    const isInitiator = state.status === 'idle' || existing?.origin === 'prefetch';
     if (isInitiator) {
       queueMicrotask(() => {
         if (!this.disconnected) {
@@ -322,8 +467,13 @@ export class LazyElementController<K extends string = string> implements Reactiv
         }
       });
     }
+    const expectedTag = this.options.tags?.[key];
     try {
-      await loadOnce(key, resolvedLoader, this.options.retry);
+      await loadOnce(key, resolvedLoader, {
+        ...this.options.retry,
+        ...(expectedTag ? { expectedTag } : {}),
+        origin: 'ensure',
+      });
     } catch (err) {
       if (isInitiator) {
         this.options.onError?.(key, normalizeError(err));
@@ -337,28 +487,35 @@ export class LazyElementController<K extends string = string> implements Reactiv
 
   /** Clears any error/cached state for `key` and invokes {@link ensure} to retry loading. */
   public async retry(key: K, loader?: () => Promise<unknown>): Promise<void> {
+    const resolvedLoader = loader ?? this.ensuredLoaders.get(key) ?? this.options.loaders?.[key];
     clearLazyLoadEntry(key);
     if (!this.disconnected) {
       this.host.requestUpdate();
     }
-    await this.ensure(key, loader);
+    await this.ensure(key, resolvedLoader);
   }
 
   /** Schedules a controller-managed idle prefetch that is cancelled automatically on disconnect. */
   public prefetchIdle(key: K, loader?: () => Promise<unknown>, timeoutMs?: number): void {
     const resolvedLoader = loader ?? this.options.loaders?.[key];
-    if (!resolvedLoader) return;
-    const status = getLazyLoadState(key).status;
-    if (status === 'loaded' || status === 'loading' || status === 'error') return;
+    if (!resolvedLoader || shouldSkipPrefetch(key)) return;
 
+    const expectedTag = this.options.tags?.[key];
     let cancelRef: (() => void) | null = null;
     const cancel = prefetchIdle(
       key,
       async () => {
         if (cancelRef) this.cancelPrefetches.delete(cancelRef);
-        await resolvedLoader();
+        return await resolvedLoader();
       },
-      { timeoutMs, retry: this.options.retry },
+      {
+        timeoutMs,
+        retry: {
+          ...this.options.retry,
+          ...(expectedTag ? { expectedTag } : {}),
+          origin: 'prefetch',
+        },
+      },
     );
     cancelRef = cancel;
     this.cancelPrefetches.add(cancel);
@@ -368,12 +525,18 @@ export class LazyElementController<K extends string = string> implements Reactiv
   public prefetchHover(key: K, loader?: () => Promise<unknown>): void {
     const resolvedLoader = loader ?? this.options.loaders?.[key];
     if (!resolvedLoader) return;
-    prefetchOnHover(key, resolvedLoader, this.options.retry);
+    const expectedTag = this.options.tags?.[key];
+    prefetchOnHover(key, resolvedLoader, {
+      ...this.options.retry,
+      ...(expectedTag ? { expectedTag } : {}),
+      origin: 'prefetch',
+    });
   }
 
-  /** Renders an accessible `role="alert"` fallback banner with Retry and Reload controls. */
+  /** Renders an accessible `role="alert"` fallback banner with self-contained Retry and Reload controls. */
   public renderFallback(key: K, options: LazyFallbackRenderOptions = {}): TemplateResult {
-    const message = options.message ?? LAZY_LOAD_FALLBACK_MESSAGE;
+    const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    const message = resolveLazyFallbackMessage(options.message);
     const handleRetry = options.onRetry ?? (() => void this.retry(key));
     const handleReload =
       options.onReload ??
@@ -388,16 +551,26 @@ export class LazyElementController<K extends string = string> implements Reactiv
         class="sbus-lazy-fallback"
         role="alert"
         data-testid=${options.testId || nothing}
-        style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-radius:var(--_sbus-radius-md,6px);border:1px solid var(--_sbus-danger,#ef4444);background:var(--_sbus-danger-bg,rgba(239,68,68,0.12));color:var(--_sbus-danger-text,#fecaca);font-size:12px;"
+        style=${FALLBACK_CONTAINER_STYLE}
       >
         <span class="sbus-lazy-fallback-message">${message}</span>
-        <div class="sbus-lazy-fallback-actions" style="display:inline-flex;gap:6px;">
-          <button type="button" class="sbus-btn" data-testid="lazy-retry-btn" @click=${handleRetry}>
+        <div
+          class="sbus-lazy-fallback-actions"
+          style="display:inline-flex;align-items:center;gap:6px;"
+        >
+          <button
+            type="button"
+            class=${isOffline ? 'sbus-btn sbus-btn-primary' : 'sbus-btn'}
+            style=${isOffline ? FALLBACK_BTN_PRIMARY_STYLE : FALLBACK_BTN_SECONDARY_STYLE}
+            data-testid="lazy-retry-btn"
+            @click=${handleRetry}
+          >
             Retry
           </button>
           <button
             type="button"
-            class="sbus-btn sbus-btn-primary"
+            class=${isOffline ? 'sbus-btn' : 'sbus-btn sbus-btn-primary'}
+            style=${isOffline ? FALLBACK_BTN_SECONDARY_STYLE : FALLBACK_BTN_PRIMARY_STYLE}
             data-testid="lazy-reload-btn"
             @click=${handleReload}
           >

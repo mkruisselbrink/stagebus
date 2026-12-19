@@ -11,4 +11,5 @@ export { sbusWcoCss } from './wco.css.js';
 export { sbusLcdCss } from './lcd.css.js';
 export { sbusTopbarCss } from './topbar.css.js';
 export { sbusComboboxCss } from '../controls/sbus-combobox.css.js';
+export { sbusLazyFallbackCss } from './lazy-fallback.css.js';
 export { sbusStatusBannerCss } from '../overlays/sbus-status-banner.js';

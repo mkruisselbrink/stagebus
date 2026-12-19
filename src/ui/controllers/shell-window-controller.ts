@@ -88,8 +88,10 @@ export interface ShellWindowControllerOptions {
    */
   readonly observeSwUpdate?: (onReady: (applyUpdate: () => void) => void) => () => void;
   /**
-   * Automatically intercepts `window` `'vite:preloadError'` events, calls `preventDefault()`,
-   * and triggers {@link ShellWindowController.notifyPreloadError}. Enabled (`true`) by default.
+   * Automatically listens for `window` `'vite:preloadError'` events and triggers
+   * {@link ShellWindowController.notifyPreloadError} without calling `preventDefault()`,
+   * allowing Vite to rethrow failed chunk imports into `loadOnce` / `LazyElementController`.
+   * Enabled (`true`) by default.
    */
   readonly handlePreloadError?: boolean;
   /**
@@ -112,16 +114,25 @@ const ZERO_WCO_INSETS: WcoSafeInsets = {
   height: 0,
 };
 
+/** Default status message when a new Service Worker update or stale-chunk reload is ready. */
+export const SW_UPDATE_READY_MESSAGE = 'New version available — reload to update';
+
+/** Default status message when a chunk preload failed while the browser is offline. */
+export const PRELOAD_OFFLINE_MESSAGE =
+  "You're offline — couldn't load this section. Check your connection and retry.";
+
 /**
  * Reusable Lit `ReactiveController` managing top-level application shell `window` listeners
- * (`keydown`, `popstate`, `visibilitychange`/`pagehide` persistence flush, passive
- * `<input type="number">` wheel guard, responsive `matchMedia`, WCO state, and staged PWA updates).
+ * (`keydown`, `popstate`, `online`/`offline`, `visibilitychange`/`pagehide` persistence flush,
+ * passive `<input type="number">` wheel guard, responsive `matchMedia`, WCO state, and staged PWA updates).
  */
 export class ShellWindowController implements ReactiveController {
   public wcoVisible = false;
   public wcoInsets: WcoSafeInsets = ZERO_WCO_INSETS;
   public mediaMatches = false;
   public swUpdateReady = false;
+  public isOffline = typeof navigator !== 'undefined' ? navigator.onLine === false : false;
+  public preloadErrorOffline = false;
 
   private readonly host: ReactiveControllerHost;
   private readonly options: ShellWindowControllerOptions;
@@ -157,9 +168,19 @@ export class ShellWindowController implements ReactiveController {
     }
   };
 
-  private readonly handleVitePreloadError = (ev: Event): void => {
-    ev.preventDefault?.();
+  private readonly handleVitePreloadError = (): void => {
     this.notifyPreloadError();
+  };
+
+  private readonly handleOnline = (): void => {
+    this.isOffline = false;
+    this.preloadErrorOffline = false;
+    this.host.requestUpdate();
+  };
+
+  private readonly handleOffline = (): void => {
+    this.isOffline = true;
+    this.host.requestUpdate();
   };
 
   private syncWcoInsetsFromGeometry(geom: WcoTitlebarGeometry): void {
@@ -196,10 +217,30 @@ export class ShellWindowController implements ReactiveController {
     host.addController(this);
   }
 
-  /** Marks an update/reload as ready after a Vite chunk preload failure (even without a waiting SW). */
+  /** Returns the current update-ready or offline-preload banner message, or `null` when idle. */
+  public get updateOrOfflineMessage(): string | null {
+    if (this.swUpdateReady) return SW_UPDATE_READY_MESSAGE;
+    if (this.preloadErrorOffline) return PRELOAD_OFFLINE_MESSAGE;
+    return null;
+  }
+
+  /**
+   * Records a Vite chunk preload failure: sets {@link preloadErrorOffline} when `navigator.onLine === false`
+   * (without falsely claiming a new version is available), or marks {@link swUpdateReady} when online.
+   */
   public notifyPreloadError(): void {
-    if (!this.swUpdateReady) {
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    if (offline) {
+      if (!this.preloadErrorOffline || !this.isOffline) {
+        this.isOffline = true;
+        this.preloadErrorOffline = true;
+        this.host.requestUpdate();
+      }
+      return;
+    }
+    if (!this.swUpdateReady || this.preloadErrorOffline) {
       this.swUpdateReady = true;
+      this.preloadErrorOffline = false;
       this.host.requestUpdate();
     }
   }
@@ -217,7 +258,12 @@ export class ShellWindowController implements ReactiveController {
   }
 
   public hostConnected(): void {
+    if (typeof navigator !== 'undefined') {
+      this.isOffline = navigator.onLine === false;
+    }
     if (typeof window !== 'undefined') {
+      window.addEventListener('online', this.handleOnline);
+      window.addEventListener('offline', this.handleOffline);
       if (this.options.onKeyDown) {
         window.addEventListener('keydown', this.options.onKeyDown);
       }
@@ -276,6 +322,8 @@ export class ShellWindowController implements ReactiveController {
 
   public hostDisconnected(): void {
     if (typeof window !== 'undefined') {
+      window.removeEventListener('online', this.handleOnline);
+      window.removeEventListener('offline', this.handleOffline);
       if (this.options.onKeyDown) {
         window.removeEventListener('keydown', this.options.onKeyDown);
       }

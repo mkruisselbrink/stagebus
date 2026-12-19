@@ -379,4 +379,57 @@ describe('SbusComboboxBase', () => {
     expect(countEvents(winRemove, 'resize')).toBe(2);
     expect(countEvents(winRemove, 'scroll')).toBe(2);
   });
+
+  it('retains outside-click and resize listeners when moved in the DOM while open', async () => {
+    const containerA = document.createElement('div');
+    const containerB = document.createElement('div');
+    document.body.append(containerA, containerB);
+
+    const el = document.createElement('test-sbus-combobox') as TestCombobox;
+    el.options = sampleOptions;
+    containerA.appendChild(el);
+    await el.updateComplete;
+
+    const input = el.shadowRoot?.querySelector<HTMLInputElement>('#sbus-combo-input');
+    el.focusInput({ open: true });
+    await el.updateComplete;
+    expect(input?.getAttribute('aria-expanded')).toBe('true');
+
+    // Reparent while open (triggers disconnectedCallback -> connectedCallback -> hostConnected)
+    const docAdd = vi.spyOn(document, 'addEventListener');
+    const winAdd = vi.spyOn(window, 'addEventListener');
+    containerB.appendChild(el);
+    await el.updateComplete;
+    expect(input?.getAttribute('aria-expanded')).toBe('true');
+    expect(docAdd.mock.calls.some((call) => call[0] === 'pointerdown')).toBe(true);
+    expect(winAdd.mock.calls.some((call) => call[0] === 'resize')).toBe(true);
+    expect(winAdd.mock.calls.some((call) => call[0] === 'scroll')).toBe(true);
+
+    // Window resize listener remains active and repositions the listbox
+    const listbox = el.shadowRoot?.querySelector<HTMLElement>('.sbus-combo-listbox');
+    expect(listbox).not.toBeNull();
+    if (listbox) {
+      listbox.style.top = '-999px';
+    }
+    window.dispatchEvent(new Event('resize'));
+    expect(listbox?.style.top).not.toBe('-999px');
+
+    // Outside pointerdown still dismisses the open combobox after DOM move
+    containerA.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+    await el.updateComplete;
+    expect(input?.getAttribute('aria-expanded')).toBe('false');
+
+    // Also verify remove() + re-append while open retains outside-click dismissal
+    el.focusInput({ open: true });
+    await el.updateComplete;
+    expect(input?.getAttribute('aria-expanded')).toBe('true');
+    el.remove();
+    containerA.appendChild(el);
+    await el.updateComplete;
+    expect(input?.getAttribute('aria-expanded')).toBe('true');
+
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+    await el.updateComplete;
+    expect(input?.getAttribute('aria-expanded')).toBe('false');
+  });
 });

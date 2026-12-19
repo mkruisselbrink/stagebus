@@ -223,6 +223,142 @@ export abstract class SbusComboboxBase extends LitElement {
     });
   }
 
+  private renderActions(hasClear: boolean) {
+    return html`
+      <div class="sbus-combo-actions">
+        ${
+          hasClear
+            ? html`<button
+                type="button"
+                class="sbus-combo-icon-btn sbus-combo-clear-btn"
+                aria-label="Clear selection"
+                @mousedown=${(e: Event) => e.preventDefault()}
+                @click=${() => {
+                  this.selectValue('');
+                  const inp = this.renderRoot.querySelector<HTMLInputElement>('#sbus-combo-input');
+                  if (inp && this.shadowRoot?.activeElement !== inp) {
+                    this.suppressFocusOpen = true;
+                    inp.focus();
+                  }
+                }}
+              >
+                ✕
+              </button>`
+            : nothing
+        }
+        <button
+          type="button"
+          class="sbus-combo-icon-btn"
+          tabindex="-1"
+          aria-label="Toggle options"
+          ?disabled=${this.disabled}
+          @mousedown=${(e: Event) => e.preventDefault()}
+          @click=${() => {
+            if (this.open) this.closeDropdown();
+            else {
+              this.renderRoot.querySelector<HTMLInputElement>('#sbus-combo-input')?.focus();
+              this.openDropdown();
+            }
+          }}
+        >
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 12 12"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 4.5L6 7.5L9 4.5" />
+          </svg>
+        </button>
+      </div>
+    `;
+  }
+
+  private renderListboxOptions(
+    filtered: readonly ComboboxOption[],
+    showEmpty: boolean,
+    createQuery: string | null,
+    createIdx: number,
+  ) {
+    return html`
+      ${
+        showEmpty
+          ? html`<div
+              id="sbus-combo-opt-0"
+              role="option"
+              class="sbus-combo-option ${this.activeIndex === 0 ? 'active' : ''}"
+              aria-selected=${!this.value ? 'true' : 'false'}
+              @mousedown=${(e: MouseEvent) => {
+                if (e.button !== 0) return;
+                e.preventDefault();
+                this.selectValue('');
+              }}
+            >
+              <span>${this.emptyLabel}</span>
+            </div>`
+          : nothing
+      }
+      ${filtered.map((o, idx) => {
+        const optionIdx = showEmpty ? idx + 1 : idx;
+        const prevGroup = idx > 0 ? filtered[idx - 1]?.group : undefined;
+        const showGroup = Boolean(o.group && o.group !== prevGroup);
+        return html`
+          ${
+            showGroup
+              ? html`<div class="sbus-combo-group" role="presentation">${o.group}</div>`
+              : nothing
+          }
+          <div
+            id="sbus-combo-opt-${optionIdx}"
+            role="option"
+            class="sbus-combo-option ${this.activeIndex === optionIdx ? 'active' : ''}"
+            data-testid=${this.optionTestIdPrefix ? `${this.optionTestIdPrefix}-${o.id}` : nothing}
+            aria-selected=${o.id === this.value ? 'true' : 'false'}
+            @mousedown=${(e: MouseEvent) => {
+              if (e.button !== 0) return;
+              e.preventDefault();
+              this.selectValue(o.id);
+            }}
+          >
+            <span>${o.label}</span>
+            ${o.sublabel ? html`<span class="sbus-combo-sub">${o.sublabel}</span>` : nothing}
+          </div>
+        `;
+      })}
+      ${
+        createQuery
+          ? html`<div
+              id="sbus-combo-opt-${createIdx}"
+              role="option"
+              class="sbus-combo-option sbus-combo-create ${
+                this.activeIndex === createIdx ? 'active' : ''
+              }"
+              aria-selected="false"
+              @mousedown=${(e: MouseEvent) => {
+                if (e.button !== 0) return;
+                e.preventDefault();
+                this.emitCreate(createQuery);
+              }}
+            >
+              <span>+ ${this.formatCreateLabel(createQuery)}</span>
+            </div>`
+          : nothing
+      }
+      ${
+        filtered.length === 0 && !createQuery
+          ? html`<div class="sbus-combo-empty" role="option" aria-disabled="true">
+              No matching options
+            </div>`
+          : nothing
+      }
+    `;
+  }
+
   protected override render() {
     const all = this.getOptions();
     const selected = all.find((o) => o.id === this.value);
@@ -305,58 +441,7 @@ export abstract class SbusComboboxBase extends LitElement {
             }}
             @keydown=${this.handleKeyDown}
           />
-          <div class="sbus-combo-actions">
-            ${
-              hasClear
-                ? html`<button
-                    type="button"
-                    class="sbus-combo-icon-btn sbus-combo-clear-btn"
-                    aria-label="Clear selection"
-                    @mousedown=${(e: Event) => e.preventDefault()}
-                    @click=${() => {
-                      this.selectValue('');
-                      const inp =
-                        this.renderRoot.querySelector<HTMLInputElement>('#sbus-combo-input');
-                      if (inp && this.shadowRoot?.activeElement !== inp) {
-                        this.suppressFocusOpen = true;
-                        inp.focus();
-                      }
-                    }}
-                  >
-                    ✕
-                  </button>`
-                : nothing
-            }
-            <button
-              type="button"
-              class="sbus-combo-icon-btn"
-              tabindex="-1"
-              aria-label="Toggle options"
-              ?disabled=${this.disabled}
-              @mousedown=${(e: Event) => e.preventDefault()}
-              @click=${() => {
-                if (this.open) this.closeDropdown();
-                else {
-                  this.renderRoot.querySelector<HTMLInputElement>('#sbus-combo-input')?.focus();
-                  this.openDropdown();
-                }
-              }}
-            >
-              <svg
-                width="12"
-                height="12"
-                viewBox="0 0 12 12"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.6"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M3 4.5L6 7.5L9 4.5" />
-              </svg>
-            </button>
-          </div>
+          ${this.renderActions(hasClear)}
         </div>
         <div
           id=${listId}
@@ -365,88 +450,7 @@ export abstract class SbusComboboxBase extends LitElement {
           class="sbus-combo-listbox ${this.open ? 'open' : ''}"
           aria-label=${this.label || this.accessibleLabel || 'Options'}
         >
-          ${
-            this.open
-              ? html`
-                  ${
-                    showEmpty
-                      ? html`<div
-                          id="sbus-combo-opt-0"
-                          role="option"
-                          class="sbus-combo-option ${this.activeIndex === 0 ? 'active' : ''}"
-                          aria-selected=${!this.value ? 'true' : 'false'}
-                          @mousedown=${(e: MouseEvent) => {
-                            if (e.button !== 0) return;
-                            e.preventDefault();
-                            this.selectValue('');
-                          }}
-                        >
-                          <span>${this.emptyLabel}</span>
-                        </div>`
-                      : nothing
-                  }
-                  ${filtered.map((o, idx) => {
-                    const optionIdx = showEmpty ? idx + 1 : idx;
-                    const prevGroup = idx > 0 ? filtered[idx - 1]?.group : undefined;
-                    const showGroup = Boolean(o.group && o.group !== prevGroup);
-                    return html`
-                      ${
-                        showGroup
-                          ? html`<div class="sbus-combo-group" role="presentation">${o.group}</div>`
-                          : nothing
-                      }
-                      <div
-                        id="sbus-combo-opt-${optionIdx}"
-                        role="option"
-                        class="sbus-combo-option ${this.activeIndex === optionIdx ? 'active' : ''}"
-                        data-testid=${
-                          this.optionTestIdPrefix ? `${this.optionTestIdPrefix}-${o.id}` : nothing
-                        }
-                        aria-selected=${o.id === this.value ? 'true' : 'false'}
-                        @mousedown=${(e: MouseEvent) => {
-                          if (e.button !== 0) return;
-                          e.preventDefault();
-                          this.selectValue(o.id);
-                        }}
-                      >
-                        <span>${o.label}</span>
-                        ${
-                          o.sublabel
-                            ? html`<span class="sbus-combo-sub">${o.sublabel}</span>`
-                            : nothing
-                        }
-                      </div>
-                    `;
-                  })}
-                  ${
-                    createQuery
-                      ? html`<div
-                          id="sbus-combo-opt-${createIdx}"
-                          role="option"
-                          class="sbus-combo-option sbus-combo-create ${
-                            this.activeIndex === createIdx ? 'active' : ''
-                          }"
-                          aria-selected="false"
-                          @mousedown=${(e: MouseEvent) => {
-                            if (e.button !== 0) return;
-                            e.preventDefault();
-                            this.emitCreate(createQuery);
-                          }}
-                        >
-                          <span>+ ${this.formatCreateLabel(createQuery)}</span>
-                        </div>`
-                      : nothing
-                  }
-                  ${
-                    filtered.length === 0 && !createQuery
-                      ? html`<div class="sbus-combo-empty" role="option" aria-disabled="true">
-                          No matching options
-                        </div>`
-                      : nothing
-                  }
-                `
-              : nothing
-          }
+          ${this.open ? this.renderListboxOptions(filtered, showEmpty, createQuery, createIdx) : nothing}
         </div>
       </div>
     `;

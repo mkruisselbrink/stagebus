@@ -10,6 +10,8 @@ export {
   type SubscribableSource,
 } from './store-subscription.js';
 export {
+  PRELOAD_OFFLINE_MESSAGE,
+  SW_UPDATE_READY_MESSAGE,
   ShellWindowController,
   blurFocusedNumberInputOnWheel,
   type ShellWindowControllerOptions,
@@ -20,16 +22,19 @@ export { ToastController, type ToastControllerOptions } from './toast-controller
 export { announce, supportsAriaNotify, type SbusToastVariant } from './announce.js';
 export {
   LAZY_LOAD_FALLBACK_MESSAGE,
+  LAZY_LOAD_OFFLINE_MESSAGE,
   LazyElementController,
   clearLazyLoadEntry,
   getLazyLoadState,
   loadOnce,
   prefetchIdle,
   prefetchOnHover,
-  resetLazyLoadCacheForTests,
+  resolveLazyFallbackMessage,
+  sbusLazyFallbackCss,
   type LazyElementControllerOptions,
   type LazyFallbackRenderOptions,
   type LazyLoadEntryState,
+  type LazyLoadOrigin,
   type LazyLoadRetryOptions,
   type LazyLoadStatus,
   type PrefetchIdleOptions,

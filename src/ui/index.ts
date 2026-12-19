@@ -14,6 +14,7 @@ export { sbusWcoCss } from './styles/wco.css.js';
 export { sbusLcdCss } from './styles/lcd.css.js';
 export { sbusTopbarCss } from './styles/topbar.css.js';
 export { sbusComboboxCss } from './controls/sbus-combobox.css.js';
+export { sbusLazyFallbackCss } from './styles/lazy-fallback.css.js';
 export { filterComboboxOptions, type ComboboxOption } from './controls/combobox-filter.js';
 export {
   ComboboxListboxController,
@@ -31,6 +32,8 @@ export {
   type SubscribableSource,
 } from './controllers/store-subscription.js';
 export {
+  PRELOAD_OFFLINE_MESSAGE,
+  SW_UPDATE_READY_MESSAGE,
   ShellWindowController,
   blurFocusedNumberInputOnWheel,
   type ShellWindowControllerOptions,
@@ -41,16 +44,18 @@ export { ToastController, type ToastControllerOptions } from './controllers/toas
 export { announce, supportsAriaNotify, type SbusToastVariant } from './controllers/announce.js';
 export {
   LAZY_LOAD_FALLBACK_MESSAGE,
+  LAZY_LOAD_OFFLINE_MESSAGE,
   LazyElementController,
   clearLazyLoadEntry,
   getLazyLoadState,
   loadOnce,
   prefetchIdle,
   prefetchOnHover,
-  resetLazyLoadCacheForTests,
+  resolveLazyFallbackMessage,
   type LazyElementControllerOptions,
   type LazyFallbackRenderOptions,
   type LazyLoadEntryState,
+  type LazyLoadOrigin,
   type LazyLoadRetryOptions,
   type LazyLoadStatus,
   type PrefetchIdleOptions,

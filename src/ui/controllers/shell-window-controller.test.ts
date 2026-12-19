@@ -2,12 +2,20 @@
 // SPDX-License-Identifier: MIT
 
 import type { ReactiveControllerHost } from 'lit';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { LazyElementController, clearLazyLoadEntry, loadOnce } from './lazy-load.js';
 import {
+  PRELOAD_OFFLINE_MESSAGE,
+  SW_UPDATE_READY_MESSAGE,
   ShellWindowController,
   blurFocusedNumberInputOnWheel,
   type WcoTitlebarGeometry,
 } from './shell-window-controller.js';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe('ShellWindowController', () => {
   it('tracks WCO visibility and computes safe titlebar insets from geometry snapshots', () => {
@@ -138,7 +146,7 @@ describe('ShellWindowController', () => {
     expect(textBlur).not.toHaveBeenCalled();
   });
 
-  it('intercepts vite:preloadError, sets swUpdateReady, flushes persistence, and falls back to reload', () => {
+  it('observes vite:preloadError without calling preventDefault(), sets swUpdateReady, flushes persistence, and falls back to reload', () => {
     const flushSpy = vi.fn();
     const requestUpdate = vi.fn(() => {});
     const host: ReactiveControllerHost = {
@@ -165,8 +173,11 @@ describe('ShellWindowController', () => {
       const preloadEvent = new Event('vite:preloadError', { cancelable: true });
       window.dispatchEvent(preloadEvent);
 
-      expect(preloadEvent.defaultPrevented).toBe(true);
+      // Must NOT preventDefault() so Vite's __vitePreload rethrows to loadOnce / LazyElementController
+      expect(preloadEvent.defaultPrevented).toBe(false);
       expect(ctrl.swUpdateReady).toBe(true);
+      expect(ctrl.preloadErrorOffline).toBe(false);
+      expect(ctrl.updateOrOfflineMessage).toBe(SW_UPDATE_READY_MESSAGE);
       expect(requestUpdate).toHaveBeenCalledTimes(1);
 
       // No waiting SW apply callback was registered, so applying update flushes persistence and reloads
@@ -176,15 +187,135 @@ describe('ShellWindowController', () => {
 
       ctrl.hostDisconnected();
 
-      // After disconnect, vite:preloadError is no longer intercepted by this controller
+      // After disconnect, vite:preloadError is no longer observed by this controller
+      const freshCtrl = new ShellWindowController(host, { handlePreloadError: false });
+      freshCtrl.hostConnected();
       const afterDisconnectEvent = new Event('vite:preloadError', { cancelable: true });
       window.dispatchEvent(afterDisconnectEvent);
       expect(afterDisconnectEvent.defaultPrevented).toBe(false);
+      expect(requestUpdate).toHaveBeenCalledTimes(1);
+      freshCtrl.hostDisconnected();
     } finally {
       Object.defineProperty(window, 'location', {
         configurable: true,
         value: origLocation,
       });
     }
+  });
+
+  it('allows fake __vitePreload wrapper to rethrow cancelable vite:preloadError into loadOnce and LazyElementController', async () => {
+    const key = 'swc-fake-vite-preload-key';
+    clearLazyLoadEntry(key);
+    const requestUpdate = vi.fn(() => {});
+    const host: ReactiveControllerHost = {
+      addController: vi.fn(),
+      removeController: vi.fn(),
+      requestUpdate,
+      updateComplete: Promise.resolve(true),
+    };
+    const shellCtrl = new ShellWindowController(host, {});
+    shellCtrl.hostConnected();
+
+    let lastPreloadEvent: Event | null = null;
+    async function fakeVitePreload(loadChunk: () => Promise<unknown>): Promise<unknown> {
+      try {
+        return await loadChunk();
+      } catch (err) {
+        const event = new Event('vite:preloadError', { cancelable: true });
+        lastPreloadEvent = event;
+        window.dispatchEvent(event);
+        if (!event.defaultPrevented) {
+          throw err;
+        }
+        return undefined;
+      }
+    }
+
+    try {
+      await expect(
+        loadOnce(
+          key,
+          () =>
+            fakeVitePreload(async () =>
+              Promise.reject(new Error('Failed to fetch dynamically imported module')),
+            ),
+          { maxRetries: 0, baseDelayMs: 0 },
+        ),
+      ).rejects.toThrow('Failed to fetch dynamically imported module');
+
+      expect(lastPreloadEvent?.defaultPrevented).toBe(false);
+      expect(shellCtrl.swUpdateReady).toBe(true);
+
+      clearLazyLoadEntry(key);
+      const lazyCtrl = new LazyElementController(host, {
+        loaders: {
+          panel: () => fakeVitePreload(async () => Promise.reject(new Error('Chunk 404'))),
+        },
+        retry: { maxRetries: 0, baseDelayMs: 0 },
+      });
+      await lazyCtrl.ensure('panel');
+      expect(lazyCtrl.hasError('panel')).toBe(true);
+      expect(lazyCtrl.isReady('panel')).toBe(false);
+    } finally {
+      clearLazyLoadEntry(key);
+      clearLazyLoadEntry('panel');
+      shellCtrl.hostDisconnected();
+    }
+  });
+
+  it('separates offline preload errors from swUpdateReady and clears preloadErrorOffline on online', () => {
+    let onlineState = false;
+    vi.stubGlobal('navigator', {
+      get onLine() {
+        return onlineState;
+      },
+    });
+
+    const requestUpdate = vi.fn(() => {});
+    const host: ReactiveControllerHost = {
+      addController: vi.fn(),
+      removeController: vi.fn(),
+      requestUpdate,
+      updateComplete: Promise.resolve(true),
+    };
+
+    const ctrl = new ShellWindowController(host, {});
+    ctrl.hostConnected();
+    expect(ctrl.isOffline).toBe(true);
+    expect(ctrl.preloadErrorOffline).toBe(false);
+    expect(ctrl.swUpdateReady).toBe(false);
+    expect(ctrl.updateOrOfflineMessage).toBeNull();
+
+    // Preload error while offline sets preloadErrorOffline without falsely claiming swUpdateReady
+    const offlinePreloadEv = new Event('vite:preloadError', { cancelable: true });
+    window.dispatchEvent(offlinePreloadEv);
+    expect(offlinePreloadEv.defaultPrevented).toBe(false);
+    expect(ctrl.isOffline).toBe(true);
+    expect(ctrl.preloadErrorOffline).toBe(true);
+    expect(ctrl.swUpdateReady).toBe(false);
+    expect(ctrl.updateOrOfflineMessage).toBe(PRELOAD_OFFLINE_MESSAGE);
+
+    // Coming back online clears isOffline and preloadErrorOffline
+    onlineState = true;
+    window.dispatchEvent(new Event('online'));
+    expect(ctrl.isOffline).toBe(false);
+    expect(ctrl.preloadErrorOffline).toBe(false);
+    expect(ctrl.swUpdateReady).toBe(false);
+    expect(ctrl.updateOrOfflineMessage).toBeNull();
+
+    // Going offline updates isOffline
+    onlineState = false;
+    window.dispatchEvent(new Event('offline'));
+    expect(ctrl.isOffline).toBe(true);
+
+    // Preload error while online sets swUpdateReady
+    onlineState = true;
+    window.dispatchEvent(new Event('online'));
+    window.dispatchEvent(new Event('vite:preloadError', { cancelable: true }));
+    expect(ctrl.swUpdateReady).toBe(true);
+    expect(ctrl.preloadErrorOffline).toBe(false);
+    expect(ctrl.updateOrOfflineMessage).toBe(SW_UPDATE_READY_MESSAGE);
+
+    ctrl.hostDisconnected();
   });
 });

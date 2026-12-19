@@ -120,7 +120,10 @@ export class ComboboxListboxController implements ReactiveController {
   }
 
   public hostConnected(): void {
-    // Global listeners are attached lazily in openDropdown() and detached in closeDropdown()/hostDisconnected().
+    if (this.open) {
+      this.attachGlobalListeners();
+      this.scheduleReposition();
+    }
   }
 
   public hostDisconnected(): void {
