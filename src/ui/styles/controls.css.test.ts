@@ -4,7 +4,12 @@
 import { describe, expect, it } from 'vitest';
 import { SBUS_SELECT_CHEVRON_DATA_URI, sbusControlsCss } from './controls.css.js';
 import { sbusPanelsCss } from './panels.css.js';
-import { SBUS_ROOT_TOKENS_CSS, sbusTokensCss } from './tokens.css.js';
+import {
+  SBUS_COMFORTABLE_DENSITY_CSS,
+  SBUS_ROOT_TOKENS_CSS,
+  sbusComfortableDensityCss,
+  sbusTokensCss,
+} from './tokens.css.js';
 
 describe('sbusControlsCss & sbusPanelsCss select styling', () => {
   it('applies appearance: none with inset SVG chevron and preserved background-image on select controls', () => {
@@ -23,6 +28,11 @@ describe('sbusControlsCss & sbusPanelsCss select styling', () => {
     expect(tokensCss).toContain('color-scheme: var(--sbus-color-scheme, dark)');
     expect(tokensCss).toContain('light-dark(');
     expect(SBUS_ROOT_TOKENS_CSS).toContain('--sbus-accent-bright');
+    expect(SBUS_ROOT_TOKENS_CSS).not.toContain('--sbus-control-min-height');
+    expect(SBUS_COMFORTABLE_DENSITY_CSS).toContain('--sbus-control-min-height: 36px');
+    expect(SBUS_COMFORTABLE_DENSITY_CSS).toContain('var(--sbus-control-border');
+    expect(sbusComfortableDensityCss.toString()).toContain(':host');
+    expect(sbusComfortableDensityCss.toString()).toContain('--sbus-control-min-height: 36px');
 
     const panelsCss = sbusPanelsCss.toString();
     expect(panelsCss).toContain('background-color: var(--_sbus-bg-input)');

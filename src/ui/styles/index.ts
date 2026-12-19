@@ -3,7 +3,12 @@
 
 /** Public subpath barrel (`stagebus/ui/styles`) exporting shared design tokens and Lit stylesheets. */
 
-export { SBUS_ROOT_TOKENS_CSS, sbusTokensCss } from './tokens.css.js';
+export {
+  SBUS_COMFORTABLE_DENSITY_CSS,
+  SBUS_ROOT_TOKENS_CSS,
+  sbusComfortableDensityCss,
+  sbusTokensCss,
+} from './tokens.css.js';
 export { SBUS_SELECT_CHEVRON_DATA_URI, sbusControlsCss } from './controls.css.js';
 export { sbusPanelsCss } from './panels.css.js';
 export { sbusPopoverCss } from './popover.css.js';

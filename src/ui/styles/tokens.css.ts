@@ -3,7 +3,7 @@
 
 /** Shared Lit stylesheet and `:root` declarations for `--sbus-*` `light-dark()` design tokens. */
 
-import { css } from 'lit';
+import { css, unsafeCSS } from 'lit';
 
 /**
  * Single-source Anodized Graphite & Surgical Bronze design tokens (`--sbus-*`) using CSS `light-dark()`.
@@ -167,5 +167,65 @@ export const sbusTokensCss = css`
     --_sbus-radius-sm: var(--sbus-radius-sm, 3px);
     --_sbus-radius-md: var(--sbus-radius-md, 4px);
     --_sbus-radius-lg: var(--sbus-radius-lg, 6px);
+  }
+`;
+
+const SBUS_COMFORTABLE_DENSITY_DECLARATIONS = `
+  --sbus-control-font-size: 0.88rem;
+  --sbus-control-min-height: 36px;
+  --sbus-control-padding: 0.45rem 0.65rem;
+  --sbus-select-padding-start: 0.65rem;
+  --sbus-input-border: var(--sbus-control-border, light-dark(#8b93a1, #545c6c));
+  --sbus-input-shadow: none;
+  --sbus-combo-input-padding: 0.5rem 2.3rem 0.5rem 0.7rem;
+  --sbus-combo-option-padding: 6px 10px;
+  --sbus-label-font-size: 0.82rem;
+  --sbus-body-font-size: 0.86rem;
+  --sbus-sub-font-size: 0.78rem;
+  --sbus-btn-bg: var(--sbus-bg-panel, light-dark(#ffffff, #16181c));
+  --sbus-btn-color: var(--sbus-text-primary, light-dark(#15181c, #eef0f3));
+  --sbus-btn-border: var(--sbus-control-border, light-dark(#8b93a1, #545c6c));
+  --sbus-btn-shadow: none;
+  --sbus-btn-padding: 0.38rem 0.75rem;
+  --sbus-btn-font-size: 0.85rem;
+  --sbus-btn-min-height: 32px;
+  --sbus-btn-sm-padding: 0.25rem 0.6rem;
+  --sbus-btn-sm-font-size: 0.85rem;
+  --sbus-btn-sm-min-height: 30px;
+  --sbus-badge-font-family: inherit;
+  --sbus-badge-font-size: 0.76rem;
+  --sbus-badge-font-weight: 600;
+  --sbus-badge-color: var(--sbus-text-primary, light-dark(#15181c, #eef0f3));
+  --sbus-badge-bg: var(--sbus-bg-header, light-dark(#eceef1, #1c1f25));
+  --sbus-badge-radius: 999px;
+  --sbus-badge-padding: 0.15rem 0.55rem;
+  --sbus-badge-transform: none;
+  --sbus-token-box-padding: 0.22rem 2.1rem 0.22rem 0.45rem;
+  --sbus-token-padding: 0.15rem 0.35rem 0.15rem 0.55rem;
+  --sbus-token-font-size: 0.82rem;
+  --sbus-chip-padding: 0.2rem 0.6rem;
+  --sbus-editor-surface: var(--sbus-bg-header, light-dark(#eceef1, #1c1f25));
+  --sbus-row-padding: 0.5rem 0.7rem;
+  --sbus-editor-padding: 0.75rem 0.85rem;
+`;
+
+/**
+ * Opt-in Light-DOM `:root` stylesheet elevating `stagebus/ui` and `stagebus/audio-ui`
+ * form controls from compact FOH instrument density to comfortable desktop/tablet form
+ * density (`36px` inputs, `0.88rem` controls, flat borders). Concatenate after
+ * `SBUS_ROOT_TOKENS_CSS` in form-oriented apps such as StageManifest or WebStagePlot.
+ */
+export const SBUS_COMFORTABLE_DENSITY_CSS = `
+:root {${SBUS_COMFORTABLE_DENSITY_DECLARATIONS}}
+`;
+
+/**
+ * Opt-in Lit stylesheet (`:host`) applying comfortable desktop/tablet form density to a
+ * Shadow-DOM app shell or scoped subtree (for example, a modal or form drawer inside an
+ * otherwise compact FOH workspace).
+ */
+export const sbusComfortableDensityCss = css`
+  :host {
+    ${unsafeCSS(SBUS_COMFORTABLE_DENSITY_DECLARATIONS)}
   }
 `;
