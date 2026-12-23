@@ -176,6 +176,14 @@
       "types": "./dist/interconnect/index.d.ts",
       "import": "./dist/interconnect/index.js"
     },
+    "./embed": {
+      "types": "./dist/embed/index.d.ts",
+      "import": "./dist/embed/index.js"
+    },
+    "./embed/contracts": {
+      "types": "./dist/embed/contracts.d.ts",
+      "import": "./dist/embed/contracts.js"
+    },
     "./canvas": {
       "types": "./dist/canvas/index.d.ts",
       "import": "./dist/canvas/index.js"

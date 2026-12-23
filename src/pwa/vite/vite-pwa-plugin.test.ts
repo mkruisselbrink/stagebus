@@ -74,6 +74,8 @@ const EXPECTED_JS_SUBPATHS: ReadonlyArray<readonly [string, string]> = [
   ['stagebus/dsp', 'dsp/index.ts'],
   ['stagebus/acoustics', 'acoustics/index.ts'],
   ['stagebus/interconnect', 'interconnect/index.ts'],
+  ['stagebus/embed', 'embed/index.ts'],
+  ['stagebus/embed/contracts', 'embed/contracts.ts'],
   ['stagebus/canvas', 'canvas/index.ts'],
   ['stagebus/charts', 'charts/index.ts'],
   ['stagebus/audio-ui', 'audio-ui/index.ts'],

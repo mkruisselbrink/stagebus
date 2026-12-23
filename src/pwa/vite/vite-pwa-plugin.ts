@@ -80,6 +80,8 @@ const LOCAL_DEV_SUBPATH_TARGETS: ReadonlyArray<readonly [string, string]> = [
   ['stagebus/dsp', 'dsp/index.ts'],
   ['stagebus/acoustics', 'acoustics/index.ts'],
   ['stagebus/interconnect', 'interconnect/index.ts'],
+  ['stagebus/embed/contracts', 'embed/contracts.ts'],
+  ['stagebus/embed', 'embed/index.ts'],
   ['stagebus/canvas', 'canvas/index.ts'],
   ['stagebus/charts', 'charts/index.ts'],
 ];

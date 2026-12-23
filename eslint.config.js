@@ -223,6 +223,23 @@ export default createSbusEslintConfig({
       disallowResolved: [...UI_AND_RENDERING_BANS, ...TOOLING_SUBPATH_BANS],
       disallowPackages: LIT_PACKAGE_BANS,
     },
+    // Embed bridge subpath: zero-Lit, zero UI/rendering/tooling, independent of DSP/acoustics
+    {
+      from: ['src/embed/'],
+      disallowResolved: [
+        ...UI_AND_RENDERING_BANS,
+        ...TOOLING_SUBPATH_BANS,
+        {
+          prefix: 'src/dsp/',
+          message: 'Embed bridge must remain independent of DSP modules.',
+        },
+        {
+          prefix: 'src/acoustics/',
+          message: 'Embed bridge must remain independent of acoustics modules.',
+        },
+      ],
+      disallowPackages: LIT_PACKAGE_BANS,
+    },
     // Browser Audio/Canvas/Charts/Define subpaths: ban Node/build tooling
     {
       from: ['src/define/', 'src/canvas/', 'src/charts/', 'src/audio-ui/'],
@@ -241,6 +258,7 @@ export default createSbusEslintConfig({
         'src/dsp/',
         'src/acoustics/',
         'src/interconnect/',
+        'src/embed/',
         'src/canvas/',
         'src/charts/',
         'src/audio-ui/',
@@ -263,6 +281,11 @@ export default createSbusEslintConfig({
       'src/dsp/**',
       'src/acoustics/**',
       'src/interconnect/**',
+      'src/embed/types.ts',
+      'src/embed/vocabulary.ts',
+      'src/embed/validate.ts',
+      'src/embed/origin.ts',
+      'src/embed/contracts.ts',
       'src/state/reactive-undo-store.ts',
       'src/state/debounced-autosave.ts',
       'src/state/idb/**',
