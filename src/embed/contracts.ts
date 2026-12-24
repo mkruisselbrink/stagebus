@@ -90,6 +90,7 @@ export {
 export {
   MAX_DERIVED_EXPORTS_BYTES,
   MAX_PLOT_SVG_BYTES,
+  MAX_UPLOAD_ASSET_BYTES,
   isEmbedAppKind,
   isHostCatalogModel,
   validateEmbedMessage,

@@ -283,6 +283,7 @@ export default createSbusEslintConfig({
       'src/interconnect/**',
       'src/embed/types.ts',
       'src/embed/vocabulary.ts',
+      'src/embed/svg-safety.ts',
       'src/embed/validate.ts',
       'src/embed/origin.ts',
       'src/embed/contracts.ts',

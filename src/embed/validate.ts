@@ -15,6 +15,7 @@ import {
   type ValidationIssue,
   type ValidationResult,
 } from '../contracts/validation-types.js';
+import { checkPlotSvgSafety, MAX_PLOT_SVG_BYTES, utf8ByteLength } from './svg-safety.js';
 import {
   EMBED_PROTOCOL_VERSION,
   type EmbedAppKind,
@@ -25,11 +26,13 @@ import {
   type HostCatalogModel,
 } from './types.js';
 
+export { MAX_PLOT_SVG_BYTES };
+
 /** Maximum serialized UTF-8 byte size allowed for {@link EmbeddedDerivedExports} (8 MiB). */
 export const MAX_DERIVED_EXPORTS_BYTES = 8 * 1024 * 1024;
 
-/** Maximum UTF-8 byte size allowed for a single exported SVG snapshot (2 MiB). */
-export const MAX_PLOT_SVG_BYTES = 2 * 1024 * 1024;
+/** Maximum byte size allowed for a single `upload-asset` RPC binary payload (50 MiB). */
+export const MAX_UPLOAD_ASSET_BYTES = 50 * 1024 * 1024;
 
 const VALID_APP_KINDS = new Set<string>(['stageplot', 'speakersim']);
 const VALID_MODES = new Set<string>(['edit', 'view']);
@@ -47,12 +50,6 @@ const VALID_RPC_METHODS = new Set<string>([
   'save',
   'update-summary',
 ]);
-
-const textEncoder = new TextEncoder();
-
-function utf8ByteLength(value: string): number {
-  return textEncoder.encode(value).byteLength;
-}
 
 function isNonNegInt(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0;
@@ -262,27 +259,6 @@ export function validateEventDemandSummary(input: unknown): ValidationResult<Eve
   return toResult(input, checkDemandSummary);
 }
 
-function checkPlotSvgSafety(svg: unknown, path: string, issues: ValidationIssue[]): void {
-  if (!isNonEmptyString(svg)) return pushIssue(issues, path, 'Expected non-empty SVG string.');
-  if (utf8ByteLength(svg) > MAX_PLOT_SVG_BYTES) {
-    return pushIssue(issues, path, `SVG exceeds maximum size of ${MAX_PLOT_SVG_BYTES} bytes.`);
-  }
-  const trimmed = svg.trimStart();
-  if (!/^<svg(?:\s|>)/i.test(trimmed)) pushIssue(issues, path, 'SVG must start with <svg.');
-  if (!/xmlns\s*=\s*["']http:\/\/www\.w3\.org\/2000\/svg["']/i.test(trimmed)) {
-    pushIssue(issues, path, 'SVG must declare xmlns="http://www.w3.org/2000/svg".');
-  }
-  if (/<script\b/i.test(trimmed) || /<foreignobject\b/i.test(trimmed)) {
-    pushIssue(issues, path, 'SVG must not contain <script> or <foreignObject> elements.');
-  }
-  if (/\son[a-z]+\s*=/i.test(trimmed) || /javascript\s*:/i.test(trimmed)) {
-    pushIssue(issues, path, 'SVG must not contain event handlers or javascript: URIs.');
-  }
-  if (/<image\b[^>]*\b(?:xlink:)?href\s*=\s*["']\s*(?:https?:|blob:|\/\/)/i.test(trimmed)) {
-    pushIssue(issues, path, 'SVG must not reference external http(s): or blob: <image> links.');
-  }
-}
-
 function checkPatchSheetAct(
   a: Record<string, unknown>,
   ap: string,
@@ -450,8 +426,18 @@ function checkRpcRequestMessage(msg: Record<string, unknown>, issues: Validation
       reqStr(payload, ['assetId'], pp, issues);
     } else if (msg.method === 'upload-asset') {
       reqStr(payload, ['kind', 'filename', 'mimeType'], pp, issues);
-      if (!isArrayBufferValue(payload.bytes))
+      if (!isArrayBufferValue(payload.bytes)) {
         pushIssue(issues, `${pp}.bytes`, 'Expected ArrayBuffer.');
+      } else if (
+        payload.bytes.byteLength === 0 ||
+        payload.bytes.byteLength > MAX_UPLOAD_ASSET_BYTES
+      ) {
+        pushIssue(
+          issues,
+          `${pp}.bytes`,
+          `Asset bytes length must be between 1 and ${MAX_UPLOAD_ASSET_BYTES} bytes.`,
+        );
+      }
     } else if (msg.method === 'save' || msg.method === 'update-summary') {
       if (msg.method === 'save') {
         if (payload.baseRevision !== null && !isNonNegInt(payload.baseRevision))

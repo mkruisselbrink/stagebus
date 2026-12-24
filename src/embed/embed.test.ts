@@ -10,6 +10,7 @@ import {
   EmbedRpcError,
   MAX_DERIVED_EXPORTS_BYTES,
   MAX_PLOT_SVG_BYTES,
+  MAX_UPLOAD_ASSET_BYTES,
   READINESS_CAPABILITY_KINDS,
   SUPPORTED_EMBED_PROTOCOL_VERSIONS,
   getReadinessCapabilityLabel,
@@ -472,6 +473,48 @@ describe('stagebus/embed contracts & Node safety', () => {
     };
     expect(JSON.stringify(hugeExport).length).toBeGreaterThan(MAX_DERIVED_EXPORTS_BYTES);
     expect(validateEmbeddedDerivedExports(hugeExport).valid).toBe(false);
+
+    // Regression tests for SVG XSS & external-URI bypasses
+    const svgBypasses: readonly string[] = [
+      '<svg xmlns="http://www.w3.org/2000/svg"><rect width="10"onload="alert(1)"/></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg"/onload="alert(1)"></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><a href="&#x6a;avascript:alert(1)"><text>x</text></a></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><a href="java&#x09;script:alert(1)"><text>x</text></a></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><use href="https://evil.com/evil.svg#x"/></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><feImage href="https://evil.com/x.png"/></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><style>@import url("https://evil.com/leak.css");</style></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><rect style="fill:url(https://evil.com/p.svg#g)"/></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><iframe src="https://evil.com"></iframe></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><animate attributeName="href" to="javascript:alert(1)"/></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><image href="data:image/svg+xml;base64,PHN2Zz4="/></svg>',
+    ];
+    for (const bypassSvg of svgBypasses) {
+      expect(
+        validateEmbeddedDerivedExports({
+          schemaVersion: 1,
+          plotSvgs: [{ actId: 'a1', actName: 'Act', colorMode: 'print_color', svg: bypassSvg }],
+        }).valid,
+        `expected rejection for ${bypassSvg}`,
+      ).toBe(false);
+    }
+
+    // Valid WebStagePlot-style SVG with defs, fragment <use>, CSS classes, and common attributes
+    const validStagePlotSvg = [
+      '<svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 800 600">',
+      '<defs><g id="sym"><circle cx="5" cy="5" r="4" fill="none" stroke="#111111"/></g>',
+      '<linearGradient id="grad1"><stop offset="0%" stop-color="#ffffff"/></linearGradient>',
+      '<style>.lbl{fill:#111111;stroke:none;font-size:12px}</style></defs>',
+      '<rect width="800" height="600" fill="url(#grad1)"/>',
+      '<use href="#sym" x="20" y="20"/>',
+      '<text x="40" y="40" class="lbl" text-anchor="middle" direction="ltr">Lead Vox</text>',
+      '</svg>',
+    ].join('');
+    expect(
+      validateEmbeddedDerivedExports({
+        schemaVersion: 1,
+        plotSvgs: [{ actId: 'a1', actName: 'Act', colorMode: 'print_bw', svg: validStagePlotSvg }],
+      }).valid,
+    ).toBe(true);
   });
 
   it('validates protocol messages and rejects unknown message types in strict validator', () => {
@@ -493,6 +536,34 @@ describe('stagebus/embed contracts & Node safety', () => {
     expect(validateEmbedMessage({ type: 'request-save' }).valid).toBe(true);
     expect(validateEmbedMessage({ type: 'dirty-changed', dirty: true }).valid).toBe(true);
     expect(validateEmbedMessage({ type: 'future-unknown-message' }).valid).toBe(false);
+
+    expect(
+      validateEmbedMessage({
+        type: 'rpc-request',
+        requestId: 'r1',
+        method: 'upload-asset',
+        payload: {
+          kind: 'stage_underlay',
+          filename: 'empty.png',
+          mimeType: 'image/png',
+          bytes: new ArrayBuffer(0),
+        },
+      }).valid,
+    ).toBe(false);
+
+    expect(
+      validateEmbedMessage({
+        type: 'rpc-request',
+        requestId: 'r2',
+        method: 'upload-asset',
+        payload: {
+          kind: 'stage_underlay',
+          filename: 'huge.png',
+          mimeType: 'image/png',
+          bytes: new ArrayBuffer(MAX_UPLOAD_ASSET_BYTES + 1),
+        },
+      }).valid,
+    ).toBe(false);
   });
 });
 
