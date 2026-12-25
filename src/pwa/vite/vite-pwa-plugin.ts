@@ -70,6 +70,7 @@ const LOCAL_DEV_SUBPATH_TARGETS: ReadonlyArray<readonly [string, string]> = [
   ['stagebus/audio-ui/interconnect-editor', 'audio-ui/sbus-interconnect-editor.ts'],
   ['stagebus/audio-ui/port-list-editor', 'audio-ui/sbus-port-list-editor.ts'],
   ['stagebus/audio-ui/connector-picker', 'audio-ui/sbus-connector-picker.ts'],
+  ['stagebus/audio-ui/connector-icons', 'audio-ui/connector-icons.ts'],
   ['stagebus/audio-ui/dsp-chain-editor', 'audio-ui/sbus-dsp-chain-editor.ts'],
   ['stagebus/audio-ui/knob', 'audio-ui/sbus-knob.ts'],
   ['stagebus/audio-ui/all', 'audio-ui/all.ts'],

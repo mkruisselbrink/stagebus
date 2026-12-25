@@ -83,6 +83,7 @@ const EXPECTED_JS_SUBPATHS: ReadonlyArray<readonly [string, string]> = [
   ['stagebus/audio-ui/knob', 'audio-ui/sbus-knob.ts'],
   ['stagebus/audio-ui/speaker-acoustics-card', 'audio-ui/sbus-speaker-acoustics-card.ts'],
   ['stagebus/audio-ui/dsp-chain-editor', 'audio-ui/sbus-dsp-chain-editor.ts'],
+  ['stagebus/audio-ui/connector-icons', 'audio-ui/connector-icons.ts'],
   ['stagebus/audio-ui/connector-picker', 'audio-ui/sbus-connector-picker.ts'],
   ['stagebus/audio-ui/connector-multi-picker', 'audio-ui/sbus-connector-multi-picker.ts'],
   ['stagebus/audio-ui/signal-multi-picker', 'audio-ui/sbus-signal-multi-picker.ts'],

@@ -6,6 +6,14 @@
  * `stagebus/dsp`, `stagebus/contracts`, or `stagebus/interconnect`, keeping `stagebus/ui` domain-agnostic.
  */
 
+export {
+  renderConnectorIconMarkup,
+  renderConnectorIconSvg,
+  resolveConnectorIconArchetype,
+  type ConnectorIconArchetype,
+  type ConnectorIconOptions,
+  type ResolvedConnectorIcon,
+} from './connector-icons.js';
 export { SbusConnectorMultiPicker } from './sbus-connector-multi-picker.js';
 export { SbusConnectorPicker } from './sbus-connector-picker.js';
 export {

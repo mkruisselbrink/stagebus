@@ -212,6 +212,10 @@
       "types": "./dist/audio-ui/sbus-dsp-chain-editor.d.ts",
       "import": "./dist/audio-ui/sbus-dsp-chain-editor.js"
     },
+    "./audio-ui/connector-icons": {
+      "types": "./dist/audio-ui/connector-icons.d.ts",
+      "import": "./dist/audio-ui/connector-icons.js"
+    },
     "./audio-ui/connector-picker": {
       "types": "./dist/audio-ui/sbus-connector-picker.d.ts",
       "import": "./dist/audio-ui/sbus-connector-picker.js"
