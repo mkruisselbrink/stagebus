@@ -23,6 +23,7 @@ const EXPECTED_SBUS_TAGS = [
   'sbus-knob',
   'sbus-modal',
   'sbus-port-list-editor',
+  'sbus-session-conflict-dialog',
   'sbus-signal-multi-picker',
   'sbus-speaker-acoustics-card',
   'sbus-status-banner',
@@ -161,7 +162,7 @@ describe('custom-element-extractor', () => {
     expect(manifest.baseClasses['ZeroPropElement']).toBeUndefined();
   });
 
-  it('emits all 15 sbus-* custom element tags in manifest and dist/eslint/sbus-elements.json', () => {
+  it('emits all 16 sbus-* custom element tags in manifest and dist/eslint/sbus-elements.json', () => {
     const manifest = buildCustomElementsManifest([path.resolve('src')]);
     for (const tag of EXPECTED_SBUS_TAGS) {
       expect(manifest.elements[tag], `Missing ${tag} in live manifest`).toBeDefined();

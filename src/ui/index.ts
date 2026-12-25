@@ -111,6 +111,11 @@ export {
   type PromptDialogOptions,
 } from './overlays/sbus-confirm-dialog.js';
 export {
+  SbusSessionConflictDialog,
+  type SessionConflictAction,
+  type SessionConflictResolveDetail,
+} from './overlays/sbus-session-conflict-dialog.js';
+export {
   SbusStatusBanner,
   sbusStatusBannerCss,
   type StatusBannerTone,

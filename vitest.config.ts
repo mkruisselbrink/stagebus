@@ -6,6 +6,6 @@
 import { createSbusVitestConfig } from './src/vitest/index.js';
 
 export default createSbusVitestConfig({
-  domIncludes: ['src/{ui,audio-ui,charts}/**/*.test.ts'],
+  domIncludes: ['src/{ui,audio-ui,charts}/**/*.test.ts', 'src/session/browser/**/*.test.ts'],
   nodeIncludes: ['src/**/*.test.ts'],
 });

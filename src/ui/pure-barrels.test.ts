@@ -10,6 +10,7 @@ const UI_TAGS = [
   'sbus-entity-tree',
   'sbus-help-modal',
   'sbus-modal',
+  'sbus-session-conflict-dialog',
   'sbus-status-banner',
   'sbus-toast',
 ] as const;
@@ -30,6 +31,7 @@ describe('stagebus/ui pure barrel', () => {
     expect(typeof uiBarrel.SbusModal).toBe('function');
     expect(typeof uiBarrel.SbusToast).toBe('function');
     expect(typeof uiBarrel.SbusConfirmDialog).toBe('function');
+    expect(typeof uiBarrel.SbusSessionConflictDialog).toBe('function');
     expect(typeof uiBarrel.SbusHelpModal).toBe('function');
     expect(typeof uiBarrel.SbusStatusBanner).toBe('function');
     expect(typeof uiBarrel.SbusEntityTree).toBe('function');

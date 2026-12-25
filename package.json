@@ -32,6 +32,14 @@
       "types": "./dist/state/index.d.ts",
       "import": "./dist/state/index.js"
     },
+    "./session": {
+      "types": "./dist/session/index.d.ts",
+      "import": "./dist/session/index.js"
+    },
+    "./session/browser": {
+      "types": "./dist/session/browser/index.d.ts",
+      "import": "./dist/session/browser/index.js"
+    },
     "./pwa/client": {
       "types": "./dist/pwa/client/index.d.ts",
       "import": "./dist/pwa/client/index.js"
@@ -107,6 +115,10 @@
     "./ui/confirm-dialog": {
       "types": "./dist/ui/overlays/sbus-confirm-dialog.d.ts",
       "import": "./dist/ui/overlays/sbus-confirm-dialog.js"
+    },
+    "./ui/session-conflict-dialog": {
+      "types": "./dist/ui/overlays/sbus-session-conflict-dialog.d.ts",
+      "import": "./dist/ui/overlays/sbus-session-conflict-dialog.js"
     },
     "./ui/help-modal": {
       "types": "./dist/ui/overlays/sbus-help-modal.d.ts",
