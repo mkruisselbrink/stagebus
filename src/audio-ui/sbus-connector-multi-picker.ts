@@ -16,6 +16,7 @@ import { SbusMultiComboboxBase } from '../ui/controls/sbus-multi-combobox.js';
 import { sbusControlsCss } from '../ui/styles/controls.css.js';
 import { sbusTokensCss } from '../ui/styles/tokens.css.js';
 import { sbusConnectorMultiPickerCss } from './sbus-connector-multi-picker.css.js';
+import { renderConnectorIconSvg } from './connector-icons.js';
 
 function clusterByGroup<T>(items: readonly T[], getGroup: (item: T) => string): readonly T[] {
   const byGroup = new Map<string, T[]>();
@@ -152,7 +153,14 @@ export class SbusConnectorMultiPicker extends SbusMultiComboboxBase<ConnectorTyp
                     this.addId(rec.id);
                   }}
                 >
-                  <span>${rec.label}</span>
+                  <span class="sbus-combo-opt-main">
+                    ${renderConnectorIconSvg(rec.id, {
+                      size: 20,
+                      gender: rec.gender,
+                      family: rec.family,
+                    })}
+                    <span class="sbus-combo-opt-label">${rec.label}</span>
+                  </span>
                   <span class="sbus-combo-sub sbus-conn-mono">${rec.id}</span>
                 </div>
               `;
@@ -197,6 +205,11 @@ export class SbusConnectorMultiPicker extends SbusMultiComboboxBase<ConnectorTyp
                     const rec = byId.get(id);
                     return html`
                       <span class="sbus-conn-chip">
+                        ${renderConnectorIconSvg(id, {
+                          size: 16,
+                          gender: rec?.gender,
+                          family: rec?.family,
+                        })}
                         <span class="sbus-conn-mono">${rec ? `${rec.label} (${id})` : id}</span>
                         <button
                           type="button"

@@ -34,6 +34,7 @@ import { sbusPanelsCss } from '../ui/styles/panels.css.js';
 import { sbusTokensCss } from '../ui/styles/tokens.css.js';
 import { sbusInterconnectEditorCss } from './sbus-interconnect-editor.css.js';
 import { renderMidTapsEditor } from './sbus-interconnect-midtaps.js';
+import { renderInterconnectIconStrip } from './connector-icons.js';
 
 const EMPTY_INTERCONNECT: InterconnectSpec = {
   signalTypes: [],
@@ -459,6 +460,7 @@ export class SbusInterconnectEditor extends LitElement {
     return html`
       <div class="sbus-ic-diagram">
         <span class="sbus-badge sbus-ic-badge-accent">${kindLabel}</span>
+        ${renderInterconnectIconStrip(cur, this.connectorTypes)}
         <strong class="sbus-ic-summary-readonly">${summary}</strong>
         ${cur.signalTypes.map(
           (id) => html`<span class="sbus-badge">${sigById.get(id) ?? id}</span>`,

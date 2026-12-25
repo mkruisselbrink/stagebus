@@ -37,6 +37,16 @@ export const sbusPortListEditorCss = css`
     gap: 6px;
   }
 
+  .sbus-port-conn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .sbus-port-conn > svg {
+    flex-shrink: 0;
+  }
+
   .sbus-port-signals {
     color: var(--_sbus-text-muted);
   }

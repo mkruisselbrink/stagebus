@@ -12,6 +12,7 @@ import type {
   ConnectorTypeRecord,
   InterconnectUnitSystem,
 } from '../interconnect/types.js';
+import { renderConnectorIconSvg } from './connector-icons.js';
 
 /** Props accepted by {@link renderMidTapsEditor}. */
 export interface MidTapsEditorProps {
@@ -24,7 +25,7 @@ export interface MidTapsEditorProps {
 
 function renderReadonlyMidTaps(
   midTaps: readonly CableMidTap[],
-  labelById: ReadonlyMap<string, string>,
+  connById: ReadonlyMap<string, ConnectorTypeRecord>,
   unitLabel: string,
   toDisplay: (ft: number) => number,
 ): TemplateResult | typeof nothing {
@@ -32,14 +33,22 @@ function renderReadonlyMidTaps(
   return html`
     <div class="sbus-ic-taps-readonly">
       <strong>Mid-cable taps:</strong>
-      ${midTaps
-        .map((t) => {
-          const conns = t.connectors
-            .map((c) => `${c.count}× ${labelById.get(c.connectorType) ?? c.connectorType}`)
-            .join(' + ');
-          return `@ ${toDisplay(t.offsetFt)} ${unitLabel} (${conns})`;
-        })
-        .join(' · ')}
+      ${midTaps.map(
+        (t, tapIdx) => html`
+          ${tapIdx > 0 ? ' · ' : ''}@ ${toDisplay(t.offsetFt)} ${unitLabel} (
+          ${t.connectors.map((c, cIdx) => {
+            const rec = connById.get(c.connectorType);
+            return html`${cIdx > 0 ? ' + ' : ''}<span class="sbus-ic-tap-conn"
+                >${renderConnectorIconSvg(c.connectorType, {
+                  size: 16,
+                  gender: rec?.gender,
+                  family: rec?.family,
+                })}${c.count}×
+                ${rec?.label ?? c.connectorType}</span
+              >`;
+          })})
+        `,
+      )}
     </div>
   `;
 }
@@ -134,12 +143,12 @@ export function renderMidTapsEditor(props: MidTapsEditorProps): TemplateResult |
   const unitLabel = isMetric ? 'm' : 'ft';
   const toDisplay = (ft: number): number => (isMetric ? Math.round(ft * 0.3048 * 100) / 100 : ft);
   const fromDisplay = (v: number): number => (isMetric ? Math.round((v / 0.3048) * 100) / 100 : v);
-  const labelById = new Map(connectorTypes.map((c) => [c.id, c.label]));
+  const connById = new Map(connectorTypes.map((c) => [c.id, c]));
   const acConnectors = connectorTypes.filter((c) => c.family === 'Power AC');
   const options = acConnectors.length > 0 ? acConnectors : connectorTypes;
 
   if (readonly) {
-    return renderReadonlyMidTaps(midTaps, labelById, unitLabel, toDisplay);
+    return renderReadonlyMidTaps(midTaps, connById, unitLabel, toDisplay);
   }
 
   return html`

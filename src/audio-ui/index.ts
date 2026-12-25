@@ -9,6 +9,7 @@
 export {
   renderConnectorIconMarkup,
   renderConnectorIconSvg,
+  renderInterconnectIconStrip,
   resolveConnectorIconArchetype,
   type ConnectorIconArchetype,
   type ConnectorIconOptions,

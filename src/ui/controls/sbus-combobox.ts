@@ -8,7 +8,7 @@
  * grouped options, clear action, and optional `creatable` items.
  */
 
-import { LitElement, html, nothing } from 'lit';
+import { LitElement, html, nothing, type SVGTemplateResult, type TemplateResult } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import { sbusControlsCss } from '../styles/controls.css.js';
 import { sbusTokensCss } from '../styles/tokens.css.js';
@@ -90,6 +90,20 @@ export abstract class SbusComboboxBase extends LitElement {
 
   /** Subclasses implement this to supply the available combobox options. */
   protected abstract getOptions(): readonly ComboboxOption[];
+
+  /** Optional leading icon/adornment rendered before an option label in the listbox. */
+  protected renderOptionLeading(
+    _option: ComboboxOption,
+  ): TemplateResult | SVGTemplateResult | typeof nothing {
+    return nothing;
+  }
+
+  /** Optional leading icon/adornment rendered inside the input when an option is selected. */
+  protected renderSelectedLeading(
+    _option: ComboboxOption,
+  ): TemplateResult | SVGTemplateResult | typeof nothing {
+    return nothing;
+  }
 
   private formatOption(o: ComboboxOption): string {
     return o.sublabel ? `${o.label} (${o.sublabel})` : o.label;
@@ -325,7 +339,10 @@ export abstract class SbusComboboxBase extends LitElement {
               this.selectValue(o.id);
             }}
           >
-            <span>${o.label}</span>
+            <span class="sbus-combo-opt-main">
+              ${this.renderOptionLeading(o)}
+              <span class="sbus-combo-opt-label">${o.label}</span>
+            </span>
             ${o.sublabel ? html`<span class="sbus-combo-sub">${o.sublabel}</span>` : nothing}
           </div>
         `;
@@ -363,6 +380,9 @@ export abstract class SbusComboboxBase extends LitElement {
     const all = this.getOptions();
     const selected = all.find((o) => o.id === this.value);
     const displayValue = this.editingText ? this.query : selected ? selected.label : '';
+    const selectedLeading =
+      !this.editingText && selected ? this.renderSelectedLeading(selected) : nothing;
+    const hasLeading = selectedLeading !== nothing;
     const fullTitle = selected ? this.formatOption(selected) : '';
     const filtered = this.getFilteredOptions();
     const listId = 'sbus-combo-listbox';
@@ -384,9 +404,14 @@ export abstract class SbusComboboxBase extends LitElement {
             : nothing
         }
         <div class="sbus-combo-control">
+          ${
+            hasLeading
+              ? html`<span class="sbus-combo-leading" aria-hidden="true">${selectedLeading}</span>`
+              : nothing
+          }
           <input
             id="sbus-combo-input"
-            class="sbus-combo-input ${hasClear ? 'has-clear' : ''}"
+            class="sbus-combo-input ${hasClear ? 'has-clear' : ''} ${hasLeading ? 'has-leading' : ''}"
             type="text"
             role="combobox"
             autocomplete="off"

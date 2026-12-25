@@ -37,6 +37,25 @@ export const sbusInterconnectEditorCss = css`
     font-size: var(--sbus-body-font-size, 12.5px);
   }
 
+  .sbus-ic-icon-strip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--_sbus-text-primary);
+  }
+
+  .sbus-ic-icon-sep {
+    font-size: 11px;
+    color: var(--_sbus-text-muted);
+  }
+
+  .sbus-ic-tap-conn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    vertical-align: middle;
+  }
+
   .sbus-ic-summary {
     font-size: var(--sbus-body-font-size, 12px);
     font-weight: 600;

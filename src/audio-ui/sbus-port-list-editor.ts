@@ -22,6 +22,7 @@ import { sbusControlsCss } from '../ui/styles/controls.css.js';
 import { sbusPanelsCss } from '../ui/styles/panels.css.js';
 import { sbusTokensCss } from '../ui/styles/tokens.css.js';
 import { sbusPortListEditorCss } from './sbus-port-list-editor.css.js';
+import { renderConnectorIconSvg } from './connector-icons.js';
 
 type EditorMode =
   | { readonly kind: 'closed' }
@@ -391,7 +392,7 @@ export class SbusPortListEditor extends LitElement {
   }
 
   protected override render() {
-    const connById = new Map(this.connectorTypes.map((c) => [c.id, c.label]));
+    const connById = new Map(this.connectorTypes.map((c) => [c.id, c]));
     const sigById = new Map(this.signalTypes.map((s) => [s.id, s.label]));
 
     return html`
@@ -403,7 +404,8 @@ export class SbusPortListEditor extends LitElement {
           const sigLabels = getPortSignals(p)
             .map((id) => sigById.get(id) ?? id)
             .join(', ');
-          const connLabel = connById.get(p.connector) ?? p.connector;
+          const connRec = connById.get(p.connector);
+          const connLabel = connRec?.label ?? p.connector;
           const displayLabel = formatPortLabel(p);
           return html`
             <div class="sbus-port-row">
@@ -419,7 +421,14 @@ export class SbusPortListEditor extends LitElement {
                 </span>
                 <strong class="sbus-port-tabular">×${p.count}</strong>
                 ${displayLabel ? html`<strong>${displayLabel}</strong><span>·</span>` : nothing}
-                <span>${connLabel}</span>
+                <span class="sbus-port-conn">
+                  ${renderConnectorIconSvg(p.connector, {
+                    size: 18,
+                    gender: connRec?.gender,
+                    family: connRec?.family,
+                  })}
+                  <span>${connLabel}</span>
+                </span>
                 <span class="sbus-port-signals">· ${sigLabels}</span>
               </span>
               ${

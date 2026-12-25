@@ -7,9 +7,14 @@
  * receptacles, and graceful fallbacks for custom user-defined connectors.
  */
 
-import { svg, type SVGTemplateResult } from 'lit';
+import { html, nothing, svg, type SVGTemplateResult, type TemplateResult } from 'lit';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
-import type { ConnectorGender } from '../interconnect/types.js';
+import type {
+  CableEnd,
+  ConnectorGender,
+  ConnectorTypeRecord,
+  InterconnectSpec,
+} from '../interconnect/types.js';
 import {
   buildConnectorGlyphInnerMarkup,
   type ConnectorIconArchetype,
@@ -262,4 +267,32 @@ export function renderConnectorIconSvg(
     aria-hidden="true"
     focusable="false"
   >${unsafeSVG(inner)}</svg>`;
+}
+
+/**
+ * Renders a compact inline strip of End A ↔ End B connector icons for an `InterconnectSpec`.
+ */
+export function renderInterconnectIconStrip(
+  spec: Pick<InterconnectSpec, 'endA' | 'endB'>,
+  connectorTypes: readonly ConnectorTypeRecord[],
+  size = 18,
+): TemplateResult | typeof nothing {
+  const hasA = spec.endA.connectors.length > 0;
+  const hasB = spec.endB.connectors.length > 0;
+  if (!hasA && !hasB) return nothing;
+  const connById = new Map(connectorTypes.map((c) => [c.id, c]));
+  const renderEnd = (end: CableEnd) =>
+    end.connectors.map((c) => {
+      const rec = connById.get(c.connectorType);
+      return renderConnectorIconSvg(c.connectorType, {
+        size,
+        gender: rec?.gender,
+        family: rec?.family,
+      });
+    });
+  return html`<span class="sbus-ic-icon-strip" aria-hidden="true"
+    >${renderEnd(spec.endA)}${
+      hasA && hasB ? html`<span class="sbus-ic-icon-sep">↔</span>` : nothing
+    }${renderEnd(spec.endB)}</span
+  >`;
 }

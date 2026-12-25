@@ -55,6 +55,20 @@ export const sbusComboboxCss = css`
     padding-right: 3.75rem;
   }
 
+  .sbus-combo-input.has-leading {
+    padding-left: 30px;
+  }
+
+  .sbus-combo-leading {
+    position: absolute;
+    left: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    color: var(--_sbus-text-primary);
+  }
+
   .sbus-combo-input:disabled {
     opacity: 0.55;
     cursor: not-allowed;
@@ -86,6 +100,14 @@ export const sbusComboboxCss = css`
 
   :host([compact]) .sbus-combo-input.has-clear {
     padding-right: 1.55rem;
+  }
+
+  :host([compact]) .sbus-combo-input.has-leading {
+    padding-left: 26px;
+  }
+
+  :host([compact]) .sbus-combo-leading {
+    left: 5px;
   }
 
   :host([compact]) .sbus-combo-actions {
@@ -200,6 +222,25 @@ export const sbusComboboxCss = css`
   .sbus-combo-option > span:first-child {
     min-width: 0;
     flex: 1 1 auto;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sbus-combo-opt-main {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .sbus-combo-opt-main > svg {
+    flex-shrink: 0;
+  }
+
+  .sbus-combo-opt-label {
+    min-width: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

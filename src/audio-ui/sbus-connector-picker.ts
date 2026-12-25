@@ -6,11 +6,13 @@
  * extending `SbusComboboxBase` and backed by `stagebus/interconnect` connector records.
  */
 
+import type { SVGTemplateResult } from 'lit';
 import { property } from 'lit/decorators.js';
 import { DEFAULT_CONNECTOR_TYPES } from '../interconnect/defaults.js';
 import type { ConnectorTypeRecord } from '../interconnect/types.js';
 import type { ComboboxOption } from '../ui/controls/combobox-filter.js';
 import { SbusComboboxBase } from '../ui/controls/sbus-combobox.js';
+import { renderConnectorIconSvg } from './connector-icons.js';
 
 /**
  * Searchable single-select Connector Type combobox (`<sbus-connector-picker>`).
@@ -28,6 +30,28 @@ export class SbusConnectorPicker extends SbusComboboxBase {
       label: c.label,
       sublabel: c.family,
     }));
+  }
+
+  private findConnector(id: string): ConnectorTypeRecord | undefined {
+    return this.connectorTypes.find((c) => c.id === id);
+  }
+
+  protected override renderOptionLeading(option: ComboboxOption): SVGTemplateResult {
+    const rec = this.findConnector(option.id);
+    return renderConnectorIconSvg(option.id, {
+      size: 20,
+      gender: rec?.gender,
+      family: rec?.family,
+    });
+  }
+
+  protected override renderSelectedLeading(option: ComboboxOption): SVGTemplateResult {
+    const rec = this.findConnector(option.id);
+    return renderConnectorIconSvg(option.id, {
+      size: 18,
+      gender: rec?.gender,
+      family: rec?.family,
+    });
   }
 }
 
