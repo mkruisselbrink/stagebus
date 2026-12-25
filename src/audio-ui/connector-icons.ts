@@ -24,7 +24,7 @@ export type { ConnectorIconArchetype } from './connector-icon-glyphs.js';
 
 /** Options for resolving or rendering a physical connector icon. */
 export interface ConnectorIconOptions {
-  /** Rendered square width/height in pixels (defaults to `20`). */
+  /** Rendered square width/height in pixels (defaults to `24`). */
   readonly size?: number;
   /** Optional explicit connector gender (inferred from ID suffix when omitted). */
   readonly gender?: ConnectorGender;
@@ -234,7 +234,7 @@ export function renderConnectorIconMarkup(
   connectorId: string,
   options?: ConnectorIconOptions,
 ): string {
-  const size = options?.size ?? 20;
+  const size = options?.size ?? 24;
   const resolved = resolveConnectorIconArchetype(connectorId, options);
   const inner = buildConnectorGlyphInnerMarkup(resolved.archetype, {
     gender: resolved.gender,
@@ -251,7 +251,7 @@ export function renderConnectorIconSvg(
   connectorId: string,
   options?: ConnectorIconOptions,
 ): SVGTemplateResult {
-  const size = options?.size ?? 20;
+  const size = options?.size ?? 24;
   const resolved = resolveConnectorIconArchetype(connectorId, options);
   const inner = buildConnectorGlyphInnerMarkup(resolved.archetype, {
     gender: resolved.gender,
@@ -275,7 +275,7 @@ export function renderConnectorIconSvg(
 export function renderInterconnectIconStrip(
   spec: Pick<InterconnectSpec, 'endA' | 'endB'>,
   connectorTypes: readonly ConnectorTypeRecord[],
-  size = 18,
+  size = 22,
 ): TemplateResult | typeof nothing {
   const hasA = spec.endA.connectors.length > 0;
   const hasB = spec.endB.connectors.length > 0;

@@ -423,7 +423,7 @@ export class SbusPortListEditor extends LitElement {
                 ${displayLabel ? html`<strong>${displayLabel}</strong><span>·</span>` : nothing}
                 <span class="sbus-port-conn">
                   ${renderConnectorIconSvg(p.connector, {
-                    size: 18,
+                    size: 22,
                     gender: connRec?.gender,
                     family: connRec?.family,
                   })}

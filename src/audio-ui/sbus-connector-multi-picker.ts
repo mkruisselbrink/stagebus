@@ -155,7 +155,7 @@ export class SbusConnectorMultiPicker extends SbusMultiComboboxBase<ConnectorTyp
                 >
                   <span class="sbus-combo-opt-main">
                     ${renderConnectorIconSvg(rec.id, {
-                      size: 20,
+                      size: 24,
                       gender: rec.gender,
                       family: rec.family,
                     })}
@@ -206,7 +206,7 @@ export class SbusConnectorMultiPicker extends SbusMultiComboboxBase<ConnectorTyp
                     return html`
                       <span class="sbus-conn-chip">
                         ${renderConnectorIconSvg(id, {
-                          size: 16,
+                          size: 20,
                           gender: rec?.gender,
                           family: rec?.family,
                         })}

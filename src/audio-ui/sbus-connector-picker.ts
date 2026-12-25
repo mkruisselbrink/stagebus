@@ -39,7 +39,7 @@ export class SbusConnectorPicker extends SbusComboboxBase {
   protected override renderOptionLeading(option: ComboboxOption): SVGTemplateResult {
     const rec = this.findConnector(option.id);
     return renderConnectorIconSvg(option.id, {
-      size: 20,
+      size: 24,
       gender: rec?.gender,
       family: rec?.family,
     });
@@ -48,7 +48,7 @@ export class SbusConnectorPicker extends SbusComboboxBase {
   protected override renderSelectedLeading(option: ComboboxOption): SVGTemplateResult {
     const rec = this.findConnector(option.id);
     return renderConnectorIconSvg(option.id, {
-      size: 18,
+      size: 22,
       gender: rec?.gender,
       family: rec?.family,
     });

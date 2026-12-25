@@ -56,7 +56,7 @@ export const sbusComboboxCss = css`
   }
 
   .sbus-combo-input.has-leading {
-    padding-left: 30px;
+    padding-left: 34px;
   }
 
   .sbus-combo-leading {
@@ -103,7 +103,7 @@ export const sbusComboboxCss = css`
   }
 
   :host([compact]) .sbus-combo-input.has-leading {
-    padding-left: 26px;
+    padding-left: 30px;
   }
 
   :host([compact]) .sbus-combo-leading {
@@ -230,7 +230,7 @@ export const sbusComboboxCss = css`
   .sbus-combo-opt-main {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
+    gap: 8px;
     min-width: 0;
     flex: 1 1 auto;
   }

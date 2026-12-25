@@ -40,7 +40,7 @@ function renderReadonlyMidTaps(
             const rec = connById.get(c.connectorType);
             return html`${cIdx > 0 ? ' + ' : ''}<span class="sbus-ic-tap-conn"
                 >${renderConnectorIconSvg(c.connectorType, {
-                  size: 16,
+                  size: 20,
                   gender: rec?.gender,
                   family: rec?.family,
                 })}${c.count}×
