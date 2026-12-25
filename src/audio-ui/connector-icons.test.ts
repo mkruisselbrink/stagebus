@@ -9,6 +9,8 @@ import { DEFAULT_CONNECTOR_TYPES } from '../interconnect/defaults.js';
 import {
   renderConnectorIconMarkup,
   renderConnectorIconSvg,
+  renderInterconnectThumbnailMarkup,
+  renderInterconnectThumbnailSvg,
   resolveConnectorIconArchetype,
 } from './connector-icons.js';
 
@@ -115,5 +117,28 @@ describe('connector-icons', () => {
     expect(svgEl?.getAttribute('height')).toBe('22');
     expect(svgEl?.getAttribute('aria-hidden')).toBe('true');
     expect(svgEl?.querySelectorAll('circle').length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('renders sm/md/lg interconnect schematic thumbnails for cables, adapters, snakes, and stringers', () => {
+    const micCable = {
+      signalTypes: ['audio-analog-balanced'],
+      lengthFt: 25,
+      lengthM: 7.62,
+      endA: { form: 'flying' as const, connectors: [{ connectorType: 'xlr-3f', count: 1 }] },
+      endB: { form: 'flying' as const, connectors: [{ connectorType: 'xlr-3m', count: 1 }] },
+    };
+    const sm = renderInterconnectThumbnailMarkup(micCable, DEFAULT_CONNECTOR_TYPES, { size: 38 });
+    const md = renderInterconnectThumbnailMarkup(micCable, DEFAULT_CONNECTOR_TYPES, { size: 60 });
+    const lg = renderInterconnectThumbnailMarkup(micCable, DEFAULT_CONNECTOR_TYPES, { size: 112 });
+
+    expect(sm).toContain('viewBox="0 0 40 40"');
+    expect(md).toContain('viewBox="0 0 60 60"');
+    expect(md).toContain('25 ft');
+    expect(lg).toContain('viewBox="0 0 112 112"');
+    expect(lg).toContain('25 ft');
+
+    const host = document.createElement('div');
+    render(renderInterconnectThumbnailSvg(micCable, DEFAULT_CONNECTOR_TYPES, { size: 60 }), host);
+    expect(host.querySelector('svg')?.getAttribute('width')).toBe('60');
   });
 });

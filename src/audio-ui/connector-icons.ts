@@ -21,6 +21,11 @@ import {
 } from './connector-icon-glyphs.js';
 
 export type { ConnectorIconArchetype } from './connector-icon-glyphs.js';
+export {
+  renderInterconnectThumbnailMarkup,
+  renderInterconnectThumbnailSvg,
+  type InterconnectThumbnailOptions,
+} from './interconnect-thumbnail.js';
 
 /** Options for resolving or rendering a physical connector icon. */
 export interface ConnectorIconOptions {

@@ -10,9 +10,12 @@ export {
   renderConnectorIconMarkup,
   renderConnectorIconSvg,
   renderInterconnectIconStrip,
+  renderInterconnectThumbnailMarkup,
+  renderInterconnectThumbnailSvg,
   resolveConnectorIconArchetype,
   type ConnectorIconArchetype,
   type ConnectorIconOptions,
+  type InterconnectThumbnailOptions,
   type ResolvedConnectorIcon,
 } from './connector-icons.js';
 export { SbusConnectorMultiPicker } from './sbus-connector-multi-picker.js';
