@@ -20,7 +20,7 @@ import {
 } from '../interconnect/connector-signals.js';
 import { DEFAULT_SIGNAL_TYPES } from '../interconnect/default-signal-types.js';
 import { DEFAULT_CONNECTOR_TYPES } from '../interconnect/defaults.js';
-import { deriveInterconnectKindLabel, formatInterconnectSummary } from '../interconnect/matcher.js';
+import { deriveInterconnectKindLabel } from '../interconnect/matcher.js';
 import type {
   CableEnd,
   CableEndForm,
@@ -34,7 +34,7 @@ import { sbusPanelsCss } from '../ui/styles/panels.css.js';
 import { sbusTokensCss } from '../ui/styles/tokens.css.js';
 import { sbusInterconnectEditorCss } from './sbus-interconnect-editor.css.js';
 import { renderMidTapsEditor } from './sbus-interconnect-midtaps.js';
-import { renderInterconnectIconStrip } from './connector-icons.js';
+import { renderInterconnectDiagram, sbusInterconnectDiagramCss } from './interconnect-diagram.js';
 
 const EMPTY_INTERCONNECT: InterconnectSpec = {
   signalTypes: [],
@@ -56,7 +56,13 @@ function sameStringList(a: readonly string[], b: readonly string[]): boolean {
  * @fires sbus-change - Dispatched when the interconnect specification changes (`{ interconnect: InterconnectSpec }`).
  */
 export class SbusInterconnectEditor extends LitElement {
-  static styles = [sbusTokensCss, sbusControlsCss, sbusPanelsCss, sbusInterconnectEditorCss];
+  static styles = [
+    sbusTokensCss,
+    sbusControlsCss,
+    sbusPanelsCss,
+    sbusInterconnectDiagramCss,
+    sbusInterconnectEditorCss,
+  ];
 
   @property({ attribute: false })
   public value: InterconnectSpec | undefined = undefined;
@@ -455,16 +461,14 @@ export class SbusInterconnectEditor extends LitElement {
     `;
   }
 
-  private renderReadonlyView(cur: InterconnectSpec, kindLabel: string, summary: string) {
+  private renderReadonlyView(cur: InterconnectSpec, kindLabel: string) {
     const sigById = new Map(this.signalTypes.map((s) => [s.id, s.label]));
+    const opts = { size: 22, unitSystem: this.unitSystem };
     return html`
       <div class="sbus-ic-diagram">
         <span class="sbus-badge sbus-ic-badge-accent">${kindLabel}</span>
-        ${renderInterconnectIconStrip(cur, this.connectorTypes)}
-        <strong class="sbus-ic-summary-readonly">${summary}</strong>
-        ${cur.signalTypes.map(
-          (id) => html`<span class="sbus-badge">${sigById.get(id) ?? id}</span>`,
-        )}
+        ${renderInterconnectDiagram(cur, this.connectorTypes, opts)}
+        ${cur.signalTypes.map((id) => html`<span class="sbus-badge">${sigById.get(id) ?? id}</span>`)}
       </div>
       ${renderMidTapsEditor({
         midTaps: cur.midTaps ?? [],
@@ -480,11 +484,7 @@ export class SbusInterconnectEditor extends LitElement {
     const cur = this.current;
     const kindLabel = deriveInterconnectKindLabel(cur);
     const hasAnyConnector = cur.endA.connectors.length > 0 || cur.endB.connectors.length > 0;
-    const summary = formatInterconnectSummary(cur, this.connectorTypes);
-
-    if (this.readonly) {
-      return this.renderReadonlyView(cur, kindLabel, summary);
-    }
+    if (this.readonly) return this.renderReadonlyView(cur, kindLabel);
 
     const compatibleSignals = getCompatibleSignalTypesForCableEnds(
       cur.endA,
@@ -492,6 +492,7 @@ export class SbusInterconnectEditor extends LitElement {
       this.signalTypes,
       { alwaysIncludeIds: cur.signalTypes },
     );
+    const diagramOpts = { size: 20, unitSystem: this.unitSystem };
 
     return html`
       <div class="sbus-ic-wrap">
@@ -499,7 +500,7 @@ export class SbusInterconnectEditor extends LitElement {
           <span class="sbus-badge sbus-ic-badge-accent">${kindLabel}</span>
           ${
             hasAnyConnector
-              ? html`<span class="sbus-ic-summary">${summary}</span>`
+              ? renderInterconnectDiagram(cur, this.connectorTypes, diagramOpts)
               : html`<span class="sbus-ic-diagram-muted">
                   Choose End A connector below — End B and signal types auto-fill.
                 </span>`

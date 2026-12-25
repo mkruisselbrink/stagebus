@@ -9,6 +9,7 @@ import { DEFAULT_CONNECTOR_TYPES } from '../interconnect/defaults.js';
 import {
   renderConnectorIconMarkup,
   renderConnectorIconSvg,
+  renderInterconnectDiagram,
   renderInterconnectThumbnailMarkup,
   renderInterconnectThumbnailSvg,
   resolveConnectorIconArchetype,
@@ -139,5 +140,12 @@ describe('connector-icons', () => {
     const host = document.createElement('div');
     render(renderInterconnectThumbnailSvg(micCable, DEFAULT_CONNECTOR_TYPES, { size: 60 }), host);
     expect(host.querySelector('svg')?.getAttribute('width')).toBe('60');
+
+    const diagramHost = document.createElement('div');
+    render(renderInterconnectDiagram(micCable, DEFAULT_CONNECTOR_TYPES), diagramHost);
+    const inline = diagramHost.querySelector('.sbus-ic-inline');
+    expect(inline?.getAttribute('aria-label')).toContain('25 ft');
+    expect(diagramHost.querySelectorAll('svg').length).toBe(2);
+    expect(diagramHost.textContent).toContain('25 ft');
   });
 });

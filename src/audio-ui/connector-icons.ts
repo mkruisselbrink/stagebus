@@ -22,6 +22,11 @@ import {
 
 export type { ConnectorIconArchetype } from './connector-icon-glyphs.js';
 export {
+  renderInterconnectDiagram,
+  sbusInterconnectDiagramCss,
+  type InterconnectDiagramOptions,
+} from './interconnect-diagram.js';
+export {
   renderInterconnectThumbnailMarkup,
   renderInterconnectThumbnailSvg,
   type InterconnectThumbnailOptions,

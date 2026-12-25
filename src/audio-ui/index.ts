@@ -9,12 +9,15 @@
 export {
   renderConnectorIconMarkup,
   renderConnectorIconSvg,
+  renderInterconnectDiagram,
   renderInterconnectIconStrip,
   renderInterconnectThumbnailMarkup,
   renderInterconnectThumbnailSvg,
   resolveConnectorIconArchetype,
+  sbusInterconnectDiagramCss,
   type ConnectorIconArchetype,
   type ConnectorIconOptions,
+  type InterconnectDiagramOptions,
   type InterconnectThumbnailOptions,
   type ResolvedConnectorIcon,
 } from './connector-icons.js';
