@@ -113,20 +113,29 @@ function buildSmallLayout(
   const b0 = bList[0]?.connectorType;
 
   if (a0 && !b0) {
-    return renderPlacedGlyph(a0, connById, 8, 8, 24, monochrome);
+    return renderPlacedGlyph(a0, connById, 6, 6, 28, monochrome);
   }
   if (!a0 && b0) {
-    return renderPlacedGlyph(b0, connById, 8, 8, 24, monochrome);
+    return renderPlacedGlyph(b0, connById, 6, 6, 28, monochrome);
   }
   if (!a0 || !b0) return '';
 
-  const parts = [
-    renderPlacedGlyph(a0, connById, 2, 2, 18, monochrome),
-    renderPlacedGlyph(b0, connById, 20, 20, 18, monochrome),
-    '<line x1="17.5" y1="17.5" x2="22.5" y2="22.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity="0.5" />',
-  ];
+  const recA = connById.get(a0);
+  const recB = connById.get(b0);
+  const archA = resolveConnectorIconArchetype(a0, { gender: recA?.gender, family: recA?.family });
+  const archB = resolveConnectorIconArchetype(b0, { gender: recB?.gender, family: recB?.family });
+
+  const parts: string[] = [];
+  if (archA.archetype === archB.archetype) {
+    parts.push(renderPlacedGlyph(a0, connById, 6, 6, 28, monochrome));
+  } else {
+    parts.push(
+      renderPlacedGlyph(a0, connById, 1, 1, 21, monochrome),
+      renderPlacedGlyph(b0, connById, 18, 18, 21, monochrome),
+    );
+  }
   if (aList.length > 1 || bList.length > 1) {
-    parts.push('<circle cx="33" cy="7" r="2.2" fill="currentColor" opacity="0.55" />');
+    parts.push('<circle cx="34" cy="6" r="2.2" fill="currentColor" opacity="0.55" />');
   }
   return parts.join('');
 }
@@ -134,36 +143,25 @@ function buildSmallLayout(
 function buildMediumLayout(
   spec: InterconnectSpec,
   connById: ReadonlyMap<string, ConnectorTypeRecord>,
-  unitSystem: InterconnectUnitSystem,
   monochrome: boolean,
 ): string {
   const aList = orderedConnectors(spec.endA);
   const bList = orderedConnectors(spec.endB);
   const a0 = aList[0]?.connectorType;
   const b0 = bList[0]?.connectorType;
-  const caption = formatThumbCaption(spec, unitSystem, true);
-  const yCenter = caption ? 25 : 30;
-  const glyphSize = 22;
-  const glyphY = yCenter - glyphSize / 2;
 
   const parts: string[] = [];
   if (a0 && b0) {
     parts.push(
-      renderPlacedGlyph(a0, connById, 4, glyphY, glyphSize, monochrome),
-      buildConnectorLine(26.5, 33.5, yCenter, spec, 1.6),
-      renderPlacedGlyph(b0, connById, 34, glyphY, glyphSize, monochrome),
+      renderPlacedGlyph(a0, connById, 2, 2, 30, monochrome),
+      renderPlacedGlyph(b0, connById, 28, 28, 30, monochrome),
     );
   } else if (a0 || b0) {
-    parts.push(renderPlacedGlyph((a0 ?? b0)!, connById, 17, glyphY - 2, 26, monochrome));
+    parts.push(renderPlacedGlyph((a0 ?? b0)!, connById, 11, 11, 38, monochrome));
   }
   if (aList.length > 1 || bList.length > 1) {
     parts.push(
-      '<text x="53" y="12" text-anchor="middle" fill="currentColor" font-size="10" font-weight="700" opacity="0.6">+</text>',
-    );
-  }
-  if (caption) {
-    parts.push(
-      `<text x="30" y="51" text-anchor="middle" fill="currentColor" font-size="8.5" font-weight="600" font-family="system-ui, -apple-system, sans-serif" opacity="0.68">${caption}</text>`,
+      '<text x="52" y="13" text-anchor="middle" fill="currentColor" font-size="11" font-weight="700" opacity="0.6">+</text>',
     );
   }
   return parts.join('');
@@ -234,7 +232,7 @@ function buildThumbnailParts(
     return {
       size,
       viewBox: '0 0 60 60',
-      inner: buildMediumLayout(spec, connById, unitSystem, monochrome),
+      inner: buildMediumLayout(spec, connById, monochrome),
     };
   }
   return {

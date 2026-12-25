@@ -133,7 +133,6 @@ describe('connector-icons', () => {
 
     expect(sm).toContain('viewBox="0 0 40 40"');
     expect(md).toContain('viewBox="0 0 60 60"');
-    expect(md).toContain('25 ft');
     expect(lg).toContain('viewBox="0 0 112 112"');
     expect(lg).toContain('25 ft');
 
