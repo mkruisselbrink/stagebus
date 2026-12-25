@@ -7,6 +7,7 @@
  */
 
 export {
+  EMBED_DOMAIN_GROUPS,
   EMBED_PROTOCOL_VERSION,
   EmbedRpcError,
   SUPPORTED_EMBED_PROTOCOL_VERSIONS,
@@ -19,7 +20,10 @@ export {
   type DerivedPatchSheetExport,
   type DerivedPowerCircuitRow,
   type EmbedAppKind,
+  type EmbedApplyModelSpecsParams,
+  type EmbedApplyModelSpecsResult,
   type EmbedCatalogUpdatedMessage,
+  type EmbedDomainGroup,
   type EmbeddedCableRunDemand,
   type EmbeddedDerivedExports,
   type EmbeddedPlotSvgExport,
@@ -31,6 +35,7 @@ export {
   type EmbedInitMessage,
   type EmbedInitPayload,
   type EmbedMode,
+  type EmbedModelContext,
   type EmbedProtocolMessage,
   type EmbedReadinessStatus,
   type EmbedReadyMessage,

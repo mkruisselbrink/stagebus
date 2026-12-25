@@ -25,6 +25,11 @@ import {
   type HostCatalogContext,
   type HostCatalogModel,
 } from './types.js';
+import {
+  checkApplyModelSpecsPayload,
+  checkAssetDescriptor,
+  checkInitModelContext,
+} from './validate-model-specs.js';
 
 export { MAX_PLOT_SVG_BYTES };
 
@@ -49,6 +54,7 @@ const VALID_RPC_METHODS = new Set<string>([
   'upload-asset',
   'save',
   'update-summary',
+  'apply-model-specs',
 ]);
 
 function isNonNegInt(value: unknown): value is number {
@@ -332,13 +338,6 @@ export function validateEmbeddedDerivedExports(
   return toResult(input, checkDerivedExports);
 }
 
-function checkAssetDescriptor(item: unknown, path: string, issues: ValidationIssue[]): void {
-  checkRecord(item, path, issues, (a) => {
-    reqStr(a, ['assetId', 'kind', 'filename', 'mimeType'], path, issues);
-    reqInt0(a, 'byteLength', path, issues);
-  });
-}
-
 function checkCatalogModelEntry(
   item: unknown,
   path: string,
@@ -415,6 +414,7 @@ function checkInitMessage(msg: Record<string, unknown>, issues: ValidationIssue[
       reqRawStr(d, ['documentJson'], dp, issues);
     });
   }
+  checkInitModelContext(msg, issues);
 }
 
 function checkRpcRequestMessage(msg: Record<string, unknown>, issues: ValidationIssue[]): void {
@@ -451,6 +451,8 @@ function checkRpcRequestMessage(msg: Record<string, unknown>, issues: Validation
       checkDemandSummary(payload.summary, `${pp}.summary`, issues);
       if (payload.derivedExports !== undefined)
         checkDerivedExports(payload.derivedExports, `${pp}.derivedExports`, issues);
+    } else if (msg.method === 'apply-model-specs') {
+      checkApplyModelSpecsPayload(payload, pp, issues);
     }
   });
 }

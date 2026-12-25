@@ -6,6 +6,7 @@
  * host context descriptors, and discriminated RPC messages for `stagebus/embed`.
  */
 
+import type { AcousticProfileSummary } from '../contracts/wss/types.js';
 import type { CableRunDemand } from '../interconnect/matcher.js';
 import type { ModelPort } from '../interconnect/types.js';
 
@@ -14,6 +15,16 @@ export const EMBED_PROTOCOL_VERSION = 1 as const;
 
 /** Protocol versions supported by this `stagebus/embed` build. */
 export const SUPPORTED_EMBED_PROTOCOL_VERSIONS: readonly number[] = [1];
+
+/** Canonical cross-app reconciliation domain group identifiers for {@link LinkedModelDemand}. */
+export const EMBED_DOMAIN_GROUPS = {
+  PA_SPEAKERS: 'pa_speakers',
+  SUBWOOFERS: 'subwoofers',
+  STAGE_MONITORS: 'stage_monitors',
+} as const;
+
+/** Cross-app reconciliation domain group identifier. */
+export type EmbedDomainGroup = (typeof EMBED_DOMAIN_GROUPS)[keyof typeof EMBED_DOMAIN_GROUPS];
 
 /** Embedded application kind identifier. */
 export type EmbedAppKind = 'stageplot' | 'speakersim';
@@ -196,6 +207,7 @@ export interface HostAssetDescriptor {
   readonly filename: string;
   readonly mimeType: string;
   readonly byteLength: number;
+  readonly sha256?: string;
 }
 
 /** Packed event gear model entry in {@link HostCatalogContext}. */
@@ -242,6 +254,16 @@ export interface HostEventContext {
   readonly documentLabel?: string;
 }
 
+/** Host equipment model metadata pushed to the embedded guest when `scope` is `'model'`. */
+export interface EmbedModelContext {
+  readonly modelId: string;
+  readonly modelName: string;
+  readonly manufacturer?: string;
+  readonly wssBuiltinSpeakerId?: string | null;
+  readonly canApplySpecs: boolean;
+  readonly attachments: readonly HostAssetDescriptor[];
+}
+
 /** Companion embedded document descriptor for cross-app read-only context (e.g. speakersim alongside stageplot). */
 export interface CompanionDocumentDescriptor {
   readonly appKind: EmbedAppKind;
@@ -283,6 +305,8 @@ export interface EmbedInitPayload {
   readonly catalogContext: HostCatalogContext;
   readonly eventAssets: readonly HostAssetDescriptor[];
   readonly companionDocuments?: readonly CompanionDocumentDescriptor[];
+  readonly scope?: 'event' | 'model';
+  readonly modelContext?: EmbedModelContext;
 }
 
 /** Initialization message sent by the host to establish the `MessagePort` channel. */
@@ -310,7 +334,8 @@ export class EmbedRpcError extends Error {
 }
 
 /** Supported guest-to-host RPC method names. */
-export type EmbedRpcMethod = 'request-asset' | 'upload-asset' | 'save' | 'update-summary';
+export type EmbedRpcMethod =
+  'request-asset' | 'upload-asset' | 'save' | 'update-summary' | 'apply-model-specs';
 
 /** Request parameters for `'request-asset'`. */
 export interface EmbedRequestAssetParams {
@@ -323,6 +348,7 @@ export interface EmbedRequestAssetResult {
   readonly filename: string;
   readonly mimeType: string;
   readonly bytes: ArrayBuffer;
+  readonly sha256?: string;
 }
 
 /** Request parameters for `'upload-asset'` (with zero-copy `ArrayBuffer` transfer). */
@@ -369,6 +395,19 @@ export interface EmbedUpdateSummaryResult {
   readonly readiness: EmbedReadinessStatus;
 }
 
+/** Request parameters for `'apply-model-specs'`. */
+export interface EmbedApplyModelSpecsParams {
+  readonly modelId: string;
+  readonly attachmentId?: string;
+  readonly summary: AcousticProfileSummary;
+}
+
+/** Response result for `'apply-model-specs'`. */
+export interface EmbedApplyModelSpecsResult {
+  readonly applied: boolean;
+  readonly cachedOnAttachment: boolean;
+}
+
 /** Mapping from {@link EmbedRpcMethod} to request/result payload types. */
 export interface EmbedRpcMethodMap {
   'request-asset': {
@@ -386,6 +425,10 @@ export interface EmbedRpcMethodMap {
   'update-summary': {
     readonly params: EmbedUpdateSummaryParams;
     readonly result: EmbedUpdateSummaryResult;
+  };
+  'apply-model-specs': {
+    readonly params: EmbedApplyModelSpecsParams;
+    readonly result: EmbedApplyModelSpecsResult;
   };
 }
 

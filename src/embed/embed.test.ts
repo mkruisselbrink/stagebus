@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_EMBED_PRODUCTION_ORIGINS,
+  EMBED_DOMAIN_GROUPS,
   EMBED_PROTOCOL_VERSION,
   EmbedGuest,
   EmbedHost,
@@ -25,13 +26,17 @@ import {
   validateHostCatalogContext,
   wirelessIemTxKind,
   wirelessMicRxKind,
+  type EmbedApplyModelSpecsParams,
+  type EmbedDomainGroup,
   type EmbedIncomingMessageEvent,
   type EmbedInitPayload,
+  type EmbedModelContext,
   type EmbedWindowPostTarget,
   type EmbeddedDerivedExports,
   type EventDemandSummary,
   type HostCatalogContext,
 } from './index.js';
+import type { AcousticProfileSummary } from '../contracts/wss/types.js';
 import * as contractsOnly from './contracts.js';
 
 type MessageHandler = (event: EmbedIncomingMessageEvent) => void;
@@ -886,6 +891,316 @@ describe('EmbedHost & EmbedGuest MessageChannel protocol', () => {
     await expect(pendingBeforeDestroy).rejects.toMatchObject({
       name: 'EmbedRpcError',
       code: 'DISPOSED',
+    });
+  });
+
+  it('exposes EMBED_DOMAIN_GROUPS, validates sha256 & modelContext init payloads, and supports apply-model-specs RPC', async () => {
+    const groups: readonly EmbedDomainGroup[] = [
+      EMBED_DOMAIN_GROUPS.PA_SPEAKERS,
+      EMBED_DOMAIN_GROUPS.SUBWOOFERS,
+      EMBED_DOMAIN_GROUPS.STAGE_MONITORS,
+    ];
+    expect(groups).toEqual(['pa_speakers', 'subwoofers', 'stage_monitors']);
+    expect(contractsOnly.EMBED_DOMAIN_GROUPS).toEqual(EMBED_DOMAIN_GROUPS);
+
+    const sampleSummary: AcousticProfileSummary = {
+      summaryVersion: 1,
+      speakerId: 'spk-k12',
+      name: 'K12.2',
+      manufacturer: 'QSC',
+      category: 'point-source',
+      symmetry: 'quadrant',
+      dimensionsMeters: { width: 0.356, height: 0.602, depth: 0.35 },
+      nominalDispersionDeg: { horizontal: 75, vertical: 75 },
+      passbandHz: { low3dB: 50, high3dB: 20000 },
+      sensitivity1W1mDbSpl: 99,
+      maxContinuousSpl1mDb: 132,
+      onAxis: {
+        frequenciesHz: [50, 100, 1000, 10000],
+        magDb: [-3, 0, 0, -1],
+      },
+      horizontalPolar: [
+        { frequencyHz: 1000, anglesDeg: [-180, 0, 180], attenuationDb: [-24, 0, -24] },
+      ],
+      verticalPolar: [
+        { frequencyHz: 1000, anglesDeg: [-180, 0, 180], attenuationDb: [-24, 0, -24] },
+      ],
+    };
+
+    const validModelContext: EmbedModelContext = {
+      modelId: 'mod-k12',
+      modelName: 'K12.2',
+      manufacturer: 'QSC',
+      wssBuiltinSpeakerId: null,
+      canApplySpecs: true,
+      attachments: [
+        {
+          assetId: 'att-gll-1',
+          kind: 'speaker_gll',
+          filename: 'QSC_K12_2.gll',
+          mimeType: 'application/octet-stream',
+          byteLength: 2048,
+          sha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+        },
+      ],
+    };
+
+    // Valid model-scoped init message
+    expect(
+      validateEmbedMessage({
+        type: 'init',
+        protocolVersion: 1,
+        ...makeSampleInitPayload(),
+        scope: 'model',
+        modelContext: validModelContext,
+      }).valid,
+    ).toBe(true);
+
+    // Invalid scope, missing modelContext for scope='model', empty sha256, invalid modelContext fields
+    expect(
+      validateEmbedMessage({
+        type: 'init',
+        protocolVersion: 1,
+        ...makeSampleInitPayload(),
+        scope: 'global',
+      }).valid,
+    ).toBe(false);
+    expect(
+      validateEmbedMessage({
+        type: 'init',
+        protocolVersion: 1,
+        ...makeSampleInitPayload(),
+        scope: 'model',
+      }).valid,
+    ).toBe(false);
+    expect(
+      validateEmbedMessage({
+        type: 'init',
+        protocolVersion: 1,
+        ...makeSampleInitPayload(),
+        scope: 'model',
+        modelContext: { ...validModelContext, modelId: '', canApplySpecs: 'yes' },
+      }).valid,
+    ).toBe(false);
+    expect(
+      validateEmbedMessage({
+        type: 'init',
+        protocolVersion: 1,
+        ...makeSampleInitPayload(),
+        scope: 'model',
+        modelContext: {
+          ...validModelContext,
+          attachments: [
+            {
+              assetId: 'att-1',
+              kind: 'speaker_gll',
+              filename: 'bad.gll',
+              mimeType: 'application/octet-stream',
+              byteLength: 100,
+              sha256: '   ',
+            },
+          ],
+        },
+      }).valid,
+    ).toBe(false);
+
+    // Valid apply-model-specs RPC payload
+    const validApplyParams: EmbedApplyModelSpecsParams = {
+      modelId: 'mod-k12',
+      attachmentId: 'att-gll-1',
+      summary: sampleSummary,
+    };
+    expect(
+      validateEmbedMessage({
+        type: 'rpc-request',
+        requestId: 'r-apply-1',
+        method: 'apply-model-specs',
+        payload: validApplyParams,
+      }).valid,
+    ).toBe(true);
+
+    // Invalid & oversized apply-model-specs payloads
+    const invalidPayloads: unknown[] = [
+      { ...validApplyParams, modelId: '' },
+      { ...validApplyParams, attachmentId: '   ' },
+      { ...validApplyParams, summary: { ...sampleSummary, summaryVersion: 2 } },
+      { ...validApplyParams, summary: { ...sampleSummary, speakerId: '' } },
+      { ...validApplyParams, summary: { ...sampleSummary, name: '' } },
+      { ...validApplyParams, summary: { ...sampleSummary, manufacturer: '' } },
+      { ...validApplyParams, summary: { ...sampleSummary, category: 'line-array' } },
+      { ...validApplyParams, summary: { ...sampleSummary, symmetry: 'radial' } },
+      {
+        ...validApplyParams,
+        summary: { ...sampleSummary, dimensionsMeters: { width: 0, height: 0.5, depth: 0.5 } },
+      },
+      {
+        ...validApplyParams,
+        summary: { ...sampleSummary, nominalDispersionDeg: { horizontal: -5, vertical: 75 } },
+      },
+      {
+        ...validApplyParams,
+        summary: { ...sampleSummary, passbandHz: { low3dB: 1000, high3dB: 500 } },
+      },
+      {
+        ...validApplyParams,
+        summary: { ...sampleSummary, sensitivity1W1mDbSpl: Number.NaN },
+      },
+      {
+        ...validApplyParams,
+        summary: { ...sampleSummary, onAxis: { frequenciesHz: [100, 200], magDb: [0] } },
+      },
+      {
+        ...validApplyParams,
+        summary: { ...sampleSummary, onAxis: { frequenciesHz: [0, 200], magDb: [0, 0] } },
+      },
+      {
+        ...validApplyParams,
+        summary: {
+          ...sampleSummary,
+          onAxis: {
+            frequenciesHz: Array.from({ length: 4097 }, (_, i) => i + 1),
+            magDb: Array.from({ length: 4097 }, () => 0),
+          },
+        },
+      },
+      {
+        ...validApplyParams,
+        summary: {
+          ...sampleSummary,
+          horizontalPolar: [{ frequencyHz: 0, anglesDeg: [0], attenuationDb: [0] }],
+        },
+      },
+      {
+        ...validApplyParams,
+        summary: {
+          ...sampleSummary,
+          verticalPolar: [{ frequencyHz: 1000, anglesDeg: [-90, 0], attenuationDb: [0] }],
+        },
+      },
+      {
+        ...validApplyParams,
+        summary: {
+          ...sampleSummary,
+          horizontalPolar: Array.from({ length: 65 }, (_, i) => ({
+            frequencyHz: 100 + i,
+            anglesDeg: [0],
+            attenuationDb: [0],
+          })),
+        },
+      },
+      {
+        ...validApplyParams,
+        summary: {
+          ...sampleSummary,
+          verticalPolar: [
+            {
+              frequencyHz: 1000,
+              anglesDeg: Array.from({ length: 722 }, (_, i) => i),
+              attenuationDb: Array.from({ length: 722 }, () => 0),
+            },
+          ],
+        },
+      },
+    ];
+    for (const badPayload of invalidPayloads) {
+      expect(
+        validateEmbedMessage({
+          type: 'rpc-request',
+          requestId: 'r-bad',
+          method: 'apply-model-specs',
+          payload: badPayload,
+        }).valid,
+      ).toBe(false);
+    }
+
+    // End-to-end host <-> guest applyModelSpecs RPC & request-asset sha256
+    const { hostWin, guestWin, iframe } = createWindowBridge(
+      'https://manifest.mkrsound.com',
+      'https://speakersim.mkrsound.com',
+    );
+    const appliedCalls: EmbedApplyModelSpecsParams[] = [];
+
+    const host = new EmbedHost({
+      expectedOrigin: 'https://speakersim.mkrsound.com',
+      iframe,
+      window: hostWin,
+      getInitPayload: () => ({
+        ...makeSampleInitPayload(),
+        scope: 'model',
+        modelContext: validModelContext,
+      }),
+      onRequestAsset: async ({ assetId }) => ({
+        assetId,
+        filename: 'QSC_K12_2.gll',
+        mimeType: 'application/octet-stream',
+        bytes: new Uint8Array([1, 2, 3]).buffer,
+        sha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+      }),
+      onApplyModelSpecs: async (params) => {
+        appliedCalls.push(params);
+        return { applied: true, cachedOnAttachment: true };
+      },
+    });
+    cleanups.push(() => host.dispose());
+
+    let resolveInit!: () => void;
+    const initDone = new Promise<void>((resolve) => {
+      resolveInit = resolve;
+    });
+    const guest = new EmbedGuest({
+      appKind: 'speakersim',
+      window: guestWin,
+      onInit: (init) => {
+        expect(init.scope).toBe('model');
+        expect(init.modelContext?.modelId).toBe('mod-k12');
+        resolveInit();
+      },
+    });
+    cleanups.push(() => guest.destroy());
+
+    await initDone;
+    const fetchedAsset = await guest.requestAsset('att-gll-1');
+    expect(fetchedAsset.sha256).toBe(
+      'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+    );
+
+    const applyRes = await guest.applyModelSpecs(validApplyParams);
+    expect(applyRes).toEqual({ applied: true, cachedOnAttachment: true });
+    expect(appliedCalls).toEqual([validApplyParams]);
+
+    // Host without onApplyModelSpecs returns UNSUPPORTED_METHOD
+    const {
+      hostWin: hostWin2,
+      guestWin: guestWin2,
+      iframe: iframe2,
+    } = createWindowBridge('https://manifest.mkrsound.com', 'https://speakersim.mkrsound.com');
+    const hostNoHandler = new EmbedHost({
+      expectedOrigin: 'https://speakersim.mkrsound.com',
+      iframe: iframe2,
+      window: hostWin2,
+      getInitPayload: () => ({
+        ...makeSampleInitPayload(),
+        scope: 'model',
+        modelContext: validModelContext,
+      }),
+    });
+    cleanups.push(() => hostNoHandler.dispose());
+
+    let resolveInit2!: () => void;
+    const initDone2 = new Promise<void>((resolve) => {
+      resolveInit2 = resolve;
+    });
+    const guest2 = new EmbedGuest({
+      appKind: 'speakersim',
+      window: guestWin2,
+      onInit: () => resolveInit2(),
+    });
+    cleanups.push(() => guest2.destroy());
+
+    await initDone2;
+    await expect(guest2.applyModelSpecs(validApplyParams)).rejects.toMatchObject({
+      name: 'EmbedRpcError',
+      code: 'UNSUPPORTED_METHOD',
     });
   });
 });

@@ -42,6 +42,11 @@ export class IdbRepository implements SnapshotRepository {
     oldVersion: number,
     newVersion: number | null,
   ) => void;
+  private readonly onUpgradeHook?: (
+    db: IDBDatabase | IdbDatabaseLike,
+    oldVersion: number,
+    transaction: IDBTransaction | null,
+  ) => void;
   private readonly onBlockedHook?: () => void;
   private readonly onErrorHook?: (error: StoragePersistenceError) => void;
 
@@ -60,6 +65,7 @@ export class IdbRepository implements SnapshotRepository {
     this.hasCustomFactory = Object.prototype.hasOwnProperty.call(config, 'indexedDbFactory');
     this.customFactory = config.indexedDbFactory;
     this.migrateHook = config.migrate;
+    this.onUpgradeHook = config.onUpgrade;
     this.onBlockedHook = config.onBlocked;
     this.onErrorHook = config.onError;
 
@@ -152,26 +158,42 @@ export class IdbRepository implements SnapshotRepository {
       try {
         const req = currentIdb.open(this.dbName, this.dbVersion);
         req.onupgradeneeded = (ev) => {
-          const db = req.result;
-          for (const storeName of this.storeNames) {
-            if (!db.objectStoreNames.contains(storeName)) {
-              const kp = this.getStoreKeyPath(storeName);
-              if (kp !== null) {
-                db.createObjectStore(storeName, { keyPath: kp });
-              } else {
-                db.createObjectStore(storeName);
+          try {
+            const db = req.result;
+            for (const storeName of this.storeNames) {
+              if (!db.objectStoreNames.contains(storeName)) {
+                const kp = this.getStoreKeyPath(storeName);
+                if (kp !== null) {
+                  db.createObjectStore(storeName, { keyPath: kp });
+                } else {
+                  db.createObjectStore(storeName);
+                }
               }
             }
-          }
-          if (this.migrateHook) {
             const versionEv = ev as
-              { readonly oldVersion?: number; readonly newVersion?: number | null } | undefined;
+              | {
+                  readonly oldVersion?: number;
+                  readonly newVersion?: number | null;
+                  readonly target?: { readonly transaction?: IDBTransaction | null } | null;
+                }
+              | undefined;
             const oldVersion = typeof versionEv?.oldVersion === 'number' ? versionEv.oldVersion : 0;
             const newVersion =
               versionEv && 'newVersion' in versionEv
                 ? (versionEv.newVersion ?? null)
                 : this.dbVersion;
-            this.migrateHook(db, oldVersion, newVersion);
+            const transaction = versionEv?.target?.transaction ?? req.transaction ?? null;
+            this.migrateHook?.(db, oldVersion, newVersion);
+            this.onUpgradeHook?.(db, oldVersion, transaction);
+          } catch (err) {
+            try {
+              req.transaction?.abort();
+            } catch {
+              // Ignore abort errors when transaction is already inactive
+            }
+            failOpen(
+              toStoragePersistenceError(err, `Failed to upgrade IndexedDB "${this.dbName}"`),
+            );
           }
         };
         req.onsuccess = () => {

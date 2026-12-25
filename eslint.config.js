@@ -171,6 +171,45 @@ export default createSbusEslintConfig({
       ],
       disallowPackages: LIT_PACKAGE_BANS,
     },
+    // Zero-DOM session subpath: ban lit, audio subpaths, UI/tooling, and src/session/browser/
+    {
+      from: ['src/session/'],
+      exceptFrom: ['src/session/browser/**'],
+      disallowResolved: [
+        ...AUDIO_SUBPATH_BANS,
+        ...TOOLING_SUBPATH_BANS,
+        {
+          prefix: 'src/ui/',
+          message: 'Generic zero-DOM subpaths must not import UI subpaths.',
+        },
+        {
+          prefix: 'src/define/',
+          message: 'Generic zero-DOM subpaths must not import custom-element definition modules.',
+        },
+        {
+          prefix: 'src/session/browser/',
+          message: 'Zero-DOM src/session/ modules must not import src/session/browser/.',
+        },
+      ],
+      disallowPackages: LIT_PACKAGE_BANS,
+    },
+    // Browser session subpath: ban lit, audio subpaths, UI/tooling
+    {
+      from: ['src/session/browser/'],
+      disallowResolved: [
+        ...AUDIO_SUBPATH_BANS,
+        ...TOOLING_SUBPATH_BANS,
+        {
+          prefix: 'src/ui/',
+          message: 'Browser session modules must not import UI subpaths.',
+        },
+        {
+          prefix: 'src/define/',
+          message: 'Browser session modules must not import custom-element definition modules.',
+        },
+      ],
+      disallowPackages: LIT_PACKAGE_BANS,
+    },
     // Service Worker core must not import pwa/client
     {
       from: ['src/pwa/sw/'],
@@ -250,6 +289,7 @@ export default createSbusEslintConfig({
       from: [
         'src/utils/',
         'src/state/',
+        'src/session/',
         'src/pwa/client/',
         'src/pwa/sw/',
         'src/ui/',
@@ -285,8 +325,10 @@ export default createSbusEslintConfig({
       'src/embed/vocabulary.ts',
       'src/embed/svg-safety.ts',
       'src/embed/validate.ts',
+      'src/embed/validate-model-specs.ts',
       'src/embed/origin.ts',
       'src/embed/contracts.ts',
+      'src/session/**/*.ts',
       'src/state/reactive-undo-store.ts',
       'src/state/debounced-autosave.ts',
       'src/state/idb/**',
@@ -295,6 +337,7 @@ export default createSbusEslintConfig({
       'src/utils/time.ts',
       'src/utils/units.ts',
     ],
+    ignores: ['src/session/browser/**'],
     workerFiles: ['src/pwa/sw/**'],
   },
   bannedFilenamePatterns: true,

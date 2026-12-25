@@ -465,4 +465,238 @@ describe('IdbRepository', () => {
     await expect(lenientRepo.getAll('items')).resolves.toEqual([]);
     expect(lenientReported).toHaveLength(2);
   });
+
+  it('invokes onUpgrade(db, oldVersion, transaction) across version bumps, preserves/deletes stores, and creates indexes', async () => {
+    const stores = new Map<
+      string,
+      { keyPath: string | null; indexes: string[]; data: Map<string, unknown> }
+    >();
+    let currentDbVersion = 0;
+
+    const createUpgradeDb = () => {
+      const upgradeTx = {
+        aborted: false,
+        abort: () => {
+          upgradeTx.aborted = true;
+        },
+        objectStore: (name: string) => {
+          const s = stores.get(name);
+          if (!s) throw new Error(`Missing store ${name}`);
+          return {
+            createIndex: (indexName: string) => {
+              s.indexes.push(indexName);
+            },
+          };
+        },
+      };
+
+      const db = {
+        objectStoreNames: {
+          contains: (name: string) => stores.has(name),
+        },
+        createObjectStore: (name: string, options?: { keyPath?: string | null }) => {
+          const entry = {
+            keyPath: options?.keyPath ?? null,
+            indexes: [] as string[],
+            data: new Map<string, unknown>(),
+          };
+          stores.set(name, entry);
+          return {
+            createIndex: (indexName: string) => {
+              entry.indexes.push(indexName);
+            },
+          };
+        },
+        deleteObjectStore: (name: string) => {
+          stores.delete(name);
+        },
+        transaction: () => ({
+          oncomplete: null as (() => void) | null,
+          commit: function () {
+            queueMicrotask(() => this.oncomplete?.());
+          },
+          objectStore: (name: string) => {
+            const s = stores.get(name)!;
+            return {
+              put: (record: Record<string, unknown>) => {
+                s.data.set(String(record[s.keyPath ?? 'id']), record);
+              },
+              get: (key: string) => {
+                const req: { result?: unknown; onsuccess?: (() => void) | null } = {};
+                queueMicrotask(() => {
+                  req.result = s.data.get(key);
+                  req.onsuccess?.();
+                });
+                return req;
+              },
+            };
+          },
+        }),
+        close: () => {},
+        onclose: null,
+        onversionchange: null,
+      };
+
+      return { db, upgradeTx };
+    };
+
+    const factory: IdbFactoryLike = {
+      open: (_name, version = 1) => {
+        const { db, upgradeTx } = createUpgradeDb();
+        const req: {
+          result: typeof db;
+          transaction: typeof upgradeTx | null;
+          onupgradeneeded?: ((ev: unknown) => void) | null;
+          onsuccess?: (() => void) | null;
+        } = {
+          result: db,
+          transaction: upgradeTx,
+        };
+        queueMicrotask(() => {
+          const oldVersion = currentDbVersion;
+          if (version > oldVersion) {
+            currentDbVersion = version;
+            req.onupgradeneeded?.({
+              oldVersion,
+              newVersion: version,
+              target: { transaction: upgradeTx },
+            });
+          }
+          if (!upgradeTx.aborted) {
+            req.onsuccess?.();
+          }
+        });
+        return req as unknown as IDBOpenDBRequest;
+      },
+    };
+
+    const v1Repo = new IdbRepository({
+      dbName: 'upgrade-test',
+      dbVersion: 1,
+      stores: ['items', 'legacy_cache'],
+      indexedDbFactory: factory,
+    });
+    await v1Repo.put('items', { id: 'i1', label: 'Keep' });
+    await v1Repo.put('legacy_cache', { id: 'c1', label: 'Retire' });
+    expect(stores.has('legacy_cache')).toBe(true);
+
+    const onUpgradeCalls: Array<{ oldVersion: number; hasTx: boolean }> = [];
+    const v2Repo = new IdbRepository({
+      dbName: 'upgrade-test',
+      dbVersion: 2,
+      stores: ['items', 'audit_log'],
+      indexedDbFactory: factory,
+      onUpgrade: (db, oldVersion, transaction) => {
+        onUpgradeCalls.push({ oldVersion, hasTx: transaction !== null });
+        if (oldVersion < 2 && db.objectStoreNames.contains('legacy_cache')) {
+          db.deleteObjectStore?.('legacy_cache');
+        }
+        const txStore = transaction?.objectStore('items') as
+          { createIndex?: (name: string, keyPath: string) => void } | undefined;
+        txStore?.createIndex?.('by_label', 'label');
+      },
+    });
+
+    expect(await v2Repo.get('items', 'i1')).toEqual({ id: 'i1', label: 'Keep' });
+    expect(onUpgradeCalls).toEqual([{ oldVersion: 1, hasTx: true }]);
+    expect(stores.has('items')).toBe(true);
+    expect(stores.has('audit_log')).toBe(true);
+    expect(stores.has('legacy_cache')).toBe(false);
+    expect(stores.get('items')?.indexes).toEqual(['by_label']);
+  });
+
+  it('aborts transaction and routes through onError/failOpen when onUpgrade throws synchronously', async () => {
+    let abortedCount = 0;
+    const failingUpgradeFactory: IdbFactoryLike = {
+      open: () => {
+        const upgradeTx = {
+          abort: () => {
+            abortedCount += 1;
+          },
+        };
+        const db = {
+          objectStoreNames: { contains: () => false },
+          createObjectStore: () => ({}),
+          transaction: () => ({}),
+          close: () => {},
+        };
+        const req: {
+          result: typeof db;
+          transaction: typeof upgradeTx;
+          onupgradeneeded?: ((ev: unknown) => void) | null;
+          onsuccess?: (() => void) | null;
+        } = {
+          result: db,
+          transaction: upgradeTx,
+        };
+        queueMicrotask(() => {
+          req.onupgradeneeded?.({
+            oldVersion: 0,
+            newVersion: 1,
+            target: { transaction: upgradeTx },
+          });
+        });
+        return req as unknown as IDBOpenDBRequest;
+      },
+    };
+
+    const strictErrors: StoragePersistenceError[] = [];
+    const strictRepo = new IdbRepository({
+      dbName: 'upgrade-fail-strict',
+      dbVersion: 1,
+      storeNames: ['items'],
+      fallbackMode: 'error',
+      indexedDbFactory: failingUpgradeFactory,
+      onUpgrade: () => {
+        throw new Error('Schema migration exploded');
+      },
+      onError: (err) => strictErrors.push(err),
+    });
+
+    await expect(strictRepo.put('items', { id: '1' })).rejects.toThrow(/Schema migration exploded/);
+    expect(abortedCount).toBe(1);
+    expect(strictErrors).toHaveLength(1);
+
+    const memErrors: StoragePersistenceError[] = [];
+    const memRepo = new IdbRepository({
+      dbName: 'upgrade-fail-mem',
+      dbVersion: 1,
+      storeNames: ['items'],
+      fallbackMode: 'memory',
+      indexedDbFactory: failingUpgradeFactory,
+      onUpgrade: () => {
+        throw new Error('Upgrade fallback');
+      },
+      onError: (err) => memErrors.push(err),
+    });
+
+    await memRepo.put('items', { id: '1', ok: true });
+    expect(memRepo.isUsingMemoryFallback).toBe(true);
+    expect(abortedCount).toBe(2);
+    expect(memErrors).toHaveLength(1);
+    expect(await memRepo.get('items', '1')).toEqual({ id: '1', ok: true });
+  });
+
+  it('maintains full InMemorySnapshotRepository parity with IdbRepository CRUD methods', async () => {
+    const mem = new InMemorySnapshotRepository({
+      stores: ['docs', { name: 'kv', keyPath: null }],
+    });
+    expect(mem.isUsingMemoryFallback).toBe(true);
+    expect(mem.storeNames).toEqual(['docs', 'kv']);
+
+    await mem.putMany('docs', [
+      { id: 'd1', n: 1 },
+      { id: 'd2', n: 2 },
+    ]);
+    await mem.put('kv', { v: 1 }, 'k1');
+    expect(await mem.getAllKeys('docs')).toEqual(['d1', 'd2']);
+    expect(await mem.getAllKeys('kv')).toEqual(['k1']);
+
+    await mem.clearAll(['kv']);
+    expect(await mem.getAllKeys('kv')).toEqual([]);
+    expect(await mem.getAllKeys('docs')).toEqual(['d1', 'd2']);
+
+    await mem.clearAll();
+    expect(await mem.getAllKeys('docs')).toEqual([]);
+  });
 });

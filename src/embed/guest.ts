@@ -21,6 +21,8 @@ import {
   EmbedRpcError,
   SUPPORTED_EMBED_PROTOCOL_VERSIONS,
   type EmbedAppKind,
+  type EmbedApplyModelSpecsParams,
+  type EmbedApplyModelSpecsResult,
   type EmbedGuestPortMessage,
   type EmbedInitMessage,
   type EmbedReadyMessage,
@@ -189,6 +191,11 @@ export class EmbedGuest {
   /** Refreshes the host's stored summary and derived exports without modifying document JSON. */
   updateSummary(params: EmbedUpdateSummaryParams): Promise<EmbedUpdateSummaryResult> {
     return this.callRpc('update-summary', params);
+  }
+
+  /** Pushes derived acoustic specifications back to a host equipment catalog model. */
+  applyModelSpecs(params: EmbedApplyModelSpecsParams): Promise<EmbedApplyModelSpecsResult> {
+    return this.callRpc('apply-model-specs', params);
   }
 
   /** Tears down listeners, closes the `MessagePort`, and rejects pending RPCs. */

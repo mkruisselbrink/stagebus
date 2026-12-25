@@ -14,6 +14,8 @@ import { normalizeEmbedOrigin } from './origin.js';
 import {
   EMBED_PROTOCOL_VERSION,
   EmbedRpcError,
+  type EmbedApplyModelSpecsParams,
+  type EmbedApplyModelSpecsResult,
   type EmbedHostPortMessage,
   type EmbedInitMessage,
   type EmbedInitPayload,
@@ -68,6 +70,9 @@ export interface EmbedHostHandlers {
   readonly onUpdateSummary?: (
     params: EmbedUpdateSummaryParams,
   ) => Promise<EmbedUpdateSummaryResult>;
+  readonly onApplyModelSpecs?: (
+    params: EmbedApplyModelSpecsParams,
+  ) => Promise<EmbedApplyModelSpecsResult>;
   readonly onDirtyChanged?: (dirty: boolean) => void;
   readonly onToggleFullscreen?: () => void;
   readonly onConnected?: (ready: EmbedReadyMessage) => void;
@@ -402,6 +407,12 @@ export class EmbedHost {
           throw new EmbedRpcError('UNSUPPORTED_METHOD', 'Host does not handle update-summary.');
         }
         return this.handlers.onUpdateSummary(payload as EmbedUpdateSummaryParams);
+      }
+      case 'apply-model-specs': {
+        if (!this.handlers.onApplyModelSpecs) {
+          throw new EmbedRpcError('UNSUPPORTED_METHOD', 'Host does not handle apply-model-specs.');
+        }
+        return this.handlers.onApplyModelSpecs(payload as EmbedApplyModelSpecsParams);
       }
     }
   }

@@ -11,6 +11,7 @@ import type { StoragePersistenceError } from './errors.js';
 export interface IdbDatabaseLike {
   readonly objectStoreNames: { contains(name: string): boolean };
   createObjectStore(name: string, options?: { keyPath?: string | string[] | null }): unknown;
+  deleteObjectStore?(name: string): void;
   transaction(
     storeNames: string | string[],
     mode?: IDBTransactionMode,
@@ -81,6 +82,16 @@ export interface IdbRepositoryConfig {
     db: IDBDatabase | IdbDatabaseLike,
     oldVersion: number,
     newVersion: number | null,
+  ) => void;
+  /**
+   * Optional synchronous lifecycle hook executed inside `onupgradeneeded` after
+   * configured object stores are created. Intended for creating/deleting stores and
+   * indexes only (never async work). `transaction` may be `null` in minimal mock factories.
+   */
+  readonly onUpgrade?: (
+    db: IDBDatabase | IdbDatabaseLike,
+    oldVersion: number,
+    transaction: IDBTransaction | null,
   ) => void;
   /** Optional callback invoked when an `open()` request is blocked by another open connection. */
   readonly onBlocked?: () => void;
