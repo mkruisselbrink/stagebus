@@ -80,6 +80,7 @@ function blade(x: number, y: number, w: number, h: number, gender: ConnectorGend
 
 const HEX_LARGE = 'M12 3.2 L19.6 7.6 V16.4 L12 20.8 L4.4 16.4 V7.6 Z';
 const HEX_SMALL = 'M12 4.8 L18.2 8.4 V15.6 L12 19.2 L5.8 15.6 V8.4 Z';
+const NEMA_DUPLEX_FACE = 'M6.7 4.5 H17.3 A9.2 9.2 0 0 1 17.3 19.5 H6.7 A9.2 9.2 0 0 1 6.7 4.5 Z';
 
 function buildPhonePlug(kind: 'ts-6.35' | 'trs-6.35' | 'trs-3.5' | 'trs-3.5-lock'): string {
   const isMini = kind === 'trs-3.5' || kind === 'trs-3.5-lock';
@@ -356,7 +357,7 @@ const GLYPH_BUILDERS: Readonly<Record<ConnectorIconArchetype, GlyphBuilder>> = {
 
   'nema-5-15': ({ gender }) =>
     [
-      '<circle cx="12" cy="12" r="9.1" fill="none" stroke="currentColor" stroke-width="1.5" />',
+      `<path d="${NEMA_DUPLEX_FACE}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />`,
       blade(7.8, 6.8, 1.9, 5.2, gender),
       blade(14.3, 6.8, 1.9, 5.2, gender),
       gender === 'male'
@@ -366,7 +367,7 @@ const GLYPH_BUILDERS: Readonly<Record<ConnectorIconArchetype, GlyphBuilder>> = {
 
   'nema-5-20': ({ gender }) =>
     [
-      '<circle cx="12" cy="12" r="9.1" fill="none" stroke="currentColor" stroke-width="1.5" />',
+      `<path d="${NEMA_DUPLEX_FACE}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />`,
       gender === 'male'
         ? '<path d="M6.2 9.4 H9.5 M8.5 7 V11.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />'
         : '<path d="M5.8 9.4 H9.4 M8.4 6.9 V11.9" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" />',
