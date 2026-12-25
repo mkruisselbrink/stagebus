@@ -159,12 +159,21 @@ function buildPowerconRound(
 
 function buildPowerconTrue1(gender: ConnectorGender, monochrome: boolean): string {
   const accent = monochrome ? 'currentColor' : 'var(--sbus-conn-powercon-true1, #eab308)';
+  const pe =
+    gender === 'male'
+      ? '<rect x="10.2" y="7.5" width="3.6" height="2" rx="0.6" fill="currentColor" />'
+      : '<rect x="10.2" y="7.5" width="3.6" height="2" rx="0.6" fill="none" stroke="currentColor" stroke-width="1.2" />';
   return [
-    '<path d="M5 5.5 H19 V15.2 L16 18.5 H8 L5 15.2 Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />',
-    `<line x1="9" y1="5.5" x2="15" y2="5.5" stroke="${accent}" stroke-width="2.4" stroke-linecap="round" />`,
-    blade(7.1, 9.2, 1.8, 4.6, gender),
-    blade(11.1, 10.6, 1.8, 4.8, gender),
-    blade(15.1, 9.2, 1.8, 4.6, gender),
+    // Circular twist-lock housing with yellow locking collar accent and side bayonet wings
+    `<circle cx="12" cy="12" r="9.2" fill="none" stroke="${accent}" stroke-width="1.8" />`,
+    `<line x1="2.2" y1="10.5" x2="2.2" y2="13.5" stroke="${accent}" stroke-width="1.8" stroke-linecap="round" />`,
+    `<line x1="21.8" y1="10.5" x2="21.8" y2="13.5" stroke="${accent}" stroke-width="1.8" stroke-linecap="round" />`,
+    // Inner circular contact chamber with top polarization keyway
+    '<circle cx="12" cy="12" r="6.2" fill="none" stroke="currentColor" stroke-width="1.25" />',
+    // PE (top) + L / N (bottom-left / bottom-right)
+    pe,
+    pin(9.3, 14.3, 1.35, gender, 1.2),
+    pin(14.7, 14.3, 1.35, gender, 1.2),
   ].join('');
 }
 
