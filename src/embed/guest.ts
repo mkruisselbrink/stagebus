@@ -23,6 +23,8 @@ import {
   type EmbedAppKind,
   type EmbedApplyModelSpecsParams,
   type EmbedApplyModelSpecsResult,
+  type EmbedDocumentActionType,
+  type EmbedDocumentsUpdatedMessage,
   type EmbedGuestPortMessage,
   type EmbedInitMessage,
   type EmbedReadyMessage,
@@ -58,6 +60,7 @@ export interface EmbedGuestHandlers {
   }) => void;
   readonly onRequestSave?: () => void;
   readonly onRequestPrint?: () => void;
+  readonly onDocumentsUpdated?: (payload: EmbedDocumentsUpdatedMessage) => void;
   readonly onOriginRejected?: (origin: string) => void;
   readonly onError?: (error: unknown) => void;
 }
@@ -66,6 +69,8 @@ export interface EmbedGuestHandlers {
 export interface EmbedGuestOptions extends EmbedGuestHandlers {
   readonly appKind: EmbedAppKind;
   readonly appVersion?: string;
+  /** True when this guest renders an in-embed document switcher and handles `documents-updated`. */
+  readonly supportsDocumentSwitching?: boolean;
   /** Explicit allowlist of permitted host origins (defaults to `DEFAULT_EMBED_PRODUCTION_ORIGINS`). */
   readonly allowedHostOrigins?: readonly string[];
   /** Permit `http(s)://localhost:*` and `127.0.0.1:*` host origins (dev only; defaults to `false`). */
@@ -103,6 +108,7 @@ function resolveDefaultGuestWindow(): EmbedGuestWindowTarget | undefined {
 export class EmbedGuest {
   private readonly appKind: EmbedAppKind;
   private readonly appVersion: string | undefined;
+  private readonly supportsDocumentSwitching: boolean;
   private readonly allowedHostOrigins: readonly string[];
   private readonly allowLocalhost: boolean;
   private readonly readyTargetOrigin: string;
@@ -121,6 +127,7 @@ export class EmbedGuest {
   constructor(options: EmbedGuestOptions) {
     this.appKind = options.appKind;
     this.appVersion = options.appVersion;
+    this.supportsDocumentSwitching = options.supportsDocumentSwitching ?? false;
     this.allowedHostOrigins = options.allowedHostOrigins ?? DEFAULT_EMBED_PRODUCTION_ORIGINS;
     this.allowLocalhost = options.allowLocalhost ?? false;
     this.readyTargetOrigin = options.readyTargetOrigin ?? '*';
@@ -157,6 +164,7 @@ export class EmbedGuest {
         supportedProtocolVersions: [...SUPPORTED_EMBED_PROTOCOL_VERSIONS],
         appKind: this.appKind,
         ...(this.appVersion ? { appVersion: this.appVersion } : {}),
+        ...(this.supportsDocumentSwitching ? { supportsDocumentSwitching: true } : {}),
       };
       parent.postMessage(readyMsg, this.readyTargetOrigin);
     }
@@ -170,6 +178,22 @@ export class EmbedGuest {
   /** Requests the host to toggle fullscreen presentation of the embedded frame. */
   toggleFullscreen(): boolean {
     return this.postToHost({ type: 'toggle-fullscreen' });
+  }
+
+  /** Requests the host to select, create, rename, or delete an embedded sibling document. */
+  requestDocumentAction(action: EmbedDocumentActionType, documentId?: string): boolean {
+    const trimmedId = documentId?.trim();
+    if (action === 'select' && !trimmedId) {
+      return false;
+    }
+    if (documentId !== undefined && !trimmedId) {
+      return false;
+    }
+    return this.postToHost({
+      type: 'document-action',
+      action,
+      ...(trimmedId ? { documentId: trimmedId } : {}),
+    });
   }
 
   /** Requests a binary asset (e.g. underlay image or speaker file) from the host. */
@@ -366,6 +390,13 @@ export class EmbedGuest {
       case 'request-print':
         this.handlers.onRequestPrint?.();
         return;
+      case 'documents-updated': {
+        const parsed = validateEmbedMessage(data);
+        if (parsed.valid && parsed.value.type === 'documents-updated') {
+          this.handlers.onDocumentsUpdated?.(parsed.value);
+        }
+        return;
+      }
       default:
         // Forward-compatible tolerance: ignore unrecognized message types within protocol v1.
         return;

@@ -278,6 +278,16 @@ export interface StoredSummaryMeta {
   readonly summarySha256: string;
 }
 
+/** Lightweight sibling document summary pushed from host to embedded guest. */
+export interface HostDocumentDescriptor {
+  readonly id: string;
+  readonly label: string;
+  readonly revision: number;
+}
+
+/** Guest-to-host document management intent action. */
+export type EmbedDocumentActionType = 'select' | 'create' | 'rename' | 'delete';
+
 /** Event readiness summary returned by the host after persistence RPCs. */
 export interface EmbedReadinessStatus {
   readonly isReady: boolean;
@@ -291,6 +301,8 @@ export interface EmbedReadyMessage {
   readonly supportedProtocolVersions: readonly number[];
   readonly appKind: EmbedAppKind;
   readonly appVersion?: string;
+  /** True when this guest renders an in-embed document switcher and handles `documents-updated`. */
+  readonly supportsDocumentSwitching?: boolean;
 }
 
 /** Host initialization payload sent alongside the transferred `MessagePort`. */
@@ -307,6 +319,8 @@ export interface EmbedInitPayload {
   readonly companionDocuments?: readonly CompanionDocumentDescriptor[];
   readonly scope?: 'event' | 'model';
   readonly modelContext?: EmbedModelContext;
+  readonly siblingDocuments?: readonly HostDocumentDescriptor[];
+  readonly canManageDocuments?: boolean;
 }
 
 /** Initialization message sent by the host to establish the `MessagePort` channel. */
@@ -461,6 +475,14 @@ export interface EmbedRequestPrintMessage {
   readonly type: 'request-print';
 }
 
+/** Host-to-guest live document list / active selection / permission update. */
+export interface EmbedDocumentsUpdatedMessage {
+  readonly type: 'documents-updated';
+  readonly activeDocumentId: string;
+  readonly documents: readonly HostDocumentDescriptor[];
+  readonly canManageDocuments: boolean;
+}
+
 /** Guest-to-host `dirty-changed` notification message. */
 export interface EmbedDirtyChangedMessage {
   readonly type: 'dirty-changed';
@@ -470,6 +492,13 @@ export interface EmbedDirtyChangedMessage {
 /** Guest-to-host `toggle-fullscreen` command message. */
 export interface EmbedToggleFullscreenMessage {
   readonly type: 'toggle-fullscreen';
+}
+
+/** Guest-to-host intent requesting StageManifest to select, create, rename, or delete a document. */
+export interface EmbedDocumentActionMessage {
+  readonly type: 'document-action';
+  readonly action: EmbedDocumentActionType;
+  readonly documentId?: string;
 }
 
 /** Guest-to-host RPC request envelope over `MessagePort`. */
@@ -502,11 +531,15 @@ export type EmbedHostPortMessage =
   | EmbedImportDocumentMessage
   | EmbedRequestSaveMessage
   | EmbedRequestPrintMessage
+  | EmbedDocumentsUpdatedMessage
   | EmbedRpcResponseMessage;
 
 /** Union of all messages sent from guest to host over the `MessagePort`. */
 export type EmbedGuestPortMessage =
-  EmbedDirtyChangedMessage | EmbedToggleFullscreenMessage | EmbedRpcRequestMessage;
+  | EmbedDirtyChangedMessage
+  | EmbedToggleFullscreenMessage
+  | EmbedDocumentActionMessage
+  | EmbedRpcRequestMessage;
 
 /** Union of all defined `stagebus/embed` protocol messages. */
 export type EmbedProtocolMessage =

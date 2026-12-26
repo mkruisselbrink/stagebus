@@ -27,14 +27,18 @@ import {
   wirelessIemTxKind,
   wirelessMicRxKind,
   type EmbedApplyModelSpecsParams,
+  type EmbedDocumentActionMessage,
+  type EmbedDocumentsUpdatedMessage,
   type EmbedDomainGroup,
   type EmbedIncomingMessageEvent,
   type EmbedInitPayload,
   type EmbedModelContext,
+  type EmbedReadyMessage,
   type EmbedWindowPostTarget,
   type EmbeddedDerivedExports,
   type EventDemandSummary,
   type HostCatalogContext,
+  type HostDocumentDescriptor,
 } from './index.js';
 import type { AcousticProfileSummary } from '../contracts/wss/types.js';
 import * as contractsOnly from './contracts.js';
@@ -1202,5 +1206,524 @@ describe('EmbedHost & EmbedGuest MessageChannel protocol', () => {
       name: 'EmbedRpcError',
       code: 'UNSUPPORTED_METHOD',
     });
+  });
+
+  it('validates v1 document-switching fields, preserves legacy v1 compatibility, and rejects invalid payloads', () => {
+    const sampleDocs: readonly HostDocumentDescriptor[] = [
+      { id: 'doc-1', label: 'Main Stage', revision: 3 },
+      { id: 'doc-2', label: 'Acoustic B', revision: 0 },
+    ];
+
+    // Legacy v1 ready and init without document-switching fields stay valid
+    expect(
+      validateEmbedMessage({
+        type: 'ready',
+        protocolVersion: 1,
+        supportedProtocolVersions: [1],
+        appKind: 'stageplot',
+      }).valid,
+    ).toBe(true);
+    expect(
+      validateEmbedMessage({
+        type: 'init',
+        protocolVersion: 1,
+        ...makeSampleInitPayload(),
+      }).valid,
+    ).toBe(true);
+
+    // supportsDocumentSwitching on ready
+    expect(
+      validateEmbedMessage({
+        type: 'ready',
+        protocolVersion: 1,
+        supportedProtocolVersions: [1],
+        appKind: 'speakersim',
+        supportsDocumentSwitching: true,
+      }).valid,
+    ).toBe(true);
+    expect(
+      validateEmbedMessage({
+        type: 'ready',
+        protocolVersion: 1,
+        supportedProtocolVersions: [1],
+        appKind: 'speakersim',
+        supportsDocumentSwitching: 'yes',
+      }).valid,
+    ).toBe(false);
+
+    // siblingDocuments & canManageDocuments on init
+    expect(
+      validateEmbedMessage({
+        type: 'init',
+        protocolVersion: 1,
+        ...makeSampleInitPayload(),
+        siblingDocuments: sampleDocs,
+        canManageDocuments: true,
+      }).valid,
+    ).toBe(true);
+
+    const invalidInitCases: ReadonlyArray<Record<string, unknown>> = [
+      { canManageDocuments: 'true' },
+      { siblingDocuments: 'not-an-array' },
+      { siblingDocuments: [null] },
+      { siblingDocuments: [{ id: '', label: 'Main', revision: 1 }] },
+      { siblingDocuments: [{ id: '   ', label: 'Main', revision: 1 }] },
+      { siblingDocuments: [{ id: 'doc-1', label: '', revision: 1 }] },
+      { siblingDocuments: [{ id: 'doc-1', label: '   ', revision: 1 }] },
+      { siblingDocuments: [{ id: 'doc-1', label: 'Main', revision: -1 }] },
+      { siblingDocuments: [{ id: 'doc-1', label: 'Main', revision: 1.5 }] },
+      { siblingDocuments: [{ id: 'doc-1', label: 'Main', revision: '1' }] },
+    ];
+    for (const extra of invalidInitCases) {
+      expect(
+        validateEmbedMessage({
+          type: 'init',
+          protocolVersion: 1,
+          ...makeSampleInitPayload(),
+          ...extra,
+        }).valid,
+      ).toBe(false);
+    }
+
+    // documents-updated validation
+    const validUpdated: EmbedDocumentsUpdatedMessage = {
+      type: 'documents-updated',
+      activeDocumentId: 'doc-1',
+      documents: sampleDocs,
+      canManageDocuments: false,
+    };
+    expect(validateEmbedMessage(validUpdated).valid).toBe(true);
+
+    const invalidUpdatedCases: ReadonlyArray<Record<string, unknown>> = [
+      { ...validUpdated, activeDocumentId: '' },
+      { ...validUpdated, activeDocumentId: '   ' },
+      { ...validUpdated, canManageDocuments: 1 },
+      { ...validUpdated, documents: 'bad' },
+      { ...validUpdated, documents: [{ id: 'doc-1', label: 'Main', revision: -2 }] },
+      { ...validUpdated, documents: [{ id: '', label: 'Main', revision: 0 }] },
+      { ...validUpdated, documents: [{ id: 'doc-1', label: '', revision: 0 }] },
+    ];
+    for (const msg of invalidUpdatedCases) {
+      expect(validateEmbedMessage(msg).valid).toBe(false);
+    }
+
+    // document-action validation
+    const validActions: readonly EmbedDocumentActionMessage[] = [
+      { type: 'document-action', action: 'select', documentId: 'doc-2' },
+      { type: 'document-action', action: 'create' },
+      { type: 'document-action', action: 'rename' },
+      { type: 'document-action', action: 'rename', documentId: 'doc-1' },
+      { type: 'document-action', action: 'delete', documentId: 'doc-2' },
+    ];
+    for (const msg of validActions) {
+      expect(validateEmbedMessage(msg).valid).toBe(true);
+    }
+
+    const invalidActions: ReadonlyArray<Record<string, unknown>> = [
+      { type: 'document-action', action: 'select' },
+      { type: 'document-action', action: 'select', documentId: '' },
+      { type: 'document-action', action: 'select', documentId: '   ' },
+      { type: 'document-action', action: 'duplicate', documentId: 'doc-1' },
+      { type: 'document-action', action: 'rename', documentId: '' },
+      { type: 'document-action', action: 'delete', documentId: '  ' },
+    ];
+    for (const msg of invalidActions) {
+      expect(validateEmbedMessage(msg).valid).toBe(false);
+    }
+  });
+
+  it('propagates supportsDocumentSwitching, siblingDocuments, documents-updated, and document-action over MessageChannel', async () => {
+    const { hostWin, guestWin, iframe } = createWindowBridge(
+      'https://manifest.mkrsound.com',
+      'https://stageplot.mkrsound.com',
+    );
+
+    const initialDocs: readonly HostDocumentDescriptor[] = [
+      { id: 'doc-1', label: 'Main Stage', revision: 3 },
+      { id: 'doc-2', label: 'B Stage', revision: 1 },
+    ];
+    const connectedReady: EmbedReadyMessage[] = [];
+    const receivedActions: EmbedDocumentActionMessage[] = [];
+    const hostErrors: unknown[] = [];
+
+    const host = new EmbedHost({
+      expectedOrigin: 'https://stageplot.mkrsound.com',
+      iframe,
+      window: hostWin,
+      getInitPayload: () => ({
+        ...makeSampleInitPayload(),
+        siblingDocuments: initialDocs,
+        canManageDocuments: true,
+      }),
+      onConnected: (ready) => connectedReady.push(ready),
+      onDocumentAction: (action) => receivedActions.push(action),
+      onError: (err) => hostErrors.push(err),
+    });
+    cleanups.push(() => host.dispose());
+
+    const docUpdates: EmbedDocumentsUpdatedMessage[] = [];
+    let initDocs: readonly HostDocumentDescriptor[] | undefined;
+    let initCanManage: boolean | undefined;
+    let resolveInit!: () => void;
+    const initDone = new Promise<void>((resolve) => {
+      resolveInit = resolve;
+    });
+
+    const guest = new EmbedGuest({
+      appKind: 'stageplot',
+      supportsDocumentSwitching: true,
+      window: guestWin,
+      onInit: (init) => {
+        initDocs = init.siblingDocuments;
+        initCanManage = init.canManageDocuments;
+        resolveInit();
+      },
+      onDocumentsUpdated: (payload) => docUpdates.push(payload),
+    });
+    cleanups.push(() => guest.destroy());
+
+    await initDone;
+    expect(connectedReady).toHaveLength(1);
+    expect(connectedReady[0]?.supportsDocumentSwitching).toBe(true);
+    expect(initDocs).toEqual(initialDocs);
+    expect(initCanManage).toBe(true);
+
+    // Host -> Guest documents-updated
+    const updatedDocs: readonly HostDocumentDescriptor[] = [
+      { id: 'doc-1', label: 'Main Stage', revision: 4 },
+      { id: 'doc-2', label: 'B Stage', revision: 1 },
+      { id: 'doc-3', label: 'VIP Lounge', revision: 0 },
+    ];
+    expect(
+      host.sendDocumentsUpdated({
+        activeDocumentId: 'doc-3',
+        documents: updatedDocs,
+        canManageDocuments: false,
+      }),
+    ).toBe(true);
+
+    // Guest -> Host document-action validation & round-trip
+    expect(guest.requestDocumentAction('select')).toBe(false);
+    expect(guest.requestDocumentAction('select', '   ')).toBe(false);
+    expect(guest.requestDocumentAction('rename', '  ')).toBe(false);
+    expect(guest.requestDocumentAction('select', 'doc-2')).toBe(true);
+    expect(guest.requestDocumentAction('create')).toBe(true);
+    expect(guest.requestDocumentAction('rename', 'doc-1')).toBe(true);
+    expect(guest.requestDocumentAction('delete', 'doc-2')).toBe(true);
+
+    await new Promise((r) => setTimeout(r, 20));
+    expect(docUpdates).toEqual([
+      {
+        type: 'documents-updated',
+        activeDocumentId: 'doc-3',
+        documents: updatedDocs,
+        canManageDocuments: false,
+      },
+    ]);
+    expect(receivedActions).toEqual([
+      { type: 'document-action', action: 'select', documentId: 'doc-2' },
+      { type: 'document-action', action: 'create' },
+      { type: 'document-action', action: 'rename', documentId: 'doc-1' },
+      { type: 'document-action', action: 'delete', documentId: 'doc-2' },
+    ]);
+    expect(hostErrors).toEqual([]);
+  });
+
+  it('omits supportsDocumentSwitching for legacy guests and survives malformed document messages', async () => {
+    const { hostWin, guestWin, iframe } = createWindowBridge(
+      'https://manifest.mkrsound.com',
+      'https://speakersim.mkrsound.com',
+    );
+
+    const connectedReady: EmbedReadyMessage[] = [];
+    const hostErrors: unknown[] = [];
+    let hostPort: MessagePort | null = null;
+
+    const host = new EmbedHost({
+      expectedOrigin: 'https://speakersim.mkrsound.com',
+      iframe,
+      window: hostWin,
+      createMessageChannel: () => {
+        const ch = new MessageChannel();
+        hostPort = ch.port1;
+        return ch;
+      },
+      getInitPayload: () => makeSampleInitPayload(),
+      onConnected: (ready) => connectedReady.push(ready),
+      onError: (err) => hostErrors.push(err),
+    });
+    cleanups.push(() => host.dispose());
+
+    const docUpdates: EmbedDocumentsUpdatedMessage[] = [];
+    let resolveInit!: () => void;
+    const initDone = new Promise<void>((resolve) => {
+      resolveInit = resolve;
+    });
+
+    const guest = new EmbedGuest({
+      appKind: 'speakersim',
+      window: guestWin,
+      onInit: () => resolveInit(),
+      onDocumentsUpdated: (payload) => docUpdates.push(payload),
+    });
+    cleanups.push(() => guest.destroy());
+
+    await initDone;
+    expect(connectedReady).toHaveLength(1);
+    expect(connectedReady[0]?.supportsDocumentSwitching).toBeUndefined();
+
+    // Malformed documents-updated on port is ignored by guest
+    hostPort!.postMessage({
+      type: 'documents-updated',
+      activeDocumentId: '',
+      documents: [],
+      canManageDocuments: true,
+    });
+    await new Promise((r) => setTimeout(r, 15));
+    expect(docUpdates).toEqual([]);
+    expect(hostErrors).toEqual([]);
+  });
+
+  it('maintains bidirectional legacy v1 compatibility and pre/post-lifecycle safety', async () => {
+    // 1. Updated guest (supportsDocumentSwitching: true) <-> Legacy v1 host (no siblingDocuments, no onDocumentAction)
+    const { hostWin, guestWin, iframe } = createWindowBridge(
+      'https://manifest.mkrsound.com',
+      'https://stageplot.mkrsound.com',
+    );
+    const legacyHostErrors: unknown[] = [];
+    const legacyHost = new EmbedHost({
+      expectedOrigin: 'https://stageplot.mkrsound.com',
+      iframe,
+      window: hostWin,
+      getInitPayload: () => makeSampleInitPayload(),
+      onSave: async (params) => ({
+        revision: (params.baseRevision ?? 0) + 1,
+        updatedAt: '2026-12-26T10:00:00.000Z',
+        summarySha256: 'ok',
+        readiness: { isReady: true, shortfallCount: 0 },
+      }),
+      onError: (err) => legacyHostErrors.push(err),
+    });
+    cleanups.push(() => legacyHost.dispose());
+
+    expect(
+      legacyHost.sendDocumentsUpdated({
+        activeDocumentId: 'doc-1',
+        documents: [],
+        canManageDocuments: false,
+      }),
+    ).toBe(false);
+
+    let initPayload!: Awaited<ReturnType<typeof Promise.resolve<EmbedInitPayload>>>;
+    let resolveInit!: () => void;
+    const initDone = new Promise<void>((resolve) => {
+      resolveInit = resolve;
+    });
+
+    const updatedGuest = new EmbedGuest({
+      appKind: 'stageplot',
+      supportsDocumentSwitching: true,
+      window: guestWin,
+      autoStart: false,
+      onInit: (init) => {
+        initPayload = init;
+        resolveInit();
+      },
+    });
+    cleanups.push(() => updatedGuest.destroy());
+
+    // Pre-handshake document actions fail cleanly
+    expect(updatedGuest.requestDocumentAction('select', 'doc-1')).toBe(false);
+    expect(updatedGuest.requestDocumentAction('create')).toBe(false);
+
+    updatedGuest.start();
+    await initDone;
+
+    expect(initPayload.siblingDocuments).toBeUndefined();
+    expect(initPayload.canManageDocuments).toBeUndefined();
+
+    // Guest sends document-action to legacy host without onDocumentAction -> no crash, RPCs stay healthy
+    expect(updatedGuest.requestDocumentAction('select', 'doc-2')).toBe(true);
+    expect(updatedGuest.requestDocumentAction('create')).toBe(true);
+    const saveRes = await updatedGuest.save({
+      baseRevision: 3,
+      documentJson: '{}',
+      summary: makeSampleSummary(),
+    });
+    expect(saveRes.revision).toBe(4);
+    expect(legacyHostErrors).toEqual([]);
+
+    // Post-destroy / post-dispose return false cleanly
+    updatedGuest.destroy();
+    expect(updatedGuest.requestDocumentAction('select', 'doc-1')).toBe(false);
+    legacyHost.dispose();
+    expect(
+      legacyHost.sendDocumentsUpdated({
+        activeDocumentId: 'doc-1',
+        documents: [],
+        canManageDocuments: false,
+      }),
+    ).toBe(false);
+
+    // 2. Legacy v1 guest (no onDocumentsUpdated, no supportsDocumentSwitching) <-> Updated host
+    const bridge2 = createWindowBridge(
+      'https://manifest.mkrsound.com',
+      'https://speakersim.mkrsound.com',
+    );
+    const host2Ready: EmbedReadyMessage[] = [];
+    const host2 = new EmbedHost({
+      expectedOrigin: 'https://speakersim.mkrsound.com',
+      iframe: bridge2.iframe,
+      window: bridge2.hostWin,
+      getInitPayload: () => ({
+        ...makeSampleInitPayload(),
+        siblingDocuments: [{ id: 'doc-1', label: 'Main Sim', revision: 1 }],
+        canManageDocuments: true,
+      }),
+      onConnected: (ready) => host2Ready.push(ready),
+    });
+    cleanups.push(() => host2.dispose());
+
+    const legacyGuestErrors: unknown[] = [];
+    let resolveInit2!: () => void;
+    const initDone2 = new Promise<void>((resolve) => {
+      resolveInit2 = resolve;
+    });
+    const legacyGuest = new EmbedGuest({
+      appKind: 'speakersim',
+      window: bridge2.guestWin,
+      onInit: () => resolveInit2(),
+      onError: (err) => legacyGuestErrors.push(err),
+    });
+    cleanups.push(() => legacyGuest.destroy());
+
+    await initDone2;
+    expect(host2Ready[0]?.supportsDocumentSwitching).toBeUndefined();
+    expect(
+      host2.sendDocumentsUpdated({
+        activeDocumentId: 'doc-1',
+        documents: [{ id: 'doc-1', label: 'Main Sim', revision: 2 }],
+        canManageDocuments: true,
+      }),
+    ).toBe(true);
+    await new Promise((r) => setTimeout(r, 15));
+    expect(legacyGuest.isConnected).toBe(true);
+    expect(legacyGuestErrors).toEqual([]);
+  });
+
+  it('rejects prototype-pollution keys, non-finite revisions, oversized/whitespace inputs, and malformed port document-action messages', async () => {
+    // Prototype-pollution & JSON.parse payloads never mutate Object.prototype
+    const pollutedUpdated = JSON.parse(
+      '{"type":"documents-updated","activeDocumentId":"doc-1","canManageDocuments":true,"documents":[{"id":"doc-1","label":"Main","revision":0}],"__proto__":{"polluted":true}}',
+    ) as unknown;
+    expect(validateEmbedMessage(pollutedUpdated).valid).toBe(true);
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+
+    // Prototype-pollution action strings & special JS keys as action names are rejected
+    for (const badAction of [
+      '__proto__',
+      'constructor',
+      'toString',
+      'valueOf',
+      '',
+      '   ',
+      'SELECT',
+      123,
+      null,
+    ]) {
+      expect(
+        validateEmbedMessage({
+          type: 'document-action',
+          action: badAction,
+          documentId: 'doc-1',
+        }).valid,
+      ).toBe(false);
+    }
+
+    // Non-finite & negative revisions rejected; 0 and MAX_SAFE_INTEGER accepted
+    for (const badRev of [
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      Number.NEGATIVE_INFINITY,
+      -1,
+      1.25,
+      '2',
+      null,
+    ]) {
+      expect(
+        validateEmbedMessage({
+          type: 'documents-updated',
+          activeDocumentId: 'doc-1',
+          canManageDocuments: true,
+          documents: [{ id: 'doc-1', label: 'Main', revision: badRev }],
+        }).valid,
+      ).toBe(false);
+    }
+    expect(
+      validateEmbedMessage({
+        type: 'documents-updated',
+        activeDocumentId: 'doc-1',
+        canManageDocuments: false,
+        documents: [{ id: 'doc-1', label: 'A'.repeat(10_000), revision: Number.MAX_SAFE_INTEGER }],
+      }).valid,
+    ).toBe(true);
+
+    // Malformed document-action over MessagePort -> EmbedHost invokes onError, never onDocumentAction
+    const { hostWin, guestWin, iframe } = createWindowBridge(
+      'https://manifest.mkrsound.com',
+      'https://stageplot.mkrsound.com',
+    );
+    const receivedActions: EmbedDocumentActionMessage[] = [];
+    const hostErrors: unknown[] = [];
+
+    const host = new EmbedHost({
+      expectedOrigin: 'https://stageplot.mkrsound.com',
+      iframe,
+      window: hostWin,
+      getInitPayload: () => makeSampleInitPayload(),
+      onDocumentAction: (action) => receivedActions.push(action),
+      onError: (err) => hostErrors.push(err),
+    });
+    cleanups.push(() => host.dispose());
+
+    let guestPort: MessagePort | null = null;
+    const origAddListener = guestWin.addEventListener.bind(guestWin);
+    guestWin.addEventListener = (type, listener) => {
+      origAddListener(type, (ev) => {
+        if (ev.ports?.[0]) guestPort = ev.ports[0];
+        listener(ev);
+      });
+    };
+
+    let resolveInit!: () => void;
+    const initDone = new Promise<void>((resolve) => {
+      resolveInit = resolve;
+    });
+    const guest = new EmbedGuest({
+      appKind: 'stageplot',
+      supportsDocumentSwitching: true,
+      window: guestWin,
+      onInit: () => resolveInit(),
+    });
+    cleanups.push(() => guest.destroy());
+
+    await initDone;
+    expect(guestPort).not.toBeNull();
+
+    // Send malformed actions directly over MessagePort
+    guestPort!.postMessage({ type: 'document-action', action: 'select' });
+    guestPort!.postMessage({ type: 'document-action', action: 'select', documentId: '   ' });
+    guestPort!.postMessage({ type: 'document-action', action: '__proto__', documentId: 'doc-1' });
+    guestPort!.postMessage({ type: 'document-action', action: 'rename', documentId: '' });
+
+    // Valid trimmed action from guest
+    expect(guest.requestDocumentAction('select', '  doc-2  ')).toBe(true);
+    expect(guest.requestDocumentAction('select', null as unknown as string)).toBe(false);
+
+    await new Promise((r) => setTimeout(r, 20));
+    expect(hostErrors).toHaveLength(4);
+    expect(receivedActions).toEqual([
+      { type: 'document-action', action: 'select', documentId: 'doc-2' },
+    ]);
   });
 });

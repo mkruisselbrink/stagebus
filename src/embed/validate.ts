@@ -26,6 +26,13 @@ import {
   type HostCatalogModel,
 } from './types.js';
 import {
+  checkCompanionDocuments,
+  checkDocumentActionMessage,
+  checkDocumentsUpdatedMessage,
+  checkInitDocumentSwitching,
+  checkReadyCapabilities,
+} from './validate-documents.js';
+import {
   checkApplyModelSpecsPayload,
   checkAssetDescriptor,
   checkInitModelContext,
@@ -407,14 +414,9 @@ function checkInitMessage(msg: Record<string, unknown>, issues: ValidationIssue[
   checkArray(msg.eventAssets, 'init.eventAssets', issues, (a, ap) =>
     checkAssetDescriptor(a, ap, issues),
   );
-  if (msg.companionDocuments !== undefined) {
-    checkRecordArray(msg.companionDocuments, 'init.companionDocuments', issues, (d, dp) => {
-      reqEnum(d, 'appKind', VALID_APP_KINDS, dp, issues);
-      reqStr(d, ['documentId', 'label'], dp, issues);
-      reqRawStr(d, ['documentJson'], dp, issues);
-    });
-  }
+  checkCompanionDocuments(msg, issues);
   checkInitModelContext(msg, issues);
+  checkInitDocumentSwitching(msg, issues);
 }
 
 function checkRpcRequestMessage(msg: Record<string, unknown>, issues: ValidationIssue[]): void {
@@ -470,6 +472,7 @@ function checkReadyMessage(input: Record<string, unknown>, issues: ValidationIss
   }
   reqEnum(input, 'appKind', VALID_APP_KINDS, 'ready', issues);
   optStr(input, ['appVersion'], 'ready', issues);
+  checkReadyCapabilities(input, issues);
 }
 
 /** Validates an unknown payload against the {@link EmbedProtocolMessage} union. */
@@ -505,6 +508,12 @@ export function validateEmbedMessage(input: unknown): ValidationResult<EmbedProt
       break;
     case 'dirty-changed':
       reqBool(input, 'dirty', 'dirty-changed', issues);
+      break;
+    case 'documents-updated':
+      checkDocumentsUpdatedMessage(input, issues);
+      break;
+    case 'document-action':
+      checkDocumentActionMessage(input, issues);
       break;
     case 'rpc-request':
       checkRpcRequestMessage(input, issues);

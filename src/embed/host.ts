@@ -16,6 +16,8 @@ import {
   EmbedRpcError,
   type EmbedApplyModelSpecsParams,
   type EmbedApplyModelSpecsResult,
+  type EmbedDocumentActionMessage,
+  type EmbedDocumentsUpdatedMessage,
   type EmbedHostPortMessage,
   type EmbedInitMessage,
   type EmbedInitPayload,
@@ -75,6 +77,7 @@ export interface EmbedHostHandlers {
   ) => Promise<EmbedApplyModelSpecsResult>;
   readonly onDirtyChanged?: (dirty: boolean) => void;
   readonly onToggleFullscreen?: () => void;
+  readonly onDocumentAction?: (action: EmbedDocumentActionMessage) => void;
   readonly onConnected?: (ready: EmbedReadyMessage) => void;
   readonly onProtocolMismatch?: (ready: EmbedReadyMessage) => void;
   readonly onOriginRejected?: (origin: string) => void;
@@ -185,6 +188,11 @@ export class EmbedHost {
   /** Requests the connected guest to trigger its print / tech-pack dialog. */
   requestPrint(): boolean {
     return this.postToGuest({ type: 'request-print' });
+  }
+
+  /** Pushes an updated sibling document list, active ID, and management permission to the guest. */
+  sendDocumentsUpdated(payload: Omit<EmbedDocumentsUpdatedMessage, 'type'>): boolean {
+    return this.postToGuest({ type: 'documents-updated', ...payload });
   }
 
   /** Tears down listeners, closes the active `MessagePort`, and clears pending timers. */
@@ -308,6 +316,19 @@ export class EmbedHost {
       case 'toggle-fullscreen':
         this.handlers.onToggleFullscreen?.();
         return;
+      case 'document-action': {
+        const parsed = validateEmbedMessage({ ...data, type: 'document-action' });
+        if (parsed.valid && parsed.value.type === 'document-action') {
+          this.handlers.onDocumentAction?.(parsed.value);
+        } else if (!parsed.valid) {
+          this.handlers.onError?.(
+            new Error(
+              `Invalid document-action payload: ${parsed.issues.map((i) => `${i.path}: ${i.message}`).join('; ')}`,
+            ),
+          );
+        }
+        return;
+      }
       case 'rpc-request':
         void this.handleRpcRequest(data, epoch);
         return;
