@@ -19,6 +19,11 @@ export { sbusWcoCss } from './styles/wco.css.js';
 export { sbusLcdCss } from './styles/lcd.css.js';
 export { sbusTopbarCss } from './styles/topbar.css.js';
 export { sbusComboboxCss } from './controls/sbus-combobox.css.js';
+export { sbusEmbedDocSwitcherCss } from './controls/embed-doc-switcher.css.js';
+export {
+  renderSbusEmbedDocSwitcher,
+  type SbusEmbedDocSwitcherOptions,
+} from './controls/embed-doc-switcher.js';
 export { sbusLazyFallbackCss } from './styles/lazy-fallback.css.js';
 export { filterComboboxOptions, type ComboboxOption } from './controls/combobox-filter.js';
 export {

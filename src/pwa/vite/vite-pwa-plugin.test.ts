@@ -53,6 +53,7 @@ const EXPECTED_JS_SUBPATHS: ReadonlyArray<readonly [string, string]> = [
   ['stagebus/ui/toast-controller', 'ui/controllers/toast-controller.ts'],
   ['stagebus/ui/announce', 'ui/controllers/announce.ts'],
   ['stagebus/ui/combobox', 'ui/controls/index.ts'],
+  ['stagebus/ui/embed-doc-switcher', 'ui/controls/embed-doc-switcher.ts'],
   ['stagebus/ui/icons', 'ui/icons/sbus-icons.ts'],
   ['stagebus/ui/inspector', 'ui/inspector/field-primitives.ts'],
   ['stagebus/ui/keyboard', 'ui/keyboard/shortcut-router.ts'],

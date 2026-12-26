@@ -56,6 +56,7 @@ const LOCAL_DEV_SUBPATH_TARGETS: ReadonlyArray<readonly [string, string]> = [
   ['stagebus/ui/inspector', 'ui/inspector/field-primitives.ts'],
   ['stagebus/ui/keyboard', 'ui/keyboard/shortcut-router.ts'],
   ['stagebus/ui/lazy-load', 'ui/controllers/lazy-load.ts'],
+  ['stagebus/ui/embed-doc-switcher', 'ui/controls/embed-doc-switcher.ts'],
   ['stagebus/ui/combobox', 'ui/controls/index.ts'],
   ['stagebus/ui/announce', 'ui/controllers/announce.ts'],
   ['stagebus/ui/popover', 'ui/overlays/sbus-popover.ts'],

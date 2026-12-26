@@ -92,6 +92,10 @@
       "types": "./dist/ui/controls/index.d.ts",
       "import": "./dist/ui/controls/index.js"
     },
+    "./ui/embed-doc-switcher": {
+      "types": "./dist/ui/controls/embed-doc-switcher.d.ts",
+      "import": "./dist/ui/controls/embed-doc-switcher.js"
+    },
     "./ui/icons": {
       "types": "./dist/ui/icons/sbus-icons.d.ts",
       "import": "./dist/ui/icons/sbus-icons.js"
