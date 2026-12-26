@@ -115,7 +115,7 @@ const ZERO_WCO_INSETS: WcoSafeInsets = {
 };
 
 /** Default status message when a new Service Worker update or stale-chunk reload is ready. */
-export const SW_UPDATE_READY_MESSAGE = 'New version available — reload to update';
+export const SW_UPDATE_READY_MESSAGE = 'A newer version is ready.';
 
 /** Default status message when a chunk preload failed while the browser is offline. */
 export const PRELOAD_OFFLINE_MESSAGE =
@@ -131,6 +131,7 @@ export class ShellWindowController implements ReactiveController {
   public wcoInsets: WcoSafeInsets = ZERO_WCO_INSETS;
   public mediaMatches = false;
   public swUpdateReady = false;
+  public swUpdateDismissed = false;
   public isOffline = typeof navigator !== 'undefined' ? navigator.onLine === false : false;
   public preloadErrorOffline = false;
 
@@ -217,11 +218,22 @@ export class ShellWindowController implements ReactiveController {
     host.addController(this);
   }
 
-  /** Returns the current update-ready or offline-preload banner message, or `null` when idle. */
+  /** Returns the current update-ready or offline-preload banner message, or `null` when idle or dismissed. */
   public get updateOrOfflineMessage(): string | null {
-    if (this.swUpdateReady) return SW_UPDATE_READY_MESSAGE;
+    if (this.swUpdateReady && !this.swUpdateDismissed) return SW_UPDATE_READY_MESSAGE;
     if (this.preloadErrorOffline) return PRELOAD_OFFLINE_MESSAGE;
     return null;
+  }
+
+  /**
+   * Dismisses the visible Service Worker update banner for the current session while keeping
+   * {@link swUpdateReady} `true` so help/about menus can still apply the update later.
+   */
+  public dismissServiceWorkerUpdate(): void {
+    if (!this.swUpdateDismissed) {
+      this.swUpdateDismissed = true;
+      this.host.requestUpdate();
+    }
   }
 
   /**
@@ -238,8 +250,9 @@ export class ShellWindowController implements ReactiveController {
       }
       return;
     }
-    if (!this.swUpdateReady || this.preloadErrorOffline) {
+    if (!this.swUpdateReady || this.swUpdateDismissed || this.preloadErrorOffline) {
       this.swUpdateReady = true;
+      this.swUpdateDismissed = false;
       this.preloadErrorOffline = false;
       this.host.requestUpdate();
     }

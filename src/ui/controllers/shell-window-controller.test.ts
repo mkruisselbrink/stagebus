@@ -176,9 +176,23 @@ describe('ShellWindowController', () => {
       // Must NOT preventDefault() so Vite's __vitePreload rethrows to loadOnce / LazyElementController
       expect(preloadEvent.defaultPrevented).toBe(false);
       expect(ctrl.swUpdateReady).toBe(true);
+      expect(ctrl.swUpdateDismissed).toBe(false);
       expect(ctrl.preloadErrorOffline).toBe(false);
       expect(ctrl.updateOrOfflineMessage).toBe(SW_UPDATE_READY_MESSAGE);
       expect(requestUpdate).toHaveBeenCalledTimes(1);
+
+      // Dismissing hides the banner message while keeping swUpdateReady true for Help/About
+      ctrl.dismissServiceWorkerUpdate();
+      expect(ctrl.swUpdateReady).toBe(true);
+      expect(ctrl.swUpdateDismissed).toBe(true);
+      expect(ctrl.updateOrOfflineMessage).toBeNull();
+      expect(requestUpdate).toHaveBeenCalledTimes(2);
+
+      // A subsequent online preload error re-surfaces the banner
+      window.dispatchEvent(new Event('vite:preloadError', { cancelable: true }));
+      expect(ctrl.swUpdateDismissed).toBe(false);
+      expect(ctrl.updateOrOfflineMessage).toBe(SW_UPDATE_READY_MESSAGE);
+      expect(requestUpdate).toHaveBeenCalledTimes(3);
 
       // No waiting SW apply callback was registered, so applying update flushes persistence and reloads
       ctrl.applyServiceWorkerUpdate();
@@ -193,7 +207,7 @@ describe('ShellWindowController', () => {
       const afterDisconnectEvent = new Event('vite:preloadError', { cancelable: true });
       window.dispatchEvent(afterDisconnectEvent);
       expect(afterDisconnectEvent.defaultPrevented).toBe(false);
-      expect(requestUpdate).toHaveBeenCalledTimes(1);
+      expect(requestUpdate).toHaveBeenCalledTimes(3);
       freshCtrl.hostDisconnected();
     } finally {
       Object.defineProperty(window, 'location', {

@@ -38,6 +38,12 @@ export interface RegisterServiceWorkerOptions {
   readonly scriptUrl?: string;
   readonly scope?: string;
   readonly onUpdateWaiting?: (applyUpdate: () => void) => void;
+  /**
+   * When `true` (default), if a Service Worker is already in `waiting` at boot/reload time,
+   * automatically sends `SKIP_WAITING_IF_SOLO` (guarded by `sessionStorage` to prevent reload loops)
+   * so normal browser reloads (`Cmd+R` / `F5`) cleanly activate the update when no other tabs are open.
+   */
+  readonly autoApplyOnBoot?: boolean;
 }
 
 /** Resolved Service Worker script URL and registration scope for a deployment base path. */
@@ -66,6 +72,54 @@ export type ServiceWorkerUpdateObserver = (applyUpdate: () => void) => void;
 
 const updateObservers = new Set<ServiceWorkerUpdateObserver>();
 let stagedApplyUpdate: (() => void) | null = null;
+
+const SW_AUTO_APPLY_STORAGE_KEY = 'stagebus:sw-auto-apply-ts';
+const SW_AUTO_APPLY_COOLDOWN_MS = 10_000;
+
+function readAutoApplyTimestamp(): number {
+  try {
+    if (typeof sessionStorage === 'undefined') return 0;
+    const raw = sessionStorage.getItem(SW_AUTO_APPLY_STORAGE_KEY);
+    const parsed = raw ? Number.parseInt(raw, 10) : 0;
+    return Number.isFinite(parsed) ? parsed : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function writeAutoApplyTimestamp(nowMs: number): void {
+  try {
+    if (typeof sessionStorage === 'undefined') return;
+    sessionStorage.setItem(SW_AUTO_APPLY_STORAGE_KEY, String(nowMs));
+  } catch {
+    // Ignore storage quota/security errors (e.g. private/sandboxed iframes)
+  }
+}
+
+function tryAutoApplyWaitingWorkerOnBoot(
+  worker: ServiceWorkerLike,
+  swContainer: ServiceWorkerContainerLike,
+): void {
+  const now = Date.now();
+  const lastAttempt = readAutoApplyTimestamp();
+  if (lastAttempt > 0 && now - lastAttempt < SW_AUTO_APPLY_COOLDOWN_MS) {
+    return;
+  }
+  let reloaded = false;
+  swContainer.addEventListener?.(
+    'controllerchange',
+    () => {
+      if (reloaded) return;
+      reloaded = true;
+      writeAutoApplyTimestamp(Date.now());
+      if (typeof window !== 'undefined' && window.location) {
+        window.location.reload();
+      }
+    },
+    { once: true },
+  );
+  worker.postMessage?.({ type: 'SKIP_WAITING_IF_SOLO' });
+}
 
 function publishWaitingWorker(
   worker: ServiceWorkerLike,
@@ -200,6 +254,9 @@ export async function registerOfflineServiceWorker(
       ServiceWorkerRegistrationLike | undefined;
 
     if (reg?.waiting && swContainer.controller) {
+      if (opts.autoApplyOnBoot !== false) {
+        tryAutoApplyWaitingWorkerOnBoot(reg.waiting, swContainer);
+      }
       publishWaitingWorker(reg.waiting, swContainer, opts.onUpdateWaiting);
     }
 

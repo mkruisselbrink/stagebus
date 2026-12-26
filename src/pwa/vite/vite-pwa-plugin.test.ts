@@ -140,6 +140,12 @@ describe('vite-pwa-plugin', () => {
     expect(script).toContain('const CACHE_PREFIX = "wsm-precache-";');
     expect(script).toContain('Cross-Origin-Embedder-Policy');
     expect(script).toContain("event.data.type === 'SKIP_WAITING'");
+    expect(script).toContain("event.data.type === 'SKIP_WAITING_IF_SOLO'");
+    expect(script).toContain('self.clients');
+    expect(script).toContain('clients.length <= 1');
+    expect(script).toContain("event.data.type === 'SKIP_WAITING_IF_SOLO'");
+    expect(script).toContain("self.clients");
+    expect(script).toContain("clients.length <= 1");
 
     const plugin = sbusPwaPlugin({ cachePrefix: 'wsm-precache-', cacheVersion: 'v2' });
     expect(plugin.name).toBe('sbus-offline-sw-plugin');

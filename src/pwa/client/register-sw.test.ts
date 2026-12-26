@@ -31,7 +31,7 @@ describe('registerOfflineServiceWorker', () => {
     expect(await registerOfflineServiceWorker({ register: failingSpy })).toBe(false);
   });
 
-  it('notifies observers when a staged Service Worker is waiting and posts SKIP_WAITING on apply', async () => {
+  it('notifies observers when a staged Service Worker is waiting, auto-sends SKIP_WAITING_IF_SOLO on boot, and posts SKIP_WAITING on apply', async () => {
     const postMessage = vi.fn();
     const addContainerListener = vi.fn();
     const registerSpy = vi.fn().mockResolvedValue({
@@ -49,6 +49,7 @@ describe('registerOfflineServiceWorker', () => {
       addEventListener: addContainerListener,
     });
 
+    expect(postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING_IF_SOLO' });
     expect(applyFn).toBeTypeOf('function');
     applyFn?.();
     expect(postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' });
@@ -56,6 +57,56 @@ describe('registerOfflineServiceWorker', () => {
       once: true,
     });
     unsub();
+  });
+
+  it('respects autoApplyOnBoot: false and skips SKIP_WAITING_IF_SOLO on boot', async () => {
+    const postMessage = vi.fn();
+    const registerSpy = vi.fn().mockResolvedValue({
+      waiting: { state: 'installed', postMessage },
+    });
+
+    await registerOfflineServiceWorker(
+      {
+        controller: {},
+        register: registerSpy,
+        addEventListener: vi.fn(),
+      },
+      { autoApplyOnBoot: false },
+    );
+
+    expect(postMessage).not.toHaveBeenCalledWith({ type: 'SKIP_WAITING_IF_SOLO' });
+  });
+
+  it('does not auto-apply again within the sessionStorage cooldown window', async () => {
+    const storageMap = new Map<string, string>();
+    const origSessionStorage = globalThis.sessionStorage;
+    Object.defineProperty(globalThis, 'sessionStorage', {
+      configurable: true,
+      value: {
+        getItem: (k: string) => storageMap.get(k) ?? null,
+        setItem: (k: string, v: string) => storageMap.set(k, v),
+      },
+    });
+    try {
+      storageMap.set('stagebus:sw-auto-apply-ts', String(Date.now()));
+      const postMessage = vi.fn();
+      const registerSpy = vi.fn().mockResolvedValue({
+        waiting: { state: 'installed', postMessage },
+      });
+
+      await registerOfflineServiceWorker({
+        controller: {},
+        register: registerSpy,
+        addEventListener: vi.fn(),
+      });
+
+      expect(postMessage).not.toHaveBeenCalledWith({ type: 'SKIP_WAITING_IF_SOLO' });
+    } finally {
+      Object.defineProperty(globalThis, 'sessionStorage', {
+        configurable: true,
+        value: origSessionStorage,
+      });
+    }
   });
 
   it('requests persistent storage safely across granted, rejected, and unsupported environments', async () => {

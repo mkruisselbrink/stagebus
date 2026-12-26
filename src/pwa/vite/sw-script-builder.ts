@@ -173,8 +173,20 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
+  if (!event.data) return;
+  if (event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
+  } else if (event.data.type === 'SKIP_WAITING_IF_SOLO') {
+    event.waitUntil(
+      self.clients
+        .matchAll({ type: 'window', includeUncontrolled: true })
+        .then((clients) => {
+          if (clients.length <= 1) {
+            return self.skipWaiting();
+          }
+          return undefined;
+        })
+    );
   }
 });
 
